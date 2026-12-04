@@ -233,9 +233,20 @@ describe.each([
     const response = await requestReset(testOwnerEmail(), misconfigured());
 
     expect(response.status).toBe(500);
+    expect((await response.json<{ error: { code: string } }>()).error.code).toBe("INTERNAL_ERROR");
     expect(internet.sentEmails).toHaveLength(0);
     expect(await rowCount(user)).toBe(0);
     expect(await rowCount(verification)).toBe(0);
+  });
+
+  it("logs a line that names OWNER_EMAIL and not its value", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await signIn(testOwnerEmail(), TEST_PASSWORD, misconfigured());
+
+    const lines = log.mock.calls.map((call) => String(call[0]));
+    expect(lines.some((line) => line.includes("OWNER_EMAIL"))).toBe(true);
+    if (value) expect(lines.some((line) => line.includes(value))).toBe(false);
   });
 
   it("answers 500 to sign-in", async () => {

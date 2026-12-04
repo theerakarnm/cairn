@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { ApiErrorBody, ErrorCode } from "../shared/error-codes";
+import { OwnerEmailConfigError } from "./auth/owner";
 import { logError } from "./log";
 import type { AppEnv } from "./types";
 
@@ -28,7 +29,7 @@ export class ApiError extends Error {
 /** Logged instead of the raw path when no route matched: the path itself may hold a token. */
 const UNMATCHED_ROUTE = "<unmatched>";
 
-function errorResponse(c: Context<AppEnv>, code: ErrorCode, route: string) {
+function errorResponse(c: Context<AppEnv>, code: ErrorCode, route: string, detail?: string) {
   const { status, message } = ERRORS[code];
   logError({
     level: status >= 500 ? "error" : "warn",
@@ -37,6 +38,7 @@ function errorResponse(c: Context<AppEnv>, code: ErrorCode, route: string) {
     route,
     method: c.req.method,
     status,
+    ...(detail && { detail }),
   });
   return c.json<ApiErrorBody>({ error: { code, message } }, status);
 }
@@ -50,7 +52,8 @@ function errorCodeFor(error: Error): ErrorCode {
 
 export function handleError(error: Error, c: Context<AppEnv>) {
   // The pattern of the route that threw, e.g. "/api/push/subscribe", never the ids in the real path.
-  return errorResponse(c, errorCodeFor(error), routePath(c));
+  const detail = error instanceof OwnerEmailConfigError ? error.message : undefined;
+  return errorResponse(c, errorCodeFor(error), routePath(c), detail);
 }
 
 export function handleNotFound(c: Context<AppEnv>) {

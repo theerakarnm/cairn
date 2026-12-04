@@ -6,6 +6,8 @@ type ErrorLogLine = {
   route: string;
   method: string;
   status: number;
+  /** Only a fixed string written for the log, e.g. a configuration error naming the setting. Never an error's own message. */
+  detail?: string;
 };
 
 /**

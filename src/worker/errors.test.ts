@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { OwnerEmailConfigError } from "./auth/owner";
 import { ApiError, handleError, handleNotFound } from "./errors";
 import { requestId } from "./middleware/request-id";
 import type { AppEnv } from "./types";
@@ -58,6 +59,18 @@ describe("error middleware", () => {
     });
     expect(line).not.toContain("user@example.com");
     expect(line).not.toContain("private-search");
+  });
+
+  it("logs the fixed message of an OWNER_EMAIL configuration error and still answers a plain 500", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await appThatThrows(new OwnerEmailConfigError()).request("/api/boom");
+
+    expect(response.status).toBe(500);
+    expect((await response.json<{ error: { code: string } }>()).error.code).toBe("INTERNAL_ERROR");
+    const line = JSON.parse(String(log.mock.calls[0]?.[0]));
+    expect(line.code).toBe("INTERNAL_ERROR");
+    expect(line.detail).toContain("OWNER_EMAIL");
   });
 
   it("logs the route pattern, not the id in the path", async () => {
