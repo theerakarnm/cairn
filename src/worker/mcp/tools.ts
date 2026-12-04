@@ -8,13 +8,14 @@ import { createProject, getProjectOverview, listProjects } from "../db/projects"
 import type { Scope } from "../db/scope";
 import { createTask, type MoveTaskResult, moveTask } from "../db/tasks";
 import { logError } from "../log";
+import { notifyFlagRaised } from "../push/notify-flag";
 import { TOOL_INPUTS } from "./inputs";
 import type { ToolName } from "./permissions";
 import { conflict, done, notFound, toCallToolResult, type ToolResult } from "./tool-result";
 import { backlogItemView, laneView, projectView, taskView } from "./views";
 
-/** What a tool may touch: the database, the writer's project scope, and the request id for logs. */
-export type ToolContext = { db: Db; scope: Scope; requestId: string };
+/** What a tool may touch: the database, the writer's project scope, the request id for logs, and `defer` for work that outlives the answer. */
+export type ToolContext = { env: Env; db: Db; scope: Scope; requestId: string; defer: (work: Promise<void>) => void };
 
 type Register = (server: McpServer, name: ToolName, context: ToolContext) => void;
 
@@ -103,9 +104,12 @@ export const TOOLS: Record<ToolName, Register> = {
   raise_flag: defineTool(
     "Flag a backlog item or task as waiting on the owner. A flag that is already up is left as it is.",
     TOOL_INPUTS.raise_flag,
-    async ({ db, scope }, input) => {
+    async ({ env, db, scope, requestId, defer }, input) => {
       const result = await raiseFlag(db, scope, input.target, { reason: input.reason, chatUrl: input.chat_url });
-      return result.outcome === "not_found" ? notFound(input.target.kind) : done({ outcome: result.outcome });
+      if (result.outcome === "not_found") return notFound(input.target.kind);
+      // Only the writer that raised the flag pushes, and the bot does not wait for the push service.
+      if (result.outcome === "raised") defer(notifyFlagRaised(env, db, requestId, { title: result.title, reason: input.reason }));
+      return done({ outcome: result.outcome });
     },
   ),
 

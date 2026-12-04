@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { app } from "../app";
 import { issueWriterToken, type SqlRunner } from "../mcp/token-admin";
@@ -19,8 +19,9 @@ export async function issueToken(name: string, role: string, projectSlugs: strin
 }
 
 /** Calls the real app, as a bot's HTTP client would. */
-export function postMcp(body: unknown, headers: Record<string, string> = {}, bindings: Env = testEnv) {
-  return app.request(
+export async function postMcp(body: unknown, headers: Record<string, string> = {}, bindings: Env = testEnv) {
+  const ctx = createExecutionContext();
+  const response = await app.request(
     MCP_URL,
     {
       method: "POST",
@@ -28,7 +29,11 @@ export function postMcp(body: unknown, headers: Record<string, string> = {}, bin
       body: typeof body === "string" || body instanceof ReadableStream ? body : JSON.stringify(body),
     },
     bindings,
+    ctx,
   );
+  // Work the route deferred (push) must be done before a test looks at its effects.
+  await waitOnExecutionContext(ctx);
+  return response;
 }
 
 export type ToolOutcome = { isError: boolean; data: Record<string, unknown>; text: string };
@@ -36,14 +41,21 @@ export type ToolOutcome = { isError: boolean; data: Record<string, unknown>; tex
 /** A real MCP client talking to the real app. */
 export async function connectMcp(token: string, bindings: Env = testEnv) {
   const client = new Client({ name: "example-bot", version: "1.0.0" });
+  const contexts: ExecutionContext[] = [];
   const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
     requestInit: { headers: { Authorization: `Bearer ${token}` } },
-    fetch: async (url, init) => app.request(String(url), init, bindings),
+    fetch: async (url, init) => {
+      const ctx = createExecutionContext();
+      contexts.push(ctx);
+      return app.request(String(url), init, bindings, ctx);
+    },
   });
   await client.connect(transport);
 
   async function call(name: string, args: Record<string, unknown> = {}): Promise<ToolOutcome> {
     const result = await client.callTool({ name, arguments: args });
+    // Work the tool deferred (push) must be done before a test looks at its effects.
+    await Promise.all(contexts.splice(0).map((ctx) => waitOnExecutionContext(ctx)));
     const [first] = result.content;
     return { isError: result.isError === true, data: (result.structuredContent ?? {}) as Record<string, unknown>, text: first?.type === "text" ? first.text : "" };
   }
