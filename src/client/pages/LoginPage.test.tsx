@@ -44,7 +44,7 @@ describe("Login page", () => {
 
     logIn();
 
-    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
+    await screen.findByRole("heading", { level: 1, name: th.board.title });
     expect(router.state.location.pathname).toBe("/");
     expect(await lastJsonSentTo("POST /api/auth/sign-in/email")).toEqual({
       email: "narin@example.com",

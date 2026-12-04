@@ -111,6 +111,7 @@ export function installFakeApi() {
   calls.length = 0;
   signedInAs(testMe());
   answer("GET /api/config", { turnstileSiteKey: TEST_TURNSTILE_SITE_KEY });
+  answer("GET /api/board", { projects: [], flagged: [], done: [] });
 
   vi.stubGlobal(
     "fetch",
