@@ -50,7 +50,7 @@ function errorCodeFor(error: Error): ErrorCode {
 }
 
 export function handleError(error: Error, c: Context<AppEnv>) {
-  // The pattern of the route that threw, e.g. "/api/tasks/:id", never the ids in the real path.
+  // The pattern of the route that threw, e.g. "/api/push/subscribe", never the ids in the real path.
   return errorResponse(c, errorCodeFor(error), routePath(c));
 }
 
