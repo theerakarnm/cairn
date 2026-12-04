@@ -9,14 +9,82 @@ async function namesInSchema(type: "table" | "index") {
 }
 
 describe("D1 migrations", () => {
-  it("create exactly the Better Auth tables and the push subscriptions table", async () => {
+  it("create exactly the Better Auth tables, the push subscriptions table and the board tables", async () => {
     const tables = await namesInSchema("table");
     const appTables = tables.filter((name) => !name.startsWith("sqlite_") && !name.startsWith("_cf_") && name !== "d1_migrations");
-    expect(appTables.sort()).toEqual(["account", "push_subscriptions", "session", "user", "verification"]);
+    expect(appTables.sort()).toEqual([
+      "account",
+      "backlog_items",
+      "lanes",
+      "projects",
+      "push_subscriptions",
+      "session",
+      "tasks",
+      "user",
+      "verification",
+      "writer_token_projects",
+      "writer_tokens",
+    ]);
   });
 
   it("create the push subscriptions index", async () => {
     const indexes = await namesInSchema("index");
     expect(indexes).toContain("push_subscriptions_user_idx");
+  });
+
+  it("create the indexes that scope the board by foreign key", async () => {
+    const indexes = await namesInSchema("index");
+    expect(indexes).toEqual(
+      expect.arrayContaining([
+        "backlog_items_project_idx",
+        "lanes_backlog_item_idx",
+        "lanes_project_idx",
+        "tasks_lane_idx",
+        "tasks_project_idx",
+        "writer_token_projects_project_idx",
+        "writer_tokens_active_name_unique",
+        "writer_tokens_token_hash_unique",
+        "projects_slug_unique",
+      ]),
+    );
+  });
+});
+
+describe("board table constraints", () => {
+  const now = 1_700_000_000_000;
+  const chat = "https://chat.example.com/1";
+
+  /** One project with a backlog item and a lane; returns their ids. */
+  async function seedLane() {
+    const [project, item, lane] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO projects (id, name, slug, created_at) VALUES (?1, 'Example', ?1, ?2)").bind(project, now),
+      env.DB.prepare(
+        'INSERT INTO backlog_items (id, project_id, title, "column", chat_url, moved_at, created_at) VALUES (?1, ?2, \'Item\', \'queue\', ?3, ?4, ?4)',
+      ).bind(item, project, chat, now),
+      env.DB.prepare("INSERT INTO lanes (id, backlog_item_id, project_id, name, created_at) VALUES (?1, ?2, ?3, 'Lane', ?4)").bind(lane, item, project, now),
+    ]);
+    return { project, item, lane };
+  }
+
+  function insertTask({ lane, project }: { lane: string; project: string }, status: string, finishedAt: number | null) {
+    return env.DB.prepare(
+      "INSERT INTO tasks (id, lane_id, project_id, title, status, finished_at, chat_url, moved_at, created_at) VALUES (?1, ?2, ?3, 'Task', ?4, ?5, ?6, ?7, ?7)",
+    ).bind(crypto.randomUUID(), lane, project, status, finishedAt, chat, now);
+  }
+
+  it("refuse a status outside the allowed values and a finished_at that does not match the status", async () => {
+    const seeded = await seedLane();
+
+    await expect(insertTask(seeded, "archived", null).run()).rejects.toThrow();
+    await expect(insertTask(seeded, "done", null).run()).rejects.toThrow();
+    await expect(insertTask(seeded, "in_progress", now).run()).rejects.toThrow();
+    await expect(insertTask(seeded, "cancelled", now).run()).resolves.toBeDefined();
+  });
+
+  it("refuse a flag with only some of its fields", async () => {
+    const { item } = await seedLane();
+
+    await expect(env.DB.prepare("UPDATE backlog_items SET flag_reason = 'Look' WHERE id = ?").bind(item).run()).rejects.toThrow();
   });
 });

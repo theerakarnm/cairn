@@ -1,4 +1,5 @@
 import type { AuthSession, AuthUser } from "./auth/create-auth";
+import type { Writer } from "./db/writer-tokens";
 
 /** Hono generics shared by the app, routes and middleware. */
 export type AppEnv = {
@@ -15,5 +16,13 @@ export type SessionEnv = {
     user: AuthUser;
     userId: string;
     session: AuthSession;
+  };
+};
+
+/** For routes behind `requireWriter`: the bot that sent the request. */
+export type WriterEnv = {
+  Bindings: Env;
+  Variables: AppEnv["Variables"] & {
+    writer: Writer;
   };
 };

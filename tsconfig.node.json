@@ -15,6 +15,10 @@
     "scripts",
     "src/worker/email/layout.ts",
     "src/worker/email/templates.ts",
+    "src/worker/mcp/token-admin.ts",
+    "src/worker/mcp/token-command.ts",
+    "src/worker/mcp/token.ts",
+    "src/worker/push/base64url.ts",
     "src/shared/**/*.test.ts"
   ],
   "references": [{ "path": "./tsconfig.shared.json" }]

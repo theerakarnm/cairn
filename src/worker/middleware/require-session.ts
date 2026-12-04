@@ -7,7 +7,8 @@ import { enforceApiRateLimit } from "./rate-limit";
 
 /**
  * Lets only signed-in users through and puts them on `c.var.user`, `c.var.userId` and `c.var.session`.
- * Every route under /api except auth, health and config sits behind it.
+ * Every route under /api except auth, health, config and /api/mcp sits behind it.
+ * /api/mcp is guarded by requireWriter instead.
  * Every request it lets through counts against the user's API rate limit.
  */
 export const requireSession = createMiddleware<SessionEnv>(async (c, next) => {

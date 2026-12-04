@@ -4,10 +4,11 @@ Cairn is a single-owner, read-only board for every project.
 Only the owner signs in.
 The UI is Thai only.
 
-> **Status: shell only.**
+> **Status: shell plus the MCP write path.**
 > Sign-in, password reset, theme and push plumbing work.
+> Bots can write the board data through the MCP server at `/api/mcp`, see [docs/MCP.md](docs/MCP.md).
 > The board shows a placeholder page.
-> The MCP server, the board data tables, the board UI and flag push are planned for later lanes.
+> The board read API, the board UI and flag push are planned for later lanes.
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Rules for coding agents: [AGENTS.md](AGENTS.md).
@@ -49,6 +50,7 @@ A reset request for any other email does nothing visible.
 - `bun run db:generate` - generate a Drizzle migration after a schema change
 - `bun run db:migrate:local` - apply migrations to the local D1
 - `bun run cf-typegen` - regenerate `worker-configuration.d.ts`
+- `bun run writer-token -- issue|bind|revoke ...` - manage bot tokens, local database unless you pass `--remote` (see [docs/MCP.md](docs/MCP.md))
 - `bun run icons:generate` - regenerate the app icons
 
 ## Production
