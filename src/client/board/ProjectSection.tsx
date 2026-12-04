@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProjectRow } from "../../worker/board/shape-board";
-import { BacklogCardView, TaskGroupView } from "./Cards";
+import { BacklogCardView, TaskCardView } from "./Cards";
 
 function Column({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  const { t } = useTranslation();
   // A column with nothing in it takes no room on a phone, where the columns stack.
   return (
     <div className={`min-w-0 ${count === 0 ? "max-md:hidden" : ""}`}>
       <h3 className="mono m-0 mb-3 border-b-2 border-rule pb-1">
-        {title} ({count})
+        {t("board.columnTitle", { title, count })}
       </h3>
       <ul className="m-0 grid list-none gap-3 p-0">{children}</ul>
     </div>
@@ -44,13 +45,13 @@ export function ProjectSection({ project }: { project: ProjectRow }) {
             ))}
           </Column>
           <Column title={t("board.columns.inProgress")} count={project.inProgress.length}>
-            {project.inProgress.map((group) => (
-              <TaskGroupView key={group.backlogItemId} group={group} />
+            {project.inProgress.map((card) => (
+              <TaskCardView key={card.id} card={card} />
             ))}
           </Column>
           <Column title={t("board.columns.prOpen")} count={project.prOpen.length}>
-            {project.prOpen.map((group) => (
-              <TaskGroupView key={group.backlogItemId} group={group} />
+            {project.prOpen.map((card) => (
+              <TaskCardView key={card.id} card={card} />
             ))}
           </Column>
         </div>

@@ -1,4 +1,4 @@
-import type { BacklogCard, Board, DoneEntry, FlaggedCard, ProjectRow, TaskCard, TaskGroup } from "../../worker/board/shape-board";
+import type { BacklogCard, Board, DoneEntry, FlaggedCard, ProjectRow, TaskCard } from "../../worker/board/shape-board";
 import { answer } from "./fake-api";
 
 export const backlogCard = (id: string, over: Partial<BacklogCard> = {}): BacklogCard => ({
@@ -12,14 +12,13 @@ export const backlogCard = (id: string, over: Partial<BacklogCard> = {}): Backlo
 export const taskCard = (id: string, over: Partial<TaskCard> = {}): TaskCard => ({
   id,
   title: `Task ${id}`,
+  backlogTitle: `Group ${id}`,
   laneName: `lane-${id}`,
   chatUrl: `https://chat.example.com/${id}`,
   prUrl: null,
   isFlagged: false,
   ...over,
 });
-
-export const taskGroup = (backlogItemId: string, tasks: TaskCard[], title = `Group ${backlogItemId}`): TaskGroup => ({ backlogItemId, title, tasks });
 
 export const projectRow = (id: string, over: Partial<ProjectRow> = {}): ProjectRow => ({
   id,
@@ -50,6 +49,8 @@ export const flaggedTask = (id: string, over: Partial<Extract<FlaggedCard, { kin
   title: `Flagged ${id}`,
   projectName: "Project one",
   status: "in_progress",
+  laneName: `lane-${id}`,
+  chatUrl: `https://chat.example.com/${id}`,
   reason: `Reason ${id}`,
   flagChatUrl: `https://chat.example.com/desk-${id}`,
   ...over,

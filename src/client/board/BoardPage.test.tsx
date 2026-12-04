@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import th from "../i18n/th.json";
-import { answerBoard, backlogCard, doneEntry, flaggedTask, projectRow, taskCard, taskGroup } from "../test/board";
+import { answerBoard, backlogCard, doneEntry, flaggedTask, projectRow, taskCard } from "../test/board";
 import { answer, apiError, requestsTo, signedOut } from "../test/fake-api";
 import { openPage } from "../test/render-app";
 
@@ -66,6 +66,18 @@ describe("board page states", () => {
     expect(requestsTo("GET /api/board")).toHaveLength(1);
   });
 
+  it("shows the error with a retry, not the loading line, when the board says 401 and the session check then fails", async () => {
+    answer("GET /api/board", () => {
+      answer("GET /api/me", apiError(500, "INTERNAL_ERROR"));
+      return apiError(401, "UNAUTHORIZED");
+    });
+    await openPage("/");
+
+    const retry = await screen.findByRole("button", { name: th.board.retry });
+    expect(retry).toBeTruthy();
+    expect(screen.queryByText(th.board.loading)).toBeNull();
+  });
+
   it("refetches when the tab gets focus back", async () => {
     answerBoard({ projects: [projectRow("p1", { name: "Alpha" })] });
     await openPage("/");
@@ -105,10 +117,11 @@ describe("board rows and columns", () => {
           queue: [backlogCard("q2", { title: "Second queued" }), backlogCard("q1", { title: "First queued" })],
           spec: [backlogCard("s1", { title: "Specced" })],
           inProgress: [
-            taskGroup("g2", [taskCard("t3", { title: "Newest", laneName: "api" }), taskCard("t1", { title: "Older" })], "Group two"),
-            taskGroup("g1", [taskCard("t2", { title: "Other group" })], "Group one"),
+            taskCard("t3", { title: "Newest", laneName: "api", backlogTitle: "Group two" }),
+            taskCard("t2", { title: "Other group", backlogTitle: "Group one" }),
+            taskCard("t1", { title: "Older", backlogTitle: "Group two" }),
           ],
-          prOpen: [taskGroup("g3", [taskCard("t4", { title: "Under review", prUrl: "https://github.com/example/r/pull/4" })], "Group three")],
+          prOpen: [taskCard("t4", { title: "Under review", backlogTitle: "Group three", prUrl: "https://github.com/example/r/pull/4" })],
         }),
       ],
     });
@@ -118,14 +131,14 @@ describe("board rows and columns", () => {
     expect(textsOf(within(section).getAllByRole("heading", { level: 3 }))).toEqual([
       `${th.board.columns.queue} (2)`,
       `${th.board.columns.spec} (1)`,
-      `${th.board.columns.inProgress} (2)`,
+      `${th.board.columns.inProgress} (3)`,
       `${th.board.columns.prOpen} (1)`,
     ]);
     const titles = within(section)
       .getAllByRole("link", { name: /^เปิดแชต: / })
       .map((link) => link.getAttribute("aria-label")?.replace("เปิดแชต: ", ""));
-    expect(titles).toEqual(["Second queued", "First queued", "Specced", "Newest", "Older", "Other group", "Under review"]);
-    expect(within(section).getByText("Group two")).toBeTruthy();
+    expect(titles).toEqual(["Second queued", "First queued", "Specced", "Newest", "Other group", "Older", "Under review"]);
+    expect(within(section).getAllByText("Group two")).toHaveLength(2);
     expect(within(section).getByText(th.board.lane.replace("{{name}}", "api"))).toBeTruthy();
     expect(within(section).getByRole("link", { name: th.board.prLabel.replace("{{title}}", "Under review") }).getAttribute("href")).toBe(
       "https://github.com/example/r/pull/4",
@@ -144,10 +157,10 @@ describe("board rows and columns", () => {
 describe("waiting on me", () => {
   it("pins every flagged card above the rows with its project, place, reason and chat link, and keeps it in its column", async () => {
     answerBoard({
-      projects: [projectRow("p1", { name: "Alpha", inProgress: [taskGroup("g1", [taskCard("t1", { title: "Flagged t1", isFlagged: true })])] })],
+      projects: [projectRow("p1", { name: "Alpha", inProgress: [taskCard("t1", { title: "Flagged t1", isFlagged: true })] })],
       flagged: [
         flaggedTask("t1", { title: "Flagged t1", projectName: "Alpha", reason: "Pick a colour" }),
-        { kind: "backlog_item", id: "b1", title: "Has lanes", projectName: "Alpha", status: "queue", hasLanes: true, reason: "Need budget", flagChatUrl: "https://chat.example.com/desk-b1" },
+        { kind: "backlog_item", id: "b1", title: "Has lanes", projectName: "Alpha", status: "queue", hasLanes: true, laneNames: ["api", "ui"], reason: "Need budget", chatUrl: "https://chat.example.com/item-b1", flagChatUrl: "https://chat.example.com/desk-b1" },
       ],
     });
     await openPage("/");
@@ -159,7 +172,12 @@ describe("waiting on me", () => {
     expect(cards[0]?.textContent).toContain("Alpha");
     expect(cards[0]?.textContent).toContain(th.board.status.in_progress);
     expect(cards[0]?.textContent).toContain("Pick a colour");
-    expect(within(cards[0] as HTMLElement).getByRole("link", { name: /Flagged t1/ }).getAttribute("href")).toBe("https://chat.example.com/desk-t1");
+    expect(within(cards[0] as HTMLElement).getByRole("link", { name: th.board.flagChatLabel.replace("{{title}}", "Flagged t1") }).getAttribute("href")).toBe("https://chat.example.com/desk-t1");
+    expect(within(cards[0] as HTMLElement).getByRole("link", { name: th.board.chatLabel.replace("{{title}}", "Flagged t1") }).getAttribute("href")).toBe("https://chat.example.com/t1");
+    expect(cards[0]?.textContent).toContain("lane-t1");
+    expect(cards[1]?.textContent).toContain("api");
+    expect(cards[1]?.textContent).toContain("ui");
+    expect(within(cards[1] as HTMLElement).getByRole("link", { name: th.board.chatLabel.replace("{{title}}", "Has lanes") }).getAttribute("href")).toBe("https://chat.example.com/item-b1");
     expect(cards[1]?.textContent).toContain(th.board.status.hasLanes);
     const row = screen.getByRole("region", { name: "Alpha" });
     expect(within(row).getByText("Flagged t1")).toBeTruthy();

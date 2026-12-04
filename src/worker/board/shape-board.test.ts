@@ -93,7 +93,7 @@ describe("task columns", () => {
     lanes: [lane("la1", "a", "api"), lane("la2", "a", "ui"), lane("lb1", "b", "docs")],
   });
 
-  it("groups open tasks by backlog item title with lane names", () => {
+  it("lists open tasks flat per column, each with its backlog item title and lane name", () => {
     const board = shapeBoard({
       ...base,
       tasks: [task("t1", "la1", { movedAt: 10 }), task("t2", "la2", { movedAt: 20 }), task("t3", "lb1", { movedAt: 15, status: "pr_open", prUrl: "https://github.com/example/r/pull/1" })],
@@ -101,27 +101,20 @@ describe("task columns", () => {
 
     const { inProgress, prOpen } = firstProject(board);
     expect(inProgress).toEqual([
-      {
-        backlogItemId: "a",
-        title: "Group A",
-        tasks: [
-          { id: "t2", title: "Task t2", laneName: "ui", chatUrl: "https://chat.example.com/t2", prUrl: null, isFlagged: false },
-          { id: "t1", title: "Task t1", laneName: "api", chatUrl: "https://chat.example.com/t1", prUrl: null, isFlagged: false },
-        ],
-      },
+      { id: "t2", title: "Task t2", backlogTitle: "Group A", laneName: "ui", chatUrl: "https://chat.example.com/t2", prUrl: null, isFlagged: false },
+      { id: "t1", title: "Task t1", backlogTitle: "Group A", laneName: "api", chatUrl: "https://chat.example.com/t1", prUrl: null, isFlagged: false },
     ]);
-    expect(prOpen.map((group) => group.backlogItemId)).toEqual(["b"]);
-    expect(prOpen[0]?.tasks[0]?.prUrl).toBe("https://github.com/example/r/pull/1");
+    expect(prOpen.map((card) => [card.id, card.backlogTitle])).toEqual([["t3", "Group B"]]);
+    expect(prOpen[0]?.prUrl).toBe("https://github.com/example/r/pull/1");
   });
 
-  it("orders groups by their newest task, ties by task id desc", () => {
+  it("puts the most recently moved task on top across backlog items, ties by id desc", () => {
     const board = shapeBoard({
       ...base,
-      tasks: [task("t1", "la1", { movedAt: 10 }), task("t2", "lb1", { movedAt: 10 }), task("t0", "la2", { movedAt: 3 })],
+      tasks: [task("t1", "la1", { movedAt: 10 }), task("t2", "lb1", { movedAt: 10 }), task("t0", "la2", { movedAt: 3 }), task("t5", "lb1", { movedAt: 7 })],
     });
 
-    expect(firstProject(board).inProgress.map((group) => group.backlogItemId)).toEqual(["b", "a"]);
-    expect(firstProject(board).inProgress[1]?.tasks.map((entry) => entry.id)).toEqual(["t1", "t0"]);
+    expect(firstProject(board).inProgress.map((card) => card.id)).toEqual(["t2", "t1", "t5", "t0"]);
   });
 
   it("keeps done and cancelled tasks out of the columns, and a backlog item with only those out of the board", () => {
@@ -137,7 +130,7 @@ describe("task columns", () => {
   it("marks a flagged task and keeps it in its column", () => {
     const board = shapeBoard({ ...base, tasks: [task("t1", "la1", flag(50))] });
 
-    expect(firstProject(board).inProgress[0]?.tasks[0]?.isFlagged).toBe(true);
+    expect(firstProject(board).inProgress[0]?.isFlagged).toBe(true);
   });
 });
 
@@ -158,7 +151,9 @@ describe("flagged", () => {
       projectName: "Alpha",
       status: "spec",
       hasLanes: false,
+      laneNames: [],
       reason: "Needs a decision",
+      chatUrl: "https://chat.example.com/b",
       flagChatUrl: "https://chat.example.com/desk",
     });
   });
@@ -178,8 +173,22 @@ describe("flagged", () => {
   it("pins a flagged backlog item that has lanes, marks it hasLanes and shows it in no column", () => {
     const board = shapeBoard(rows({ backlogItems: [item("a", flag(10))], lanes: [lane("l1", "a")] }));
 
-    expect(board.flagged[0]).toMatchObject({ kind: "backlog_item", id: "a", hasLanes: true });
+    expect(board.flagged[0]).toMatchObject({ kind: "backlog_item", id: "a", hasLanes: true, laneNames: ["lane-l1"], chatUrl: "https://chat.example.com/a" });
     expect(firstProject(board).queue).toEqual([]);
+  });
+
+  it("gives a flagged task its lane and its own chat link", () => {
+    const board = shapeBoard(rows({ backlogItems: [item("a")], lanes: [lane("l1", "a", "api")], tasks: [task("t1", "l1", flag(10))] }));
+
+    expect(board.flagged[0]).toMatchObject({ kind: "task", laneName: "api", chatUrl: "https://chat.example.com/t1" });
+  });
+
+  it("shows an item with lanes but no tasks nowhere unless it is flagged", () => {
+    const plain = shapeBoard(rows({ backlogItems: [item("a")], lanes: [lane("l1", "a")] }));
+    expect(plain.flagged).toEqual([]);
+    const only = firstProject(plain);
+    expect([only.queue, only.spec, only.inProgress, only.prOpen].every((column) => column.length === 0)).toBe(true);
+    expect(plain.done).toEqual([]);
   });
 
   it("pins flagged done and cancelled tasks with their status", () => {

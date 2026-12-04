@@ -8,6 +8,10 @@ function whereIs(card: FlaggedCard) {
   return `board.status.${card.status}` as const;
 }
 
+function laneNamesOf(card: FlaggedCard) {
+  return card.kind === "task" ? [card.laneName] : card.laneNames;
+}
+
 /** Every flagged card, pinned above the project rows. */
 export function FlaggedSection({ cards }: { cards: readonly FlaggedCard[] }) {
   const { t } = useTranslation();
@@ -24,12 +28,18 @@ export function FlaggedSection({ cards }: { cards: readonly FlaggedCard[] }) {
             <FlagBadge />
             <p className="wrap-anywhere m-0 font-semibold">{card.title}</p>
             <p className="muted wrap-anywhere m-0 text-sm">
-              {card.projectName} - {t(whereIs(card))}
+              {t("board.cardMeta", { first: card.projectName, second: t(whereIs(card)) })}
             </p>
+            {laneNamesOf(card).length > 0 && <p className="muted wrap-anywhere m-0 text-sm">{laneNamesOf(card).map((name) => t("board.lane", { name })).join(", ")}</p>}
             <p className="wrap-anywhere m-0 mt-1 text-sm">{t("board.reason", { reason: card.reason })}</p>
-            <ExternalLink url={card.flagChatUrl} label={t("board.flagChatLabel", { title: card.title })}>
-              {t("board.flagChat")}
-            </ExternalLink>
+            <div className="flex flex-wrap gap-x-4">
+              <ExternalLink url={card.flagChatUrl} label={t("board.flagChatLabel", { title: card.title })}>
+                {t("board.flagChat")}
+              </ExternalLink>
+              <ExternalLink url={card.chatUrl} label={t("board.chatLabel", { title: card.title })}>
+                {t("board.chat")}
+              </ExternalLink>
+            </div>
           </li>
         ))}
       </ul>

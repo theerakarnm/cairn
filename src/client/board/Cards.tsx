@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { BacklogCard, TaskCard, TaskGroup } from "../../worker/board/shape-board";
+import type { BacklogCard, TaskCard } from "../../worker/board/shape-board";
 import { ExternalLink } from "./ExternalLink";
 import { FlagBadge } from "./FlagBadge";
 
@@ -18,11 +18,12 @@ export function BacklogCardView({ card }: { card: BacklogCard }) {
   );
 }
 
-function TaskCardView({ card }: { card: TaskCard }) {
+export function TaskCardView({ card }: { card: TaskCard }) {
   const { t } = useTranslation();
   return (
     <li className={CARD}>
       {card.isFlagged && <FlagBadge />}
+      <p className="muted wrap-anywhere m-0 text-sm">{card.backlogTitle}</p>
       <p className="wrap-anywhere m-0 font-semibold">{card.title}</p>
       <p className="muted wrap-anywhere m-0 text-sm">{t("board.lane", { name: card.laneName })}</p>
       <div className="flex flex-wrap gap-x-4">
@@ -35,19 +36,6 @@ function TaskCardView({ card }: { card: TaskCard }) {
           </ExternalLink>
         )}
       </div>
-    </li>
-  );
-}
-
-export function TaskGroupView({ group }: { group: TaskGroup }) {
-  return (
-    <li className="min-w-0">
-      <p className="wrap-anywhere m-0 mb-2 text-sm font-semibold">{group.title}</p>
-      <ul className="m-0 grid list-none gap-2 p-0">
-        {group.tasks.map((card) => (
-          <TaskCardView key={card.id} card={card} />
-        ))}
-      </ul>
     </li>
   );
 }

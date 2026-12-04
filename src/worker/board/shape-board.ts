@@ -5,22 +5,21 @@ type ItemRow = BoardRows["backlogItems"][number];
 type TaskRow = BoardRows["tasks"][number];
 
 export type BacklogCard = { id: string; title: string; chatUrl: string; isFlagged: boolean };
-export type TaskCard = { id: string; title: string; laneName: string; chatUrl: string; prUrl: string | null; isFlagged: boolean };
-export type TaskGroup = { backlogItemId: string; title: string; tasks: TaskCard[] };
+export type TaskCard = { id: string; title: string; backlogTitle: string; laneName: string; chatUrl: string; prUrl: string | null; isFlagged: boolean };
 
 export type ProjectRow = {
   id: string;
   name: string;
   queue: BacklogCard[];
   spec: BacklogCard[];
-  inProgress: TaskGroup[];
-  prOpen: TaskGroup[];
+  inProgress: TaskCard[];
+  prOpen: TaskCard[];
 };
 
-type FlagFields = { projectName: string; reason: string; flagChatUrl: string };
+type FlagFields = { projectName: string; reason: string; chatUrl: string; flagChatUrl: string };
 export type FlaggedCard =
-  | ({ kind: "backlog_item"; id: string; title: string; status: ItemRow["column"]; hasLanes: boolean } & FlagFields)
-  | ({ kind: "task"; id: string; title: string; status: TaskStatus } & FlagFields);
+  | ({ kind: "backlog_item"; id: string; title: string; status: ItemRow["column"]; hasLanes: boolean; laneNames: string[] } & FlagFields)
+  | ({ kind: "task"; id: string; title: string; status: TaskStatus; laneName: string } & FlagFields);
 
 export type DoneEntry = {
   id: string;
@@ -68,17 +67,18 @@ function columnOf(status: TaskStatus): OpenColumn {
   }
 }
 
-function groupTasks(placed: readonly { task: TaskRow; backlogItem: ItemRow; laneName: string }[]): TaskGroup[] {
-  const groups = new Map<string, { at: Ranked; group: TaskGroup }>();
-  const ordered = [...placed].sort((a, b) => newestFirst({ id: a.task.id, at: a.task.movedAt }, { id: b.task.id, at: b.task.movedAt }));
-  for (const { task, backlogItem, laneName } of ordered) {
-    const card: TaskCard = { id: task.id, title: task.title, laneName, chatUrl: task.chatUrl, prUrl: task.prUrl, isFlagged: task.flagRaisedAt !== null };
-    const existing = groups.get(backlogItem.id);
-    if (existing) existing.group.tasks.push(card);
-    // The first task seen is the newest, which is what ranks its group.
-    else groups.set(backlogItem.id, { at: { id: task.id, at: task.movedAt }, group: { backlogItemId: backlogItem.id, title: backlogItem.title, tasks: [card] } });
-  }
-  return [...groups.values()].sort((a, b) => newestFirst(a.at, b.at)).map(({ group }) => group);
+function taskCards(placed: readonly { task: TaskRow; backlogItem: ItemRow; laneName: string }[]): TaskCard[] {
+  return [...placed]
+    .sort((a, b) => newestFirst({ id: a.task.id, at: a.task.movedAt }, { id: b.task.id, at: b.task.movedAt }))
+    .map(({ task, backlogItem, laneName }) => ({
+      id: task.id,
+      title: task.title,
+      backlogTitle: backlogItem.title,
+      laneName,
+      chatUrl: task.chatUrl,
+      prUrl: task.prUrl,
+      isFlagged: task.flagRaisedAt !== null,
+    }));
 }
 
 function backlogCards(items: readonly ItemRow[], column: ItemRow["column"], hasLanes: ReadonlySet<string>): BacklogCard[] {
@@ -89,6 +89,7 @@ function backlogCards(items: readonly ItemRow[], column: ItemRow["column"], hasL
 }
 
 type Ctx = {
+  laneNamesByItem: Map<string, string[]>;
   projectNames: Map<string, string>;
   lanes: Map<string, BoardRows["lanes"][number]>;
   items: Map<string, ItemRow>;
@@ -98,13 +99,15 @@ function flaggedCards(rows: BoardRows, ctx: Ctx, hasLanes: ReadonlySet<string>) 
   const cards: (Ranked & { card: FlaggedCard })[] = [];
   for (const entry of rows.backlogItems) {
     if (entry.flagRaisedAt === null || entry.flagReason === null || entry.flagChatUrl === null) continue;
-    const fields = { projectName: required(ctx.projectNames.get(entry.projectId), "a project"), reason: entry.flagReason, flagChatUrl: entry.flagChatUrl };
-    cards.push({ id: entry.id, at: entry.flagRaisedAt, card: { kind: "backlog_item", id: entry.id, title: entry.title, status: entry.column, hasLanes: hasLanes.has(entry.id), ...fields } });
+    const fields = { projectName: required(ctx.projectNames.get(entry.projectId), "a project"), reason: entry.flagReason, chatUrl: entry.chatUrl, flagChatUrl: entry.flagChatUrl };
+    const laneNames = ctx.laneNamesByItem.get(entry.id) ?? [];
+    cards.push({ id: entry.id, at: entry.flagRaisedAt, card: { kind: "backlog_item", id: entry.id, title: entry.title, status: entry.column, hasLanes: hasLanes.has(entry.id), laneNames, ...fields } });
   }
   for (const entry of rows.tasks) {
     if (entry.flagRaisedAt === null || entry.flagReason === null || entry.flagChatUrl === null) continue;
-    const fields = { projectName: required(ctx.projectNames.get(entry.projectId), "a project"), reason: entry.flagReason, flagChatUrl: entry.flagChatUrl };
-    cards.push({ id: entry.id, at: entry.flagRaisedAt, card: { kind: "task", id: entry.id, title: entry.title, status: entry.status, ...fields } });
+    const fields = { projectName: required(ctx.projectNames.get(entry.projectId), "a project"), reason: entry.flagReason, chatUrl: entry.chatUrl, flagChatUrl: entry.flagChatUrl };
+    const laneName = required(ctx.lanes.get(entry.laneId), "a lane").name;
+    cards.push({ id: entry.id, at: entry.flagRaisedAt, card: { kind: "task", id: entry.id, title: entry.title, status: entry.status, laneName, ...fields } });
   }
   return cards.sort(newestFirst).map(({ card }) => card);
 }
@@ -144,15 +147,18 @@ function projectRow(project: BoardRows["projects"][number], rows: BoardRows, ctx
     name: project.name,
     queue: backlogCards(items, "queue", hasLanes),
     spec: backlogCards(items, "spec", hasLanes),
-    inProgress: groupTasks(placed.inProgress),
-    prOpen: groupTasks(placed.prOpen),
+    inProgress: taskCards(placed.inProgress),
+    prOpen: taskCards(placed.prOpen),
   };
 }
 
 /** Turns the stored rows into what the board shows. Pure: no database, no clock. */
 export function shapeBoard(rows: BoardRows): Board {
-  const ctx: Ctx = { projectNames: new Map(rows.projects.map((project) => [project.id, project.name])), lanes: lookup(rows.lanes), items: lookup(rows.backlogItems) };
+  // Spec: an item with lanes leaves queue and spec and survives only as its tasks' label. With no open task it is on the board nowhere, unless flagged.
   const hasLanes = new Set(rows.lanes.map((lane) => lane.backlogItemId));
+  const laneNamesByItem = new Map<string, string[]>();
+  for (const lane of [...rows.lanes].sort((a, b) => compareText(a.name, b.name) || compareText(a.id, b.id))) laneNamesByItem.set(lane.backlogItemId, [...(laneNamesByItem.get(lane.backlogItemId) ?? []), lane.name]);
+  const ctx: Ctx = { laneNamesByItem, projectNames: new Map(rows.projects.map((project) => [project.id, project.name])), lanes: lookup(rows.lanes), items: lookup(rows.backlogItems) };
   const projects = [...rows.projects].sort((a, b) => compareText(a.name, b.name) || compareText(a.id, b.id));
   return {
     projects: projects.map((project) => projectRow(project, rows, ctx, hasLanes)),

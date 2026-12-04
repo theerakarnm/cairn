@@ -88,6 +88,8 @@
     "empty": "ยังไม่มีโปรเจกต์บนบอร์ด",
     "noOpenWork": "ไม่มีงานค้าง",
     "flag": "รอคุณ",
+    "columnTitle": "{{title}} ({{count}})",
+    "cardMeta": "{{first}} - {{second}}",
     "flaggedTitle": "รอคุณ ({{count}})",
     "reason": "เหตุผล: {{reason}}",
     "flagChat": "เปิดแชตเพื่อตอบ",

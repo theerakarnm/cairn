@@ -21,7 +21,8 @@ export function BoardContent() {
       </>
     );
   }
-  if (error && !signedOut) {
+  // A 401 also lands here: the sign-in guard takes over once the session check settles, and if that check fails the user still gets a retry.
+  if (error) {
     return (
       <div>
         <FormError>{apiErrorMessage(t, error)}</FormError>

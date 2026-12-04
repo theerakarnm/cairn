@@ -4,7 +4,7 @@ import type { Board } from "../board/shape-board";
 import { apiAs, bodyOf } from "../test/api";
 import { connectMcp, issueToken } from "../test/mcp";
 import { testEnv } from "../test/test-browser";
-import { createTestUser, sessionCookieOf } from "../test/users";
+import { createTestUser, emailOf, sessionCookieOf } from "../test/users";
 
 let counter = 0;
 function unique(prefix: string) {
@@ -65,9 +65,10 @@ describe("GET /api/board", () => {
   it("answers 401 to a session whose email is no longer the owner's", async () => {
     const userId = await createTestUser();
 
-    const response = await boardRequest({ Cookie: sessionCookieOf(userId) }, { ...testEnv, OWNER_EMAIL: "someone-else@example.com" });
+    const cookie = { Cookie: sessionCookieOf(userId) };
 
-    expect(response.status).toBe(401);
+    expect((await boardRequest(cookie, { ...testEnv, OWNER_EMAIL: emailOf(userId) })).status).toBe(200);
+    expect((await boardRequest(cookie, { ...testEnv, OWNER_EMAIL: "someone-else@example.com" })).status).toBe(401);
   });
 
   it("gives the owner every project with its cards in the right places", async () => {
@@ -79,7 +80,7 @@ describe("GET /api/board", () => {
     expect(project?.name).toBe(name);
     expect(project?.queue.map((card) => card.id)).toEqual([queued]);
     expect(project?.spec.map((card) => card.id)).toEqual([specced]);
-    expect(project?.inProgress).toMatchObject([{ title: "Worked idea", tasks: [{ id: taskId, laneName: "api" }] }]);
+    expect(project?.inProgress).toMatchObject([{ id: taskId, backlogTitle: "Worked idea", laneName: "api" }]);
   });
 
   it("shows flagged cards and finished tasks", async () => {

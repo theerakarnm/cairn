@@ -4,6 +4,7 @@ import { ExternalLink } from "./ExternalLink";
 import { formatFinishedAt } from "./format-date";
 
 /** Finished and cancelled tasks, newest first, folded away until asked for. */
+// TODO(scale): the done list grows without limit; page or cap it once it gets long.
 export function DoneList({ entries }: { entries: readonly DoneEntry[] }) {
   const { t } = useTranslation();
   if (entries.length === 0) return null;
@@ -19,7 +20,7 @@ export function DoneList({ entries }: { entries: readonly DoneEntry[] }) {
               {entry.status === "cancelled" && <span className="mono inline-block border border-rule px-2">{t("board.cancelled")}</span>}
             </p>
             <p className="muted wrap-anywhere m-0 text-sm">
-              {entry.projectName} - {entry.backlogTitle} - {t("board.lane", { name: entry.laneName })}
+              {t("board.cardMeta", { first: entry.projectName, second: t("board.cardMeta", { first: entry.backlogTitle, second: t("board.lane", { name: entry.laneName }) }) })}
             </p>
             <p className="muted m-0 text-sm">{t(entry.status === "cancelled" ? "board.cancelledAt" : "board.finishedAt", { date: formatFinishedAt(entry.finishedAt) })}</p>
             <div className="flex flex-wrap gap-x-4">
