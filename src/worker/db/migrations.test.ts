@@ -9,9 +9,10 @@ async function namesInSchema(type: "table" | "index") {
 }
 
 describe("D1 migrations", () => {
-  it("create every Better Auth table and the push subscriptions table", async () => {
+  it("create exactly the Better Auth tables and the push subscriptions table", async () => {
     const tables = await namesInSchema("table");
-    expect(tables).toEqual(expect.arrayContaining(["user", "session", "account", "verification", "push_subscriptions"]));
+    const appTables = tables.filter((name) => !name.startsWith("sqlite_") && !name.startsWith("_cf_") && name !== "d1_migrations");
+    expect(appTables.sort()).toEqual(["account", "push_subscriptions", "session", "user", "verification"]);
   });
 
   it("create the push subscriptions index", async () => {
