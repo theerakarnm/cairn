@@ -42,9 +42,9 @@ export function headline(text: string) {
   return `<h1 class="hl" style="margin:0 0 16px 0;font-family:${t.display};font-size:44px;line-height:56px;font-weight:800;color:${t.ink}">${escapeHtml(text)}</h1>`;
 }
 
-/** The big "jotlist" wordmark: live text with an orange and blue offset (plain black where text-shadow is unsupported). */
+/** The big "cairn" wordmark: live text with an orange and blue offset (plain black where text-shadow is unsupported). */
 export function wordmark() {
-  return `<div style="margin:0 0 24px 0;font-family:${t.display};font-size:72px;line-height:80px;font-weight:800;letter-spacing:-4px;color:${t.ink};text-shadow:-3px -3px 0 ${t.orange},3px 3px 0 ${t.blue}">jotlist</div>`;
+  return `<div style="margin:0 0 24px 0;font-family:${t.display};font-size:72px;line-height:80px;font-weight:800;letter-spacing:-4px;color:${t.ink};text-shadow:-3px -3px 0 ${t.orange},3px 3px 0 ${t.blue}">cairn</div>`;
 }
 
 export function rule(weight = 2) {
@@ -82,14 +82,14 @@ function swatches() {
 const monoSmall = `font-family:${t.mono};font-size:12px;line-height:22px;letter-spacing:1px;text-transform:uppercase;color:${t.ink}`;
 
 type Layout = {
-  /** Shown as "JOB 00N - JOTLIST" in the header. */
+  /** Shown as "JOB 00N - CAIRN" in the header. */
   job: string;
   /** Body blocks, already HTML-safe. */
   content: string;
 };
 
 /**
- * The shared HTML shell of every JotList email: header, body, colophon footer.
+ * The shared HTML shell of every Cairn email: header, body, colophon footer.
  * Table layout and inline styles only. The colours are set explicitly and the page opts out
  * of dark mode, so dark-mode clients keep the cream paper and the dark ink.
  */
@@ -102,7 +102,7 @@ export function emailLayout({ job, content }: Layout) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-<title>JotList</title>
+<title>Cairn</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Noto+Sans+Thai:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{color-scheme:light only;supported-color-schemes:light only}
@@ -114,12 +114,12 @@ export function emailLayout({ job, content }: Layout) {
 <tr><td align="center" bgcolor="${t.paper}" style="background-color:${t.paper}">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${t.paper}" style="width:100%;max-width:600px;background-color:${t.paper}">
 <tr><td class="px" style="${cell(`padding:20px 24px;${rowBorder("bottom")}`)}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td align="left" style="${monoSmall}">JOB ${escapeHtml(job)} - JOTLIST</td>
+<td align="left" style="${monoSmall}">JOB ${escapeHtml(job)} - CAIRN</td>
 <td align="right" style="${monoSmall}">BY EUKRON TEAM</td>
 </tr></table></td></tr>
 <tr><td class="px" style="${cell("padding:40px 24px 40px 24px")}">${content}</td></tr>
 <tr><td class="px" style="${cell(`padding:20px 24px;${rowBorder("top")}`)}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td align="left" style="${monoSmall}">COLOPHON - JOTLIST BY EUKRON TEAM<br>PRINTED IN THREE INKS.</td>
+<td align="left" style="${monoSmall}">COLOPHON - CAIRN BY EUKRON TEAM<br>PRINTED IN THREE INKS.</td>
 <td align="right" valign="middle">${swatches()}</td>
 </tr></table></td></tr>
 </table>

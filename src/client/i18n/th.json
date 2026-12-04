@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "JotList",
-    "wordmark": "jotlist"
+    "name": "Cairn",
+    "wordmark": "cairn"
   },
   "pages": {
     "login": {
@@ -62,7 +62,6 @@
       "submit": "เข้าสู่ระบบ"
     },
     "passwordHint": "อย่างน้อย 8 ตัวอักษร",
-    "turnstileLabel": "ยืนยันว่าไม่ใช่บอท",
     "backToLogin": "กลับไปหน้าเข้าสู่ระบบ",
     "forgotPassword": {
       "subtitle": "ใส่อีเมลของบัญชี เราจะส่งลิงก์ตั้งรหัสผ่านใหม่ให้",

@@ -18,7 +18,7 @@ describe("pushSupport", () => {
     expect(pushSupport(desktop)).toBe("ready");
   });
 
-  it("asks an iPhone in Safari to add JotList to the home screen first", () => {
+  it("asks an iPhone in Safari to add Cairn to the home screen first", () => {
     expect(pushSupport({ ...desktop, userAgent: IPHONE, hasPushManager: false })).toBe("needsHomeScreen");
   });
 

@@ -28,7 +28,7 @@ export default defineConfig({
                 // TEST ONLY: a throwaway VAPID key pair made for these tests. Never use it anywhere else.
                 VAPID_PUBLIC_KEY: "BNuNFWFtkL1UWRGtGpfZxskSqWn4qYEQepegdeQATWVt-zSoxOL_iDvoP-lgaOj5a21CGwTQeU5FAsi7HUGDhWM",
                 VAPID_PRIVATE_KEY: "DDzOUxaFWx2jLv5L9I4oiwMgNwtsRbq6egLPxL1fP0E",
-                VAPID_SUBJECT: "mailto:test@jotlist.test",
+                VAPID_SUBJECT: "mailto:test@cairn.test",
               },
             },
           })),

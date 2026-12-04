@@ -26,8 +26,8 @@ export function resetPasswordTemplate(link: string, name?: string) {
     headline("ตั้งรหัสผ่านใหม่"),
     paragraph("Set a new password.", "mono"),
     spacer(16),
-    paragraph(`${escapeHtml(greeting(name))}<br>มีคำขอตั้งรหัสผ่านใหม่สำหรับบัญชี jotlist ของคุณ`),
-    paragraph("We got a request to set a new password for your jotlist account.", "mono"),
+    paragraph(`${escapeHtml(greeting(name))}<br>มีคำขอตั้งรหัสผ่านใหม่สำหรับบัญชี cairn ของคุณ`),
+    paragraph("We got a request to set a new password for your cairn account.", "mono"),
     spacer(24),
     button(link, "ตั้งรหัสผ่านใหม่", "SET NEW PASSWORD"),
     `<p style="margin:12px 0 32px 0;font-family:${mono};font-size:13px;line-height:20px;letter-spacing:1px;text-transform:uppercase;color:${ink}">&#9650; ลิงก์ใช้ได้ ${RESET_LINK_HOURS} ชั่วโมง / LINK VALID ${RESET_LINK_HOURS} HOUR</p>`,
@@ -49,16 +49,16 @@ export function resetPasswordTemplate(link: string, name?: string) {
     "Set a new password.",
     "",
     greeting(name),
-    `มีคำขอตั้งรหัสผ่านใหม่สำหรับบัญชี jotlist ของคุณ กดลิงก์ด้านล่างเพื่อตั้งรหัสผ่านใหม่ (ใช้ได้ ${RESET_LINK_HOURS} ชั่วโมง)`,
-    "We got a request to set a new password for your jotlist account. Open the link below (valid 1 hour).",
+    `มีคำขอตั้งรหัสผ่านใหม่สำหรับบัญชี cairn ของคุณ กดลิงก์ด้านล่างเพื่อตั้งรหัสผ่านใหม่ (ใช้ได้ ${RESET_LINK_HOURS} ชั่วโมง)`,
+    "We got a request to set a new password for your cairn account. Open the link below (valid 1 hour).",
     "",
     link,
     "",
     "ถ้าคุณไม่ได้ขอ ไม่ต้องทำอะไร รหัสผ่านเดิมยังใช้ได้",
     "Didn't ask for this? Ignore this email. Your old password still works.",
     "",
-    "JotList",
+    "Cairn",
   ].join("\n");
 
-  return { subject: "ตั้งรหัสผ่านใหม่ - JotList", html: emailLayout({ job: "003", content }), text, link };
+  return { subject: "ตั้งรหัสผ่านใหม่ - Cairn", html: emailLayout({ job: "003", content }), text, link };
 }

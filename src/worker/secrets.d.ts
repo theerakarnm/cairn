@@ -1,7 +1,7 @@
 // Secrets and plain vars read from .dev.vars locally and Worker secrets in production.
 // Declared by hand so the types do not depend on a local .dev.vars file.
 // APP_ENV and BETTER_AUTH_URL are not here: they are vars in wrangler.jsonc, so `bun run cf-typegen` declares them.
-interface JotListSecrets {
+interface CairnSecrets {
   BETTER_AUTH_SECRET?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
@@ -17,7 +17,7 @@ interface JotListSecrets {
 }
 
 // Both Env types: the global one (Hono's c.env) and Cloudflare.Env (cloudflare:test, cloudflare:workers).
-interface Env extends JotListSecrets {}
+interface Env extends CairnSecrets {}
 declare namespace Cloudflare {
-  interface Env extends JotListSecrets {}
+  interface Env extends CairnSecrets {}
 }

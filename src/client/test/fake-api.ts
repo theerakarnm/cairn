@@ -12,7 +12,7 @@ type Handler = (request: Request, params: Params) => unknown;
 type Answer = Handler | Response | object;
 
 /** A recorded request, with its parsed JSON body. */
-export type ApiCall = { method: string; path: string; search: URLSearchParams; body: unknown; request: Request };
+type ApiCall = { method: string; path: string; search: URLSearchParams; body: unknown; request: Request };
 
 const handlers = new Map<Route, Handler>();
 const calls: ApiCall[] = [];
@@ -38,12 +38,6 @@ function toHandler(reply: Answer): Handler {
 /** Sets what the fake server answers for one route, e.g. `answer("POST /api/auth/sign-in/email", {})`. */
 export function answer(route: Route, reply: Answer) {
   handlers.set(route, toHandler(reply));
-}
-
-/** Answers several routes at once and returns the log of every request the app sends. */
-export function stubApi(routes: Partial<Record<Route, Answer>>) {
-  for (const [route, reply] of Object.entries(routes)) answer(route as Route, reply as Answer);
-  return calls;
 }
 
 export function signedInAs(me: Me) {

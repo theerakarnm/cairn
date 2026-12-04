@@ -3,7 +3,7 @@ const ICON_PATHS = {
   eye: "M1.5 8 C4 3.5 12 3.5 14.5 8 C12 12.5 4 12.5 1.5 8 Z M8 6 V10",
 } as const;
 
-export type IconName = keyof typeof ICON_PATHS;
+type IconName = keyof typeof ICON_PATHS;
 
 type IconProps = { name: IconName; size?: number; strokeWidth?: number };
 

@@ -15,7 +15,7 @@ describe("safeAppPath", () => {
 });
 
 describe("readPushMessage", () => {
-  const generic = { title: "JotList", body: "มีการแจ้งเตือนใหม่", url: "/", tag: undefined };
+  const generic = { title: "Cairn", body: "มีการแจ้งเตือนใหม่", url: "/", tag: undefined };
 
   it("reads title, body, url and tag", () => {
     const text = JSON.stringify({ title: "ส่งรายงาน", body: "งาน · วันนี้", url: "/task/t1", tag: "task-t1" });
@@ -53,7 +53,7 @@ describe("readPushMessage", () => {
 });
 
 describe("pickClientToFocus", () => {
-  const origin = "https://jotlist.example";
+  const origin = "https://cairn.example";
   const tab = (path: string) => ({ url: origin + path });
 
   it("picks an open tab of this app", () => {
@@ -69,7 +69,7 @@ describe("pickClientToFocus", () => {
 });
 
 describe("openAppPath", () => {
-  const origin = "https://jotlist.example";
+  const origin = "https://cairn.example";
 
   function appTab(navigateResult: () => Promise<unknown>) {
     return { url: `${origin}/`, focus: vi.fn(async () => ({})), navigate: vi.fn(navigateResult) };

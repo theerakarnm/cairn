@@ -11,7 +11,7 @@ type Method = "GET" | "DELETE" | "POST";
 export function apiAs(userId: string) {
   const send = (method: Method, path: string, body?: unknown) =>
     app.request(
-      `https://jotlist.test${path}`,
+      `https://cairn.test${path}`,
       {
         method,
         headers: { Cookie: sessionCookieOf(userId), "Content-Type": "application/json" },

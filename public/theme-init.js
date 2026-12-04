@@ -4,7 +4,7 @@
 (() => {
   var preference = null;
   try {
-    preference = localStorage.getItem("jotlist-theme");
+    preference = localStorage.getItem("cairn-theme");
   } catch {
     // Storage can be blocked (private mode); fall back to the system setting.
   }

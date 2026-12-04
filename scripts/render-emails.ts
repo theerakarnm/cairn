@@ -6,7 +6,7 @@ import { resetPasswordTemplate } from "../src/worker/email/templates";
 const outDir = process.argv[2];
 if (!outDir) throw new Error("Usage: bun scripts/render-emails.ts <outDir>");
 
-const origin = "https://jotlist.eukron.com";
+const origin = "https://cairn.eukron.com";
 const name = "สมชาย";
 const emails = {
   "reset.html": resetPasswordTemplate(`${origin}/reset-password?token=sample-token`, name),

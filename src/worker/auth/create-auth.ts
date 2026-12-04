@@ -14,7 +14,7 @@ import { ownerOnly } from "./owner-hooks";
 const RESET_PASSWORD_PAGE = "/reset-password";
 
 /** The app's origin: BETTER_AUTH_URL when set, else the origin of this request. */
-export function appOrigin(env: Env, request: Request) {
+function appOrigin(env: Env, request: Request) {
   return env.BETTER_AUTH_URL || new URL(request.url).origin;
 }
 
@@ -68,6 +68,6 @@ export function createAuth(env: Env, request: Request, requestId?: string) {
   });
 }
 
-export type Auth = ReturnType<typeof createAuth>;
+type Auth = ReturnType<typeof createAuth>;
 export type AuthUser = Auth["$Infer"]["Session"]["user"];
 export type AuthSession = Auth["$Infer"]["Session"]["session"];

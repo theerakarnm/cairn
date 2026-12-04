@@ -8,7 +8,7 @@ import { createTestUser } from "./test/users";
 
 describe("every API response", () => {
   it("carries the security headers", async () => {
-    const response = await exports.default.fetch("https://jotlist.test/api/health");
+    const response = await exports.default.fetch("https://cairn.test/api/health");
 
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
       expect(response.headers.get(name)).toBe(value);
@@ -16,7 +16,7 @@ describe("every API response", () => {
   });
 
   it("has a CSP that allows Turnstile only", async () => {
-    const response = await exports.default.fetch("https://jotlist.test/api/health");
+    const response = await exports.default.fetch("https://cairn.test/api/health");
     const csp = response.headers.get("Content-Security-Policy");
 
     expect(csp).toContain("default-src 'self'");
@@ -26,8 +26,8 @@ describe("every API response", () => {
   });
 
   it("gets a fresh X-Request-Id", async () => {
-    const first = await exports.default.fetch("https://jotlist.test/api/health");
-    const second = await exports.default.fetch("https://jotlist.test/api/health");
+    const first = await exports.default.fetch("https://cairn.test/api/health");
+    const second = await exports.default.fetch("https://cairn.test/api/health");
 
     expect(first.headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/);
     expect(first.headers.get("X-Request-Id")).not.toBe(second.headers.get("X-Request-Id"));
@@ -36,7 +36,7 @@ describe("every API response", () => {
 
 describe("an unknown API route", () => {
   it("returns the shared 404 error shape with a Thai message", async () => {
-    const response = await exports.default.fetch("https://jotlist.test/api/does-not-exist");
+    const response = await exports.default.fetch("https://cairn.test/api/does-not-exist");
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({

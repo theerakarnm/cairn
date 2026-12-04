@@ -11,9 +11,9 @@ function logLine(message: string, requestId = "req-1") {
 
 describe("createBetterAuthLogger", () => {
   it("never writes a reset link or its token", () => {
-    const line = logLine("Reset link: https://jotlist.test/reset-password?token=abc123DEF456ghi789JKL012mno345");
+    const line = logLine("Reset link: https://cairn.test/reset-password?token=abc123DEF456ghi789JKL012mno345");
 
-    expect(line).not.toContain("jotlist.test");
+    expect(line).not.toContain("cairn.test");
     expect(line).not.toContain("abc123DEF456");
   });
 

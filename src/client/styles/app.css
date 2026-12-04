@@ -9,7 +9,7 @@
 
 /*
  * Tailwind theme = the design tokens. Defaults are cleared so only the
- * JotList palette, fonts and square corners are available.
+ * Cairn palette, fonts and square corners are available.
  * "inline reference": utilities point at the tokens.css variables and
  * Tailwind does not emit its own copies (same names, e.g. --font-mono).
  */

@@ -28,10 +28,10 @@ describe("emailLayout", () => {
   });
 
   it("has the header, the body and the colophon, and is fluid up to 600px", () => {
-    expect(html).toContain("JOB 001 - JOTLIST");
+    expect(html).toContain("JOB 001 - CAIRN");
     expect(html).toContain("BY EUKRON TEAM");
     expect(html).toContain("<p>BODY</p>");
-    expect(html).toContain("COLOPHON - JOTLIST BY EUKRON TEAM");
+    expect(html).toContain("COLOPHON - CAIRN BY EUKRON TEAM");
     expect(html).toContain("PRINTED IN THREE INKS.");
     expect(html).toContain('width="600"');
     expect(html).toContain("max-width:600px");

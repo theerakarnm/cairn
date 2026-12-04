@@ -7,7 +7,7 @@ const verificationEmail = {
   subject: "ยืนยันอีเมลของคุณ",
   html: "<p>secret body</p>",
   text: "secret body",
-  link: "https://jotlist.eukron.com/verify?token=abc",
+  link: "https://cairn.eukron.com/verify?token=abc",
 };
 
 function stubFetch(response: Response) {
