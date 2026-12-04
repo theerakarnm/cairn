@@ -37,6 +37,8 @@ export function createAuth(env: Env, request: Request, requestId?: string) {
     logger: createBetterAuthLogger(requestId),
     // The Workers Rate Limiting bindings do this (middleware/rate-limit.ts).
     rateLimit: { enabled: false },
+    // Cairn has no screen for these, and the owner's email and password change only through the reset flow.
+    disabledPaths: ["/sign-up/email", "/change-password", "/change-email", "/update-user", "/delete-user"],
     advanced: {
       useSecureCookies: true,
       defaultCookieAttributes: { httpOnly: true, secure: true, sameSite: "lax" },

@@ -168,7 +168,7 @@ describe("anyone who is not the owner", () => {
       PASSES_TURNSTILE,
     );
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(404);
     expect(await rowCount(user)).toBe(0);
   });
 
@@ -197,6 +197,27 @@ describe("Better Auth routes of the old sign-up and recovery flows", () => {
     const response = await testBrowser().postJson("/api/auth/forget-password", { email: testOwnerEmail() });
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe("Better Auth account endpoints Cairn has no screen for", () => {
+  it.each([
+    ["/api/auth/sign-up/email", { name: "x", email: "someone-else@example.com", password: "another-pass-12" }],
+    ["/api/auth/change-password", { currentPassword: TEST_PASSWORD, newPassword: "brand-new-pass-7" }],
+    ["/api/auth/change-email", { newEmail: "someone-else@example.com" }],
+    ["/api/auth/update-user", { name: "renamed" }],
+    ["/api/auth/delete-user", { password: TEST_PASSWORD }],
+  ])("answers 404 to %s with an owner session and changes nothing", async (path, body) => {
+    const owner = await signInAsOwner(internet);
+    const [before] = await usersWithEmail(testOwnerEmail());
+    const usersBefore = await rowCount(user);
+
+    const response = await owner.postJson(path, body);
+
+    expect(response.status).toBe(404);
+    expect(await rowCount(user)).toBe(usersBefore);
+    expect(await usersWithEmail(testOwnerEmail())).toEqual([before]);
+    expect((await signIn(testOwnerEmail(), TEST_PASSWORD)).status).toBe(200);
   });
 });
 
