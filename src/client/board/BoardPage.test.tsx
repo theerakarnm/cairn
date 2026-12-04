@@ -236,6 +236,24 @@ describe("done list", () => {
   });
 });
 
+describe("done list cap", () => {
+  it("counts all finished tasks and says only the latest are shown", async () => {
+    answerBoard({ projects: [projectRow("p1")], done: [doneEntry("d1"), doneEntry("d2")], doneTotal: 51 });
+    await openPage("/");
+
+    expect(await screen.findByText(th.board.doneTitle.replace("{{count}}", "51"))).toBeTruthy();
+    expect(screen.getByText(th.board.doneLatestOnly.replace("{{count}}", "2"), { selector: "p" })).toBeTruthy();
+  });
+
+  it("says nothing about a cap while everything is shown", async () => {
+    answerBoard({ projects: [projectRow("p1")], done: [doneEntry("d1")] });
+    await openPage("/");
+
+    await screen.findByText(th.board.doneTitle.replace("{{count}}", "1"));
+    expect(screen.queryByText(/แสดงเฉพาะ/)).toBeNull();
+  });
+});
+
 describe("links", () => {
   async function chatLinkOf(url: string) {
     answerBoard({ projects: [projectRow("p1", { name: "Alpha", queue: [backlogCard("q1", { title: "Only card", chatUrl: url })] })] });

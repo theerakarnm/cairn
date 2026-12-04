@@ -5,7 +5,7 @@ import { inScope, type Scope } from "./scope";
 /** Everything the board shows, as stored. The spec text is never selected. */
 export async function readBoardRows(db: Db, scope: Scope) {
   // One batch is one snapshot, so a task cannot point at a lane the other queries did not see.
-  // TODO(scale): the board read and the done list are unpaginated, and the done list grows without limit.
+  // TODO(scale): the board read loads every task and shapeBoard then keeps only the newest done ones, so the read still grows with the done tasks.
   const [projectRows, backlogItemRows, laneRows, taskRows] = await db.batch([
     db.select({ id: projects.id, name: projects.name }).from(projects).where(inScope(scope, projects.id)),
     db

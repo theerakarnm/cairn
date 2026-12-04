@@ -33,7 +33,10 @@ export type DoneEntry = {
   prUrl: string | null;
 };
 
-export type Board = { projects: ProjectRow[]; flagged: FlaggedCard[]; done: DoneEntry[] };
+/** How many finished tasks the board lists; the rest are only counted. */
+export const DONE_LIMIT = 50;
+
+export type Board = { projects: ProjectRow[]; flagged: FlaggedCard[]; done: DoneEntry[]; doneTotal: number };
 
 type Ranked = { id: string; at: number };
 
@@ -112,6 +115,7 @@ function flaggedCards(rows: BoardRows, ctx: Ctx, hasLanes: ReadonlySet<string>) 
   return cards.sort(newestFirst).map(({ card }) => card);
 }
 
+/** All finished tasks, newest first. */
 function doneEntries(rows: BoardRows, ctx: Ctx): DoneEntry[] {
   const entries: (Ranked & { entry: DoneEntry })[] = [];
   for (const task of rows.tasks) {
@@ -160,9 +164,11 @@ export function shapeBoard(rows: BoardRows): Board {
   for (const lane of [...rows.lanes].sort((a, b) => compareText(a.name, b.name) || compareText(a.id, b.id))) laneNamesByItem.set(lane.backlogItemId, [...(laneNamesByItem.get(lane.backlogItemId) ?? []), lane.name]);
   const ctx: Ctx = { laneNamesByItem, projectNames: new Map(rows.projects.map((project) => [project.id, project.name])), lanes: lookup(rows.lanes), items: lookup(rows.backlogItems) };
   const projects = [...rows.projects].sort((a, b) => compareText(a.name, b.name) || compareText(a.id, b.id));
+  const done = doneEntries(rows, ctx);
   return {
     projects: projects.map((project) => projectRow(project, rows, ctx, hasLanes)),
     flagged: flaggedCards(rows, ctx, hasLanes),
-    done: doneEntries(rows, ctx),
+    done: done.slice(0, DONE_LIMIT),
+    doneTotal: done.length,
   };
 }

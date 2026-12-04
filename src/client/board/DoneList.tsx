@@ -4,14 +4,15 @@ import { ExternalLink } from "./ExternalLink";
 import { formatFinishedAt } from "./format-date";
 
 /** Finished and cancelled tasks, newest first, folded away until asked for. */
-// TODO(scale): the done list grows without limit; page or cap it once it gets long.
-export function DoneList({ entries }: { entries: readonly DoneEntry[] }) {
+// TODO(scale): the server keeps only the newest DONE_LIMIT; older ones are counted but cannot be opened.
+export function DoneList({ entries, total }: { entries: readonly DoneEntry[]; total: number }) {
   const { t } = useTranslation();
   if (entries.length === 0) return null;
 
   return (
     <details className="border-t-2 border-rule pt-2">
-      <summary className="flex min-h-11 cursor-pointer items-center text-2xl font-extrabold">{t("board.doneTitle", { count: entries.length })}</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center text-2xl font-extrabold">{t("board.doneTitle", { count: total })}</summary>
+      {total > entries.length && <p className="muted m-0 mt-3 text-sm">{t("board.doneLatestOnly", { count: entries.length })}</p>}
       <ul className="m-0 mt-3 grid list-none gap-3 p-0">
         {entries.map((entry) => (
           <li key={entry.id} className="min-w-0 border border-rule p-3">

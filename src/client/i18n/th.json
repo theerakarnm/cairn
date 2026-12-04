@@ -124,6 +124,7 @@
       "cancelled": "ยกเลิกแล้ว"
     },
     "doneTitle": "เสร็จแล้ว ({{count}})",
+    "doneLatestOnly": "แสดงเฉพาะ {{count}} รายการล่าสุด",
     "cancelled": "ยกเลิก",
     "finishedAt": "เสร็จเมื่อ {{date}}",
     "cancelledAt": "ยกเลิกเมื่อ {{date}}"

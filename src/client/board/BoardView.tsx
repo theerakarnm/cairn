@@ -14,7 +14,7 @@ export function BoardView({ board }: { board: Board }) {
       {board.projects.map((project) => (
         <ProjectSection key={project.id} project={project} />
       ))}
-      <DoneList entries={board.done} />
+      <DoneList entries={board.done} total={board.doneTotal} />
     </>
   );
 }

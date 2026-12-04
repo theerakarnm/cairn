@@ -57,5 +57,5 @@ export const flaggedTask = (id: string, over: Partial<Extract<FlaggedCard, { kin
 });
 
 export function answerBoard(board: Partial<Board>) {
-  answer("GET /api/board", { projects: [], flagged: [], done: [], ...board });
+  answer("GET /api/board", { projects: [], flagged: [], done: [], doneTotal: board.done?.length ?? 0, ...board });
 }
