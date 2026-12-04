@@ -21,7 +21,7 @@ export function DoneList({ entries }: { entries: readonly DoneEntry[] }) {
             <p className="muted wrap-anywhere m-0 text-sm">
               {entry.projectName} - {entry.backlogTitle} - {t("board.lane", { name: entry.laneName })}
             </p>
-            <p className="muted m-0 text-sm">{t("board.finishedAt", { date: formatFinishedAt(entry.finishedAt) })}</p>
+            <p className="muted m-0 text-sm">{t(entry.status === "cancelled" ? "board.cancelledAt" : "board.finishedAt", { date: formatFinishedAt(entry.finishedAt) })}</p>
             <div className="flex flex-wrap gap-x-4">
               <ExternalLink url={entry.chatUrl} label={t("board.chatLabel", { title: entry.title })}>
                 {t("board.chat")}

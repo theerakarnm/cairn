@@ -114,6 +114,7 @@
     },
     "doneTitle": "เสร็จแล้ว ({{count}})",
     "cancelled": "ยกเลิก",
-    "finishedAt": "เสร็จเมื่อ {{date}}"
+    "finishedAt": "เสร็จเมื่อ {{date}}",
+    "cancelledAt": "ยกเลิกเมื่อ {{date}}"
   }
 }

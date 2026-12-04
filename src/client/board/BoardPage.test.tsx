@@ -197,6 +197,17 @@ describe("done list", () => {
     expect(within(rows[1] as HTMLElement).queryByRole("link", { name: /ดู PR/, hidden: true })).toBeNull();
   });
 
+  it("says cancelled rows were cancelled, not finished", async () => {
+    answerBoard({
+      projects: [projectRow("p1")],
+      done: [doneEntry("d2", { status: "cancelled" }), doneEntry("d1")],
+    });
+    await openPage("/");
+
+    expect(await screen.findAllByText(/ยกเลิกเมื่อ/, { selector: "p" })).toHaveLength(1);
+    expect(screen.getAllByText(/เสร็จเมื่อ/, { selector: "p", ignore: "" })).toHaveLength(1);
+  });
+
   it("writes the finish time in Bangkok time", async () => {
     answerBoard({ projects: [projectRow("p1")], done: [doneEntry("d1", { finishedAt: 1_700_000_000_000 })] });
     await openPage("/");
