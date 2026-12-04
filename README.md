@@ -107,13 +107,11 @@ The same cron hard-deletes rows soft-deleted more than 7 days ago, with their R2
 | `bun run cf-typegen` | Regenerate `worker-configuration.d.ts` from `wrangler.jsonc` (ignores `.dev.vars`: secret types live in `src/worker/secrets.d.ts`) |
 | `bun run db:generate` | Write a new SQL migration into `drizzle/` from the Drizzle schema |
 | `bun run db:migrate:local` | Apply migrations to the local D1 database |
-| `bun run db:migrate:remote` | Apply migrations to the production D1 database |
 | `bun run icons:generate` | Render `public/favicon.svg` into the PNG app icons |
 
 ## CI and deploy
-- `.github/workflows/ci.yml` runs on every pull request into `develop` and every push to `develop`: install, type-check, lint, test, build.
-- `.github/workflows/deploy.yml` runs on every push to `main`: the same checks, then `wrangler d1 migrations apply jotlist --remote` and `wrangler deploy`.
-  It needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+- `.github/workflows/ci.yml` runs on every pull request into `develop` or `feature/**` and every push to `develop`: install, type-check, lint, test, build.
+- There is no deploy workflow yet.
 
 Before the first deploy, fill in the `TODO(owner)` values in `wrangler.jsonc` (D1 `database_id`, R2 bucket, rate-limit namespace ids) and set the Worker secrets.
 

@@ -1,5 +1,5 @@
 {
-  "name": "jotlist",
+  "name": "cairn",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,7 @@
     "test:e2e": "bun run db:migrate:local && playwright test",
     "cf-typegen": "wrangler types --strict-vars=false --env-file /dev/null",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply jotlist --local",
-    "db:migrate:remote": "wrangler d1 migrations apply jotlist --remote",
+    "db:migrate:local": "wrangler d1 migrations apply cairn --local",
     "icons:generate": "bun scripts/generate-icons.ts"
   },
   "dependencies": {

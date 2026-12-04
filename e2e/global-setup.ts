@@ -17,7 +17,7 @@ export default async function globalSetup() {
     "INSERT INTO account (id, account_id, provider_id, user_id, password)",
     `VALUES ('${crypto.randomUUID()}', '${userId}', 'credential', '${userId}', '${passwordHash}');`,
   ].join(" ");
-  execFileSync("bunx", ["wrangler", "d1", "execute", "jotlist", "--local", "--command", sql], { stdio: ["ignore", "ignore", "inherit"] });
+  execFileSync("bunx", ["wrangler", "d1", "execute", "cairn", "--local", "--command", sql], { stdio: ["ignore", "ignore", "inherit"] });
 
   // Playwright starts the test workers after this, so they see it.
   process.env.E2E_EMAIL = email;
