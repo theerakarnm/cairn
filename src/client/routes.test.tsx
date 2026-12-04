@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { AppProviders } from "./AppProviders";
 import th from "./i18n/th.json";
 import { routes } from "./routes";
-import { signedInAs, signedOut, testMe } from "./test/fake-api";
+import { answer, apiError, signedInAs, signedOut, testMe } from "./test/fake-api";
+import { THEME_STORAGE_KEY } from "./theme/resolve-theme";
 import { stubSystemPrefersDark } from "./theme/test-utils";
 
 function renderAt(path: string) {
@@ -17,6 +18,8 @@ function renderAt(path: string) {
   );
   return router;
 }
+
+beforeEach(() => localStorage.clear());
 
 describe("routes", () => {
   it.each([
@@ -33,37 +36,19 @@ describe("routes", () => {
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
   });
 
-  it.each([
-    ["/onboarding/1", th.pages.onboardingName.title],
-    ["/onboarding/2", th.pages.onboardingProjects.title],
-  ])("%s shows its page to a new user", async (path, title) => {
-    signedInAs(testMe({ settings: { onboardedAt: null } }));
-    renderAt(path);
+  it.each(["/app", "/app/today", "/app/settings", "/onboarding/1", "/today", "/task/t1"])(
+    "%s, an address of the removed todo app, shows not found to a signed-in user",
+    async (path) => {
+      const router = renderAt(path);
 
-    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
-  });
+      expect(await screen.findByRole("heading", { level: 1, name: th.pages.notFound.title })).toBeTruthy();
+      expect(router.state.location.pathname).toBe(path);
+    },
+  );
+});
 
-  it.each([
-    ["/app/today", th.pages.today.title],
-    ["/app/inbox", th.pages.inbox.title],
-    ["/app/upcoming", th.pages.upcoming.title],
-    ["/app/logbook", th.pages.completed.title],
-    ["/app/projects/abc", th.pages.project.title],
-    ["/app/settings", th.pages.settings.title],
-  ])("%s shows its page to a signed-in user", async (path, title) => {
-    renderAt(path);
-
-    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
-  });
-
-  it("explains an unknown address instead of saying the page is being built", async () => {
-    renderAt("/no-such-page");
-
-    expect(await screen.findByText(th.pages.notFound.description)).toBeTruthy();
-    expect(screen.queryByText(th.pages.comingSoon)).toBeNull();
-  });
-
-  it("sends / to /app, and a signed-out visitor on to Login", async () => {
+describe("the board at /", () => {
+  it("sends a signed-out visitor to Login", async () => {
     signedOut();
     const router = renderAt("/");
 
@@ -71,26 +56,54 @@ describe("routes", () => {
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("sends /app to Today", async () => {
-    const router = renderAt("/app");
+  it("shows a signed-in user the empty board placeholder", async () => {
+    renderAt("/");
 
-    await screen.findByRole("heading", { level: 1, name: th.pages.today.title });
-    expect(router.state.location.pathname).toBe("/app/today");
+    expect(await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle })).toBeTruthy();
+    expect(screen.getByText(th.board.emptyBody)).toBeTruthy();
+    expect(screen.getByRole("button", { name: th.board.signOut })).toBeTruthy();
   });
 
-  it("opens Today at /today, the address a digest notification carries", async () => {
-    const router = renderAt("/today");
+  it("sends a signed-in user from Login to the board", async () => {
+    const router = renderAt("/login");
 
-    await screen.findByRole("heading", { level: 1, name: th.pages.today.title });
-    expect(router.state.location.pathname).toBe("/app/today");
+    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
+    expect(router.state.location.pathname).toBe("/");
   });
 
-  it("opens a task in the TaskDrawer at /task/:id, the address a reminder carries", async () => {
-    const router = renderAt("/task/t1");
+  it("applies the theme choice and keeps it on this device", async () => {
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
 
-    await screen.findByRole("heading", { level: 1, name: th.pages.today.title });
-    expect(router.state.location.pathname).toBe("/app/today");
-    expect(router.state.location.search).toBe("?task=t1");
-    expect(await screen.findByRole("dialog", { name: th.drawer.label })).toBeTruthy();
+    act(() => screen.getByRole("radio", { name: th.theme.dark }).click());
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+  });
+
+  it("signs out and returns to Login", async () => {
+    signedInAs(testMe());
+    answer("POST /api/auth/sign-out", () => {
+      signedOut();
+      return { success: true };
+    });
+    const router = renderAt("/");
+    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
+
+    fireEvent.click(screen.getByRole("button", { name: th.board.signOut }));
+
+    await screen.findByRole("heading", { level: 1, name: th.pages.login.title });
+    expect(router.state.location.pathname).toBe("/login");
+  });
+
+  it("shows the user why sign-out failed and stays on the board", async () => {
+    answer("POST /api/auth/sign-out", apiError(500, "INTERNAL_ERROR"));
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
+
+    fireEvent.click(screen.getByRole("button", { name: th.board.signOut }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(th.errors.api.INTERNAL_ERROR);
+    expect(screen.getByRole("heading", { level: 1, name: th.board.emptyTitle })).toBeTruthy();
   });
 });

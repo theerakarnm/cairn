@@ -2,20 +2,20 @@ import { describe, expect, it, vi } from "vitest";
 import { openAppPath, pickClientToFocus, readPushMessage, safeAppPath } from "./push-message";
 
 describe("safeAppPath", () => {
-  it.each(["/task/abc", "/today", "/app/today?task=1"])("accepts %s", (path) => {
+  it.each(["/", "/anything", "/some/page?x=1"])("accepts %s", (path) => {
     expect(safeAppPath(path)).toBe(path);
   });
 
   it.each(["https://evil.example/x", "//evil.example/x", "/\\evil.example", "today", "", undefined, 5])(
-    "turns %s into the Today page",
+    "turns %s into the board",
     (path) => {
-      expect(safeAppPath(path)).toBe("/today");
+      expect(safeAppPath(path)).toBe("/");
     },
   );
 });
 
 describe("readPushMessage", () => {
-  const generic = { title: "JotList", body: "มีการแจ้งเตือนใหม่", url: "/today", tag: undefined };
+  const generic = { title: "JotList", body: "มีการแจ้งเตือนใหม่", url: "/", tag: undefined };
 
   it("reads title, body, url and tag", () => {
     const text = JSON.stringify({ title: "ส่งรายงาน", body: "งาน · วันนี้", url: "/task/t1", tag: "task-t1" });
@@ -28,15 +28,15 @@ describe("readPushMessage", () => {
     });
   });
 
-  it("falls back to Today for a missing or foreign url", () => {
-    expect(readPushMessage(JSON.stringify({ title: "a", body: "b", url: "https://evil.example" })).url).toBe("/today");
-    expect(readPushMessage(JSON.stringify({ title: "a", body: "b" })).url).toBe("/today");
+  it("falls back to the board for a missing or foreign url", () => {
+    expect(readPushMessage(JSON.stringify({ title: "a", body: "b", url: "https://evil.example" })).url).toBe("/");
+    expect(readPushMessage(JSON.stringify({ title: "a", body: "b" })).url).toBe("/");
   });
 
   it("keeps a message with a title but no body or tag", () => {
     const message = readPushMessage(JSON.stringify({ title: "a" }));
 
-    expect(message).toEqual({ title: "a", body: "", url: "/today", tag: undefined });
+    expect(message).toEqual({ title: "a", body: "", url: "/", tag: undefined });
   });
 
   it.each([
@@ -56,14 +56,14 @@ describe("pickClientToFocus", () => {
   const origin = "https://jotlist.example";
   const tab = (path: string) => ({ url: origin + path });
 
-  it("picks an open app tab", () => {
-    const app = tab("/app/inbox");
+  it("picks an open tab of this app", () => {
+    const open = tab("/login");
 
-    expect(pickClientToFocus([tab("/"), app], origin)).toBe(app);
+    expect(pickClientToFocus([{ url: "https://other.example/" }, open], origin)).toBe(open);
   });
 
-  it("returns undefined when no app tab is open", () => {
-    expect(pickClientToFocus([tab("/login"), { url: "https://other.example/app" }], origin)).toBeUndefined();
+  it("returns undefined when no tab of this app is open", () => {
+    expect(pickClientToFocus([{ url: "https://other.example/app" }], origin)).toBeUndefined();
     expect(pickClientToFocus([], origin)).toBeUndefined();
   });
 });
@@ -72,7 +72,7 @@ describe("openAppPath", () => {
   const origin = "https://jotlist.example";
 
   function appTab(navigateResult: () => Promise<unknown>) {
-    return { url: `${origin}/app/inbox`, focus: vi.fn(async () => ({})), navigate: vi.fn(navigateResult) };
+    return { url: `${origin}/`, focus: vi.fn(async () => ({})), navigate: vi.fn(navigateResult) };
   }
 
   it("focuses an open app tab and navigates it to the path", async () => {
@@ -86,12 +86,12 @@ describe("openAppPath", () => {
     expect(openWindow).not.toHaveBeenCalled();
   });
 
-  it("opens a new window when no app tab is open", async () => {
+  it("opens a new window when no tab of this app is open", async () => {
     const openWindow = vi.fn(async () => null);
 
-    await openAppPath([{ url: `${origin}/login`, focus: vi.fn(), navigate: vi.fn() }], origin, "/today", openWindow);
+    await openAppPath([], origin, "/", openWindow);
 
-    expect(openWindow).toHaveBeenCalledWith("/today");
+    expect(openWindow).toHaveBeenCalledWith("/");
   });
 
   it.each([

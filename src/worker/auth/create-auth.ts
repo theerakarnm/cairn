@@ -3,16 +3,14 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { drizzle } from "drizzle-orm/d1";
 import { LIMITS } from "../../shared/constants";
 import * as authSchema from "../db/auth-schema";
-import { createUserSettingsOnce } from "../db/user-settings";
 import { sendEmail } from "../email/send-email";
 import { resetPasswordTemplate, VERIFICATION_LINK_HOURS, verifyEmailTemplate, welcomeEmailTemplate } from "../email/templates";
 import { createBetterAuthLogger } from "./better-auth-logger";
-import { requestTimezone, withTimezoneOf } from "./request-timezone";
 
 /** Where links in auth emails land in the client app. */
 const VERIFY_EMAIL_PAGE = "/verify-email";
 const RESET_PASSWORD_PAGE = "/reset-password";
-const APP_HOME_PAGE = "/today";
+const APP_HOME_PAGE = "/";
 
 /** The app's origin: BETTER_AUTH_URL when set, else the origin of this request. */
 export function appOrigin(env: Env, request: Request) {
@@ -50,14 +48,6 @@ export function createAuth(env: Env, request: Request, requestId?: string) {
         await sendEmail(env, { to: user.email, ...resetPasswordTemplate(link, user.name) });
       },
     },
-    databaseHooks: {
-      session: {
-        create: {
-          // The first sign-in creates the user's settings row.
-          after: (session) => createUserSettingsOnce(env.DB, session.userId, requestTimezone(request)),
-        },
-      },
-    },
     // Auth errors that Better Auth answers with a redirect come back to the login page as ?error=...
     onAPIError: { errorURL: `${origin}/login` },
     emailVerification: {
@@ -77,7 +67,7 @@ export function createAuth(env: Env, request: Request, requestId?: string) {
       // An unverified user who tries to sign in gets a fresh link (the old one may be lost or expired).
       sendOnSignIn: true,
       async sendVerificationEmail({ user, url }) {
-        const link = withTimezoneOf(request, new URL(url));
+        const link = new URL(url);
         link.searchParams.set("callbackURL", VERIFY_EMAIL_PAGE);
         await sendEmail(env, { to: user.email, ...verifyEmailTemplate(link.href, user.name) });
       },

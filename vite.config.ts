@@ -20,7 +20,7 @@ export default defineConfig({
         name: "JotList",
         short_name: "JotList",
         lang: "th",
-        start_url: "/app/today",
+        start_url: "/",
         scope: "/",
         display: "standalone",
         theme_color: paper,

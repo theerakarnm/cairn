@@ -90,7 +90,7 @@ describe("the welcome email", () => {
     expect(verified.status).toBe(302);
     expect(verified.headers.get("Location")).toBe("/verify-email");
     expect(welcomeEmails()).toHaveLength(1);
-    expect(welcomeEmails()[0]?.html).toContain("https://jotlist.test/today");
+    expect(welcomeEmails()[0]?.html).toContain("https://jotlist.test/");
     const session = await (await browser.request("/api/auth/get-session")).json<{ user: { email: string } }>();
     expect(session.user.email).toBe(email);
   });

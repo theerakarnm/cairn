@@ -19,10 +19,9 @@ function turnstileHeader(token: string) {
   return { "x-turnstile-token": token };
 }
 
-/** Creates an unverified account and sends the verification email. The display name comes from the email; the browser's time zone goes along. */
+/** Creates an unverified account and sends the verification email. The display name comes from the email. */
 export function signUpWithEmail(email: string, password: string, turnstileToken: string) {
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return postAuth("sign-up/email", { name: "", email, password }, { ...turnstileHeader(turnstileToken), "x-timezone": timezone });
+  return postAuth("sign-up/email", { name: "", email, password }, turnstileHeader(turnstileToken));
 }
 
 /** Emails a reset link when an account has this email. Answers the same either way, so it reveals nothing. */
@@ -35,7 +34,6 @@ export function resetPassword(token: string, newPassword: string) {
   return postAuth("reset-password", { token, newPassword });
 }
 
-/** Settings → Account. Other devices are signed out; this one stays signed in. */
-export function changePassword(currentPassword: string, newPassword: string) {
-  return postAuth("change-password", { currentPassword, newPassword, revokeOtherSessions: true });
+export function signOut() {
+  return postAuth("sign-out", {});
 }

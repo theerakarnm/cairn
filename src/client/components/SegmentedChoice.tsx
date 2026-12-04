@@ -4,12 +4,21 @@ type SegmentedChoiceProps<Value extends string> = {
   options: readonly { value: Value; label: string }[];
   value: Value;
   onChange: (value: Value) => void;
+  /** Spacing around the group; the default leaves room for a following form field. */
+  className?: string;
 };
 
-/** A row of joined radio buttons (.opt in the Settings mockup). */
-export function SegmentedChoice<Value extends string>({ legend, name, options, value, onChange }: SegmentedChoiceProps<Value>) {
+/** A row of joined radio buttons. */
+export function SegmentedChoice<Value extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  className = "mb-7",
+}: SegmentedChoiceProps<Value>) {
   return (
-    <fieldset className="m-0 mb-7 border-0 p-0">
+    <fieldset className={`m-0 border-0 p-0 ${className}`}>
       <legend className="mono mb-2.5 p-0">{legend}</legend>
       <div className="flex flex-wrap">
         {options.map((option) => (

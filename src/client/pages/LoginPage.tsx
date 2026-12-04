@@ -16,7 +16,7 @@ export default function LoginPage() {
 
   const signIn = useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) => signInWithEmail(email, password),
-    // Once /api/me sees the session, the route guard moves on to ?next= or the start page.
+    // Once /api/me sees the session, the route guard moves on to the board.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
   });
   const wrongPassword = signIn.error instanceof ApiRequestError && signIn.error.code === "INVALID_CREDENTIALS";

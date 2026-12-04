@@ -23,12 +23,6 @@
       "migrations_dir": "drizzle"
     }
   ],
-  "r2_buckets": [
-    {
-      "binding": "FILES",
-      "bucket_name": "cairn-files"
-    }
-  ],
   // namespace_id must be unique within the Cloudflare account; 1001-1012 are used by other Workers.
   "ratelimits": [
     {
@@ -42,9 +36,6 @@
       "simple": { "limit": 120, "period": 60 }
     }
   ],
-  "triggers": {
-    "crons": ["* * * * *"]
-  },
   "observability": {
     "enabled": true
   }

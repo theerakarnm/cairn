@@ -37,15 +37,15 @@ describe("Login page", () => {
     expect(password.type).toBe("password");
   });
 
-  it("signs in with email and password, then goes to the page in ?next=", async () => {
+  it("signs in with email and password, then lands on the board", async () => {
     answer("POST /api/auth/sign-in/email", {});
-    const router = await openPage(`/login?next=${encodeURIComponent("/app/inbox")}`);
+    const router = await openPage("/login");
     signedInAs(testMe());
 
     logIn();
 
-    await screen.findByRole("heading", { level: 1, name: th.pages.inbox.title });
-    expect(router.state.location.pathname).toBe("/app/inbox");
+    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
+    expect(router.state.location.pathname).toBe("/");
     expect(await lastJsonSentTo("POST /api/auth/sign-in/email")).toEqual({
       email: "narin@example.com",
       password: "correct-horse-1",

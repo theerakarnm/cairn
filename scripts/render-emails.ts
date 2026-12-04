@@ -10,7 +10,7 @@ const origin = "https://jotlist.eukron.com";
 const name = "สมชาย";
 const emails = {
   "verify.html": verifyEmailTemplate(`${origin}/api/auth/verify-email?token=sample-token&callbackURL=%2Fverify-email`, name),
-  "welcome.html": welcomeEmailTemplate(`${origin}/today`, name),
+  "welcome.html": welcomeEmailTemplate(`${origin}/`, name),
   "reset.html": resetPasswordTemplate(`${origin}/reset-password?token=sample-token`, name),
 };
 

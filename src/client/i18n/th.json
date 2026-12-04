@@ -3,102 +3,7 @@
     "name": "JotList",
     "wordmark": "jotlist"
   },
-  "nav": {
-    "sidebar": "แถบด้านข้าง",
-    "settings": "ตั้งค่า",
-    "search": "ค้นหา",
-    "searchShortcut": "Ctrl K",
-    "addTask": "เพิ่มงาน",
-    "addTaskShortcut": "Q",
-    "smartViews": "มุมมอง",
-    "inbox": "กล่องรับงาน",
-    "today": "วันนี้",
-    "upcoming": "เร็ว ๆ นี้",
-    "completed": "เสร็จแล้ว",
-    "projects": "โปรเจกต์",
-    "noProjects": "ยังไม่มีโปรเจกต์",
-    "newProject": "โปรเจกต์ใหม่",
-    "collapse": "ย่อ",
-    "expand": "ขยาย",
-    "openMenu": "เปิดเมนู",
-    "closeMenu": "ปิดเมนู",
-    "menu": "เมนู"
-  },
-  "bottomBar": {
-    "label": "เมนูหลัก",
-    "today": "วันนี้",
-    "inbox": "กล่องรับงาน",
-    "upcoming": "เร็ว ๆ นี้",
-    "search": "ค้นหา",
-    "add": "เพิ่มงาน"
-  },
   "pages": {
-    "today": {
-      "eyebrow": "01 - วันนี้ - {{date}}",
-      "title": "วันนี้",
-      "left": "เหลือ",
-      "leftLabel": "เหลือ {{count}} งาน",
-      "overdue": "▲ เลยกำหนด - {{count}}",
-      "group": "วันนี้ - {{count}}",
-      "reschedule": "เลื่อนวัน",
-      "rescheduleLabel": "ย้ายงานที่เลยกำหนดทั้งหมดมาเป็นวันนี้",
-      "emptyTitle": "เคลียร์ครบแล้ว พักได้เลย",
-      "emptyNote": "ไม่มีงานที่ต้องทำวันนี้"
-    },
-    "inbox": {
-      "eyebrow": "02 - กล่องรับงาน",
-      "title": "กล่องรับงาน",
-      "subtitle": "ที่พักไอเดียและธุระที่นึกออกทันที ยังไม่ต้องเลือกโปรเจกต์หรือวันที่",
-      "group": "ยังไม่จัด - {{count}}"
-    },
-    "upcoming": {
-      "eyebrow": "03 - เร็ว ๆ นี้",
-      "title": "เร็ว ๆ นี้",
-      "range": "ช่วงเวลา",
-      "rangeOption": "{{count}} วัน",
-      "load": "ภาระงาน",
-      "loadLabel": "ความหนาแน่นของงานรายวัน",
-      "tomorrow": "พรุ่งนี้",
-      "taskCount": "{{count}} งาน",
-      "addTask": "เพิ่มงาน",
-      "addTaskLabel": "เพิ่มงานวัน{{date}}",
-      "free": "ว่าง"
-    },
-    "project": {
-      "eyebrow": "04 - โปรเจกต์",
-      "title": "โปรเจกต์",
-      "nameLabel": "ชื่อโปรเจกต์",
-      "renameHint": "คลิกชื่อเพื่อแก้ไข",
-      "menu": "เมนูโปรเจกต์",
-      "delete": "ลบโปรเจกต์ ({{count}} งาน)",
-      "open": "ยังไม่เสร็จ - {{count}}",
-      "showCompleted": "แสดงที่เสร็จแล้ว",
-      "completed": "เสร็จแล้ว - {{count}}",
-      "seeAll": "ดูทั้งหมด",
-      "notFound": "ไม่พบโปรเจกต์นี้",
-      "notFoundNote": "โปรเจกต์อาจถูกลบไปแล้ว",
-      "backToToday": "กลับไปหน้าวันนี้",
-      "confirmTitle": "ลบโปรเจกต์?",
-      "confirmBody": "โปรเจกต์ \"{{name}}\" และงานในโปรเจกต์ {{count}} งานจะถูกลบ กด \"เลิกทำ\" ได้ภายใน 5 วินาที",
-      "confirmDelete": "ลบโปรเจกต์",
-      "cancel": "ยกเลิก",
-      "changeColor": "เปลี่ยนสี"
-    },
-    "completed": {
-      "eyebrow": "05 - เสร็จแล้ว",
-      "title": "เสร็จแล้ว",
-      "subtitle": "งานที่ทำเสร็จแล้ว ใหม่สุดก่อน ติ๊กออกเพื่อนำงานกลับมา",
-      "group": "เสร็จแล้ว - {{count}}",
-      "inProject": "โปรเจกต์: {{name}}",
-      "showAll": "ดูทุกโปรเจกต์",
-      "loadMore": "โหลดเพิ่ม",
-      "empty": "ยังไม่มีงานที่ทำเสร็จ"
-    },
-    "settings": {
-      "eyebrow": "06 - ตั้งค่า",
-      "title": "ตั้งค่า",
-      "subtitle": "จัดการข้อมูลส่วนตัวและการทำงานของแอป"
-    },
     "login": {
       "title": "เข้าสู่ระบบ"
     },
@@ -114,22 +19,12 @@
     "verifyEmail": {
       "title": "ยืนยันอีเมล"
     },
-    "onboardingName": {
-      "title": "ตั้งชื่อที่ใช้แสดง"
-    },
-    "onboardingProjects": {
-      "title": "เริ่มด้วยหมวดหมู่ไหน?"
-    },
     "notFound": {
       "title": "ไม่พบหน้านี้",
       "description": "ลิงก์อาจไม่ถูกต้อง หรือหน้านี้ถูกย้ายไปแล้ว",
       "backHome": "กลับหน้าแรก"
     },
     "comingSoon": "หน้านี้กำลังสร้าง"
-  },
-  "dialogs": {
-    "close": "ปิด",
-    "closeLabel": "ปิด"
   },
   "theme": {
     "light": "สว่าง",
@@ -151,13 +46,6 @@
       "EMAIL_NOT_VERIFIED": "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ เราส่งลิงก์ยืนยันไปที่อีเมลของคุณแล้ว",
       "EMAIL_TAKEN": "อีเมลนี้ถูกใช้งานแล้ว · เข้าสู่ระบบแทน",
       "INVALID_TOKEN": "ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่",
-      "TASK_LIMIT": "มีงานที่ยังไม่เสร็จครบ {{limit}} งานแล้ว กรุณาปิดหรือลบงานเก่าก่อน",
-      "PROJECT_LIMIT": "มีโปรเจกต์ครบ {{limit}} โปรเจกต์แล้ว",
-      "SUBTASK_LIMIT": "งานนี้มีงานย่อยครบ {{limit}} รายการแล้ว",
-      "ATTACHMENT_LIMIT": "แนบรูปได้สูงสุด {{limit}} รูปต่องาน",
-      "STORAGE_LIMIT": "พื้นที่เก็บรูปเต็มแล้ว บัญชีละไม่เกิน {{limit}} MB",
-      "FILE_TOO_LARGE": "ไฟล์ใหญ่เกินไป รูปละไม่เกิน {{limit}} MB",
-      "UNSUPPORTED_FILE": "รองรับเฉพาะไฟล์รูป JPEG, PNG, WebP หรือ HEIC",
       "INTERNAL_ERROR": "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง"
     }
   },
@@ -223,226 +111,13 @@
     },
     "recoveryEyebrow": "04 - วิธีเข้า"
   },
-  "onboarding": {
-    "setupTime": "ตั้งค่าแค่ ~20 วินาที",
-    "progress": "ความคืบหน้า",
-    "step1": "ขั้นที่ 01 / 02",
-    "step2": "ขั้นที่ 02 / 02",
-    "nameCaption": "ชื่อที่ใช้แสดง · ธีม",
-    "nameLabel": "ชื่อที่ใช้แสดง",
-    "themeLegend": "ธีม",
-    "continue": "ต่อไป",
-    "projectsCaption": "โปรเจกต์เริ่มต้น",
-    "starterProjects": {
-      "work": "งาน",
-      "personal": "ส่วนตัว",
-      "yearGoals": "เป้าหมายปีนี้",
-      "learning": "เรียนรู้",
-      "family": "ครอบครัว",
-      "finance": "การเงิน"
-    },
-    "projectsHint": "เลือกได้หลายอัน เปลี่ยนหรือเพิ่มทีหลังได้",
-    "createWorkspace": "สร้างพื้นที่ทำงาน",
-    "skip": "ข้าม"
-  },
-  "settingsTabs": {
-    "label": "ตั้งค่า",
-    "account": "บัญชี",
-    "general": "ทั่วไป",
-    "notifications": "การแจ้งเตือน"
-  },
   "notifications": {
-    "browserLabel": "แจ้งเตือนบนเบราว์เซอร์",
-    "browserHint": "เบราว์เซอร์จะขออนุญาตครั้งแรกที่เปิดใช้",
-    "digestLabel": "สรุปงานประจำวัน",
-    "digestTimeLabel": "เวลาส่ง",
-    "denied": "เบราว์เซอร์ปิดกั้นการแจ้งเตือนของ JotList อยู่ ไปที่การตั้งค่าของเว็บไซต์ในเบราว์เซอร์ เปลี่ยนเป็นอนุญาต แล้วลองใหม่",
-    "needsHomeScreen": "iPhone และ iPad รับการแจ้งเตือนได้เมื่อเปิด JotList จากไอคอนบนหน้าจอโฮมเท่านั้น ให้เพิ่ม JotList ลงหน้าจอโฮมก่อน (ต้องใช้ iOS 16.4 ขึ้นไป) แล้วเปิดแอปจากไอคอนนั้น",
-    "unsupported": "เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือน ลองใช้ Chrome, Edge, Firefox หรือ Safari เวอร์ชันล่าสุด",
-    "enableFailed": "เปิดการแจ้งเตือนไม่สำเร็จ ลองใหม่อีกครั้ง",
-    "disableFailed": "ปิดการแจ้งเตือนไม่สำเร็จ ลองใหม่อีกครั้ง",
     "genericBody": "มีการแจ้งเตือนใหม่"
   },
-  "settingsAccount": {
-    "photoLabel": "รูปโปรไฟล์",
-    "photoAlt": "รูปโปรไฟล์ของคุณ",
-    "changePhoto": "เปลี่ยนรูป",
-    "removePhoto": "ลบรูป",
-    "nameLabel": "ชื่อที่ใช้แสดง",
-    "save": "บันทึก",
-    "saved": "บันทึกแล้ว",
-    "emailLabel": "อีเมล",
-    "passwordLabel": "รหัสผ่าน",
-    "changePassword": "เปลี่ยนรหัสผ่าน",
-    "currentPassword": "รหัสผ่านปัจจุบัน",
-    "newPassword": "รหัสผ่านใหม่",
-    "savePassword": "บันทึกรหัสผ่าน",
-    "cancel": "ยกเลิก",
-    "passwordChanged": "เปลี่ยนรหัสผ่านแล้ว",
-    "deleteTitle": "▲ ลบบัญชี",
-    "deleteBody": "ลบบัญชีและงานทั้งหมดอย่างถาวร กู้คืนไม่ได้",
-    "deleteButton": "ลบบัญชี",
-    "deleteConfirmTitle": "ลบบัญชีถาวร?",
-    "deleteConfirmBody": "งาน โปรเจกต์ รูปภาพ และการตั้งค่าทั้งหมดจะถูกลบทันที แล้วออกจากระบบ กู้คืนไม่ได้",
-    "deleteConfirm": "ลบบัญชีถาวร"
-  },
-  "settingsGeneral": {
+  "board": {
     "themeLegend": "ธีม",
-    "startPageLegend": "หน้าเริ่มต้น",
-    "startPage": {
-      "today": "วันนี้",
-      "inbox": "กล่องรับงาน"
-    },
-    "weekStartLegend": "วันเริ่มสัปดาห์",
-    "weekStart": {
-      "sun": "วันอาทิตย์",
-      "mon": "วันจันทร์"
-    },
-    "timezoneLabel": "เขตเวลา"
-  },
-  "toast": {
-    "region": "การแจ้งเตือน",
-    "undo": "เลิกทำ",
-    "dismiss": "ปิดการแจ้งเตือน",
-    "completed": "ทำเสร็จแล้ว: {{title}}",
-    "deleted": "ลบงานแล้ว: {{title}}",
-    "imageDeleted": "ลบรูปแล้ว",
-    "rescheduled": "ย้าย {{count}} งานมาเป็นวันนี้แล้ว",
-    "projectDeleted": "ลบโปรเจกต์ {{name}} แล้ว"
-  },
-  "task": {
-    "complete": "ทำเครื่องหมายว่าเสร็จ: {{title}}",
-    "uncomplete": "ทำเครื่องหมายว่ายังไม่เสร็จ: {{title}}",
-    "today": "วันนี้",
-    "tomorrow": "พรุ่งนี้",
-    "overdueDate": "▲ {{date}}",
-    "subtaskProgress": "{{done}}/{{total}}",
-    "subtaskProgressLabel": "งานย่อยเสร็จ {{done}} จาก {{total}}",
-    "imageCount": "📎 {{count}}",
-    "imageCountLabel": "รูปภาพ {{count}} รูป",
-    "addTask": "เพิ่มงาน",
-    "addTaskPlaceholder": "พิมพ์ชื่องาน แล้วกด Enter",
-    "addTaskHint": {
-      "today": "กำหนด: วันนี้",
-      "inbox": "ไปที่: กล่องรับงาน",
-      "project": "ไปที่: {{name}}"
-    }
-  },
-  "projectColors": {
-    "blue": "สีน้ำเงิน",
-    "orange": "สีส้ม",
-    "violet": "สีม่วง",
-    "green": "สีเขียวเข้ม",
-    "black": "สีดำ"
-  },
-  "newProject": {
-    "title": "โปรเจกต์ใหม่",
-    "name": "ชื่อโปรเจกต์",
-    "namePlaceholder": "เช่น งาน, ส่วนตัว",
-    "cancel": "ยกเลิก",
-    "create": "สร้างโปรเจกต์",
-    "color": "สี"
-  },
-  "drawer": {
-    "label": "รายละเอียดงาน",
-    "heading": "งาน",
-    "close": "ปิดรายละเอียดงาน",
-    "title": "ชื่องาน",
-    "notes": "บันทึก",
-    "notesPlaceholder": "รายละเอียดเพิ่มเติม",
-    "project": "โปรเจกต์",
-    "inbox": "กล่องรับงาน",
-    "dueDate": "วันที่",
-    "dueTime": "เวลา",
-    "clearDate": "ล้างวันที่",
-    "priority": "ความสำคัญ",
-    "subtasks": "งานย่อย - {{done}}/{{total}}",
-    "subtaskTitle": "ชื่องานย่อย",
-    "completeSubtask": "ทำเครื่องหมายว่าเสร็จ: {{title}}",
-    "uncompleteSubtask": "ทำเครื่องหมายว่ายังไม่เสร็จ: {{title}}",
-    "deleteSubtask": "ลบงานย่อย: {{title}}",
-    "addSubtask": "เพิ่มงานย่อย",
-    "addSubtaskPlaceholder": "พิมพ์งานย่อย แล้วกด Enter",
-    "delete": "ลบงาน",
-    "notFound": "ไม่พบงานนี้ อาจถูกลบไปแล้ว"
-  },
-  "images": {
-    "heading": "รูปภาพ - {{count}}/{{limit}}",
-    "add": "เพิ่มรูป",
-    "addHint": "ลากมาวาง · แปะ",
-    "image": "รูปที่ {{number}}",
-    "delete": "ลบรูปที่ {{number}}",
-    "open": "ดูรูปที่ {{number}}",
-    "viewer": "ดูรูปภาพ",
-    "viewerCount": "{{number}} / {{total}}",
-    "previous": "รูปก่อนหน้า",
-    "next": "รูปถัดไป",
-    "closeViewer": "ปิดการดูรูป",
-    "drop": "วางที่นี่ เพื่อแนบรูป",
-    "uploading": "กำลังอัปโหลดรูปที่ {{number}}",
-    "noPreview": "แสดงตัวอย่างไม่ได้"
-  },
-  "dates": {
-    "weekdayShort": [
-      "อา",
-      "จ",
-      "อ",
-      "พ",
-      "พฤ",
-      "ศ",
-      "ส"
-    ]
-  },
-  "priorities": {
-    "high": "P1 - สำคัญมาก",
-    "medium": "P2 - สำคัญ",
-    "low": "P3 - ไม่เร่ง",
-    "none": "P4 - ไม่ระบุ"
-  },
-  "search": {
-    "placeholder": "ค้นหางานหรือโปรเจกต์",
-    "results": "ผลการค้นหา",
-    "tasks": "งาน - {{count}}",
-    "projects": "โปรเจกต์ - {{count}}",
-    "taskMeta": "{{place}} - {{date}}",
-    "projectTaskCount": "{{count}} งาน",
-    "completed": "เสร็จแล้ว",
-    "noResults": "ไม่พบงานหรือโปรเจกต์ที่ตรงกับ \"{{query}}\"",
-    "hintMove": "↑ ↓ - เลื่อน",
-    "hintOpen": "Enter - เปิด",
-    "hintClose": "Esc - ปิด",
-    "escKey": "Esc",
-    "enterKey": "Enter"
-  },
-  "quickAdd": {
-    "title": "เพิ่มด่วน",
-    "titleField": "งานใหม่",
-    "placeholder": "เช่น โทรหาแม่ พรุ่งนี้ บ่ายสอง p1",
-    "chooseProject": "เลือกโปรเจกต์",
-    "chooseDate": "เลือกวันที่",
-    "choosePriority": "เลือกความสำคัญ",
-    "noDate": "ไม่มีวันที่",
-    "clearDate": "ล้างวันที่",
-    "cancel": "ยกเลิก",
-    "add": "เพิ่มงาน",
-    "enterKey": "Enter",
-    "images": "รูปที่จะแนบ",
-    "image": "รูปที่ {{number}}",
-    "removeImage": "เอารูปที่ {{number}} ออก"
-  },
-  "dnd": {
-    "handle": "ลากเพื่อย้าย: {{name}}",
-    "roleDescription": "ย้ายได้",
-    "instructions": "กด Space เพื่อหยิบ ใช้ปุ่มลูกศรเพื่อย้าย กด Space อีกครั้งเพื่อวาง หรือกด Esc เพื่อยกเลิก",
-    "picked": "หยิบ {{name}} แล้ว",
-    "over": "{{name}} อยู่เหนือ {{target}}",
-    "notOver": "{{name}} ไม่ได้อยู่เหนือที่วาง",
-    "dropped": "วาง {{name}} ที่ {{target}} แล้ว",
-    "droppedNowhere": "วาง {{name}} โดยไม่ได้ย้าย",
-    "cancelled": "ยกเลิกการย้าย {{name}}",
-    "targetTask": "ตำแหน่งของ {{title}}",
-    "targetProject": "โปรเจกต์ {{name}}",
-    "targetDay": "วัน{{date}}",
-    "dropToReschedule": "วางที่นี่ เพื่อย้ายมาเป็น{{date}}"
+    "signOut": "ออกจากระบบ",
+    "emptyTitle": "บอร์ดยังไม่พร้อมใช้งาน",
+    "emptyBody": "เรากำลังสร้างบอร์ด กลับมาดูใหม่เร็ว ๆ นี้"
   }
 }

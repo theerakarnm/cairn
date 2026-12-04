@@ -3,10 +3,6 @@
 @import "./tokens.css";
 @import "./components.css";
 @import "./forms.css";
-@import "./tasks.css";
-@import "./dialogs.css";
-@import "./drag.css";
-@import "./images.css";
 
 /* Dark mode follows the data-theme attribute set by theme-init.js and ThemeProvider. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

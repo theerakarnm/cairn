@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SECURITY_HEADERS } from "../shared/security-headers";
 import { app } from "./app";
+import { apiAs } from "./test/api";
 import { createTestUser } from "./test/users";
 
 describe("every API response", () => {
@@ -46,6 +47,31 @@ describe("an unknown API route", () => {
   });
 });
 
+const REMOVED_TODO_ROUTES = [
+  "/api/tasks",
+  "/api/projects",
+  "/api/subtasks",
+  "/api/attachments",
+  "/api/files/u/x",
+  "/api/search",
+  "/api/sync",
+  "/api/logbook",
+  "/api/settings",
+  "/api/onboarding",
+  "/api/account",
+  "/api/me/avatar",
+];
+
+describe("the removed todo API", () => {
+  it.each(REMOVED_TODO_ROUTES)("answers 404 NOT_FOUND at %s, even for a signed-in user", async (path) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const response = await apiAs(await createTestUser()).get(path);
+
+    expect(response.status).toBe(404);
+    expect((await response.json<{ error: { code: string } }>()).error.code).toBe("NOT_FOUND");
+  });
+});
+
 // Every route the app has, except the ones a signed-out visitor needs.
 const PUBLIC_PREFIXES = ["/api/auth/", "/api/health", "/api/config"];
 const signedInRoutes = [
@@ -73,7 +99,7 @@ describe.each(["development", "production"])("every signed-in route with APP_ENV
     const userId = await createTestUser();
 
     const response = await app.request(
-      "/api/sync",
+      "/api/me",
       { headers: { "x-dev-user-id": userId } },
       { ...env, APP_ENV: appEnv },
     );

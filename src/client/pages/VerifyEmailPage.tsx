@@ -21,8 +21,7 @@ export default function VerifyEmailPage() {
         </AuthNotice>
       ) : (
         <AuthNotice title={t("auth.verifyEmail.doneTitle")} body={t("auth.verifyEmail.doneBody")}>
-          {/* The app sends a new user to onboarding first. */}
-          <Link to="/app" className="btn btn-lg mt-6 w-full">
+          <Link to="/" className="btn btn-lg mt-6 w-full">
             {t("auth.verifyEmail.continue")}
           </Link>
         </AuthNotice>

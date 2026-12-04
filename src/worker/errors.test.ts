@@ -9,7 +9,7 @@ function appThatThrows(error: unknown) {
   app.get("/api/boom", () => {
     throw error;
   });
-  app.get("/api/tasks/:taskId", () => {
+  app.get("/api/items/:itemId", () => {
     throw error;
   });
   app.notFound(handleNotFound);
@@ -21,12 +21,12 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("error middleware", () => {
   it("turns an ApiError into its status and the shared error shape", async () => {
-    const response = await appThatThrows(new ApiError("TASK_LIMIT")).request("/api/boom");
+    const response = await appThatThrows(new ApiError("RATE_LIMITED")).request("/api/boom");
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(429);
     const body = await response.json<{ error: { code: string; message: string } }>();
-    expect(body.error.code).toBe("TASK_LIMIT");
-    expect(body.error.message).toContain("1,000");
+    expect(body.error.code).toBe("RATE_LIMITED");
+    expect(body.error.message).toMatch(/[\u0E00-\u0E7F]/);
   });
 
   it("hides unexpected errors behind INTERNAL_ERROR", async () => {
@@ -62,13 +62,13 @@ describe("error middleware", () => {
 
   it("logs the route pattern, not the id in the path", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const taskId = "0192f3a4-5b6c-7d8e-9f01-23456789abcd";
+    const itemId = "0192f3a4-5b6c-7d8e-9f01-23456789abcd";
 
-    await appThatThrows(new Error("boom")).request(`/api/tasks/${taskId}`);
+    await appThatThrows(new Error("boom")).request(`/api/items/${itemId}`);
 
     const line = String(log.mock.calls[0]?.[0]);
-    expect(JSON.parse(line).route).toBe("/api/tasks/:taskId");
-    expect(line).not.toContain(taskId);
+    expect(JSON.parse(line).route).toBe("/api/items/:itemId");
+    expect(line).not.toContain(itemId);
   });
 
   it("logs a fixed placeholder for an unknown path, so a token in it stays out", async () => {

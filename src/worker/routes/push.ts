@@ -6,7 +6,7 @@ import { requireSession } from "../middleware/require-session";
 import type { SessionEnv } from "../types";
 import { validate } from "../validate";
 
-/** Settings → Notifications: register or remove this browser for reminders. */
+/** Register or remove this browser for push notifications. */
 export const pushRoutes = new Hono<SessionEnv>()
   .use(requireSession)
 
