@@ -35,7 +35,7 @@ describe("vapidAuthorization", () => {
     expect(decodeJson(header)).toEqual({ typ: "JWT", alg: "ES256" });
     const { aud, exp, sub } = decodeJson(claims);
     expect(aud).toBe("https://push.example.net");
-    expect(sub).toBe("mailto:test@jotlist.test");
+    expect(sub).toBe("mailto:test@cairn.test");
     expect(exp).toBeGreaterThan(NOW / 1000);
     expect(exp).toBeLessThanOrEqual(NOW / 1000 + 12 * 60 * 60);
   });

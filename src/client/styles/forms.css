@@ -1,5 +1,5 @@
 /*
- * Form primitives from the Login, Signup and Settings mockups
+ * Form primitives from the Login and Signup mockups
  * (.input, .input.bad, .err, .btn-lg), written with the semantic tokens.
  */
 @layer components {
@@ -27,7 +27,7 @@
     border-bottom: 6px solid var(--highlight);
   }
 
-  /* A label and its input (.fld in the mockups). Not .field: that is the text input in tasks.css. */
+  /* A label and its input (.fld in the mockups). */
   .form-field {
     display: flex;
     flex-direction: column;
@@ -75,79 +75,9 @@
     cursor: not-allowed;
   }
 
-  .btn-line,
-  .btn-line:hover {
-    border-color: var(--line-green);
-    background: var(--line-green);
-    color: var(--on-line-green);
-    font-weight: 700;
-  }
-
-  .btn-line:hover {
-    border-color: var(--fg);
-  }
-
-  /* A button inside a sentence that looks like the links around it. */
-  .link-button {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-weight: 700;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.15em;
-    text-decoration-color: var(--highlight);
-    cursor: pointer;
-  }
-
-  .link-button:hover {
-    color: var(--link-hover);
-  }
-
-  .btn-danger {
-    background: var(--highlight);
-    color: var(--on-highlight);
-  }
-
-  .btn-danger:hover {
-    background: var(--inverse-bg);
-    color: var(--inverse-fg);
-  }
-
-  /* Settings tabs (.tab in the Settings mockup). */
-  .settings-tab {
-    min-height: 48px;
-    padding: 0 22px;
-    margin-right: -1.5px;
-    border: var(--rule-thin) solid var(--fg);
-    border-bottom: 0;
-    background: transparent;
-    color: var(--fg);
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .settings-tab[aria-selected="true"] {
-    background: var(--inverse-bg);
-    color: var(--inverse-fg);
-  }
-
-  .settings-tab:hover {
-    background: var(--highlight);
-    color: var(--on-highlight);
-  }
-
   .halftone-dot {
     border-radius: 9999px;
     background-image: radial-gradient(circle, var(--paper) 2.4px, transparent 3px);
     background-size: 10px 10px;
-  }
-
-  .halftone-blue {
-    background-image: radial-gradient(circle, var(--ink-blue) 2.4px, transparent 3px);
-    background-size: 9px 9px;
   }
 }

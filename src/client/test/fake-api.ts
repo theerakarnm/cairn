@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import type { ErrorCode } from "../../shared/error-codes";
 import type { Me } from "../auth/use-me";
 
-type Method = "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
+type Method = "GET" | "POST" | "DELETE";
 /** A route such as "PATCH /api/tasks/:id"; `:name` matches one path segment. */
 type Route = `${Method} /api/${string}`;
 type Params = Record<string, string>;
@@ -12,38 +12,16 @@ type Handler = (request: Request, params: Params) => unknown;
 type Answer = Handler | Response | object;
 
 /** A recorded request, with its parsed JSON body. */
-export type ApiCall = { method: string; path: string; search: URLSearchParams; body: unknown; request: Request };
+type ApiCall = { method: string; path: string; search: URLSearchParams; body: unknown; request: Request };
 
 const handlers = new Map<Route, Handler>();
 const calls: ApiCall[] = [];
 
 export const TEST_TURNSTILE_SITE_KEY = "test-site-key";
 
-/** A signed-in, onboarded email user, as `GET /api/me` returns it. */
-export function testMe({ user, settings }: { user?: Partial<Me["user"]>; settings?: Partial<Me["settings"]> } = {}): Me {
-  return {
-    user: {
-      id: "user-1",
-      name: "narin",
-      email: "narin@example.com",
-      image: null,
-      hasPassword: true,
-      hasLine: false,
-      ...user,
-    },
-    settings: {
-      displayName: "นรินทร์ ก.",
-      avatarKey: null,
-      timezone: "Asia/Bangkok",
-      theme: "system",
-      startPage: "today",
-      weekStart: "mon",
-      digestEnabled: false,
-      digestTime: "08:00",
-      onboardedAt: 1_700_000_000_000,
-      ...settings,
-    },
-  };
+/** A signed-in user, as `GET /api/me` returns it. */
+export function testMe({ user }: { user?: Partial<Me["user"]> } = {}): Me {
+  return { user: { id: "user-1", name: "narin", email: "narin@example.com", ...user } };
 }
 
 /** An answer in the API's error shape. The message stands in for the server's Thai text. */
@@ -60,25 +38,6 @@ function toHandler(reply: Answer): Handler {
 /** Sets what the fake server answers for one route, e.g. `answer("POST /api/auth/sign-in/email", {})`. */
 export function answer(route: Route, reply: Answer) {
   handlers.set(route, toHandler(reply));
-}
-
-/** Answers several routes at once and returns the log of every request the app sends. */
-export function stubApi(routes: Partial<Record<Route, Answer>>) {
-  for (const [route, reply] of Object.entries(routes)) answer(route as Route, reply as Answer);
-  return calls;
-}
-
-/** The route answers only when the test calls `reply(...)`, so it can look at the screen while the request is in flight. */
-export function answerLater(route: Route) {
-  let reply: (value: Response | object) => void = () => {};
-  const answered = new Promise<Response | object>((resolve) => (reply = resolve));
-  answer(route, () => answered);
-  return { reply };
-}
-
-/** A handler for PUT create routes: answers with the sent row, as the server stores it. */
-export async function echoCreatedRow(request: Request, params: Params) {
-  return { completedAt: null, createdAt: 1, updatedAt: 1, deletedAt: null, ...(await request.json()), id: params.id };
 }
 
 export function signedInAs(me: Me) {
@@ -137,54 +96,22 @@ async function receive(request: Request) {
     method: request.method,
     path: url.pathname,
     search: url.searchParams,
-    // Multipart uploads are not JSON; read them with `request.formData()`.
-    body: request.headers.get("content-type")?.startsWith("multipart/") || !text ? undefined : JSON.parse(text),
+    body: text ? JSON.parse(text) : undefined,
     request: request.clone(),
   });
   return respond(request);
 }
 
 /**
- * The XMLHttpRequest that uploads use (for their progress events), answered by
- * the same fake server. Progress jumps straight to done.
- */
-class FakeXMLHttpRequest {
-  upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null };
-  onload: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  status = 0;
-  responseText = "";
-  private method = "GET";
-  private url = "";
-
-  open(method: string, url: string) {
-    this.method = method;
-    this.url = url;
-  }
-
-  send(body: FormData) {
-    const request = new Request(new URL(this.url, "http://localhost"), { method: this.method, body });
-    receive(request).then(
-      async (response) => {
-        this.upload.onprogress?.(new ProgressEvent("progress", { lengthComputable: true, loaded: 1, total: 1 }));
-        this.status = response.status;
-        this.responseText = await response.text();
-        this.onload?.();
-      },
-      () => this.onerror?.(),
-    );
-  }
-}
-
-/**
- * Replaces `fetch` (and XMLHttpRequest) with a fake API server. Runs before every client test (test/setup.ts):
- * by default the user is signed in and onboarded; other routes answer 404 until a test sets them.
+ * Replaces `fetch` with a fake API server. Runs before every client test (test/setup.ts):
+ * by default the user is signed in; other routes answer 404 until a test sets them.
  */
 export function installFakeApi() {
   handlers.clear();
   calls.length = 0;
   signedInAs(testMe());
   answer("GET /api/config", { turnstileSiteKey: TEST_TURNSTILE_SITE_KEY });
+  answer("GET /api/board", { projects: [], flagged: [], done: [], doneTotal: 0 });
 
   vi.stubGlobal(
     "fetch",
@@ -192,5 +119,4 @@ export function installFakeApi() {
       receive(new Request(new URL(input instanceof Request ? input.url : input, "http://localhost"), init)),
     ),
   );
-  vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 }

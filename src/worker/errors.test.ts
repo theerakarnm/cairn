@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { OwnerEmailConfigError } from "./auth/owner";
 import { ApiError, handleError, handleNotFound } from "./errors";
 import { requestId } from "./middleware/request-id";
 import type { AppEnv } from "./types";
@@ -9,7 +10,7 @@ function appThatThrows(error: unknown) {
   app.get("/api/boom", () => {
     throw error;
   });
-  app.get("/api/tasks/:taskId", () => {
+  app.get("/api/items/:itemId", () => {
     throw error;
   });
   app.notFound(handleNotFound);
@@ -21,12 +22,12 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("error middleware", () => {
   it("turns an ApiError into its status and the shared error shape", async () => {
-    const response = await appThatThrows(new ApiError("TASK_LIMIT")).request("/api/boom");
+    const response = await appThatThrows(new ApiError("RATE_LIMITED")).request("/api/boom");
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(429);
     const body = await response.json<{ error: { code: string; message: string } }>();
-    expect(body.error.code).toBe("TASK_LIMIT");
-    expect(body.error.message).toContain("1,000");
+    expect(body.error.code).toBe("RATE_LIMITED");
+    expect(body.error.message).toMatch(/[\u0E00-\u0E7F]/);
   });
 
   it("hides unexpected errors behind INTERNAL_ERROR", async () => {
@@ -60,15 +61,27 @@ describe("error middleware", () => {
     expect(line).not.toContain("private-search");
   });
 
+  it("logs the fixed message of an OWNER_EMAIL configuration error and still answers a plain 500", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await appThatThrows(new OwnerEmailConfigError()).request("/api/boom");
+
+    expect(response.status).toBe(500);
+    expect((await response.json<{ error: { code: string } }>()).error.code).toBe("INTERNAL_ERROR");
+    const line = JSON.parse(String(log.mock.calls[0]?.[0]));
+    expect(line.code).toBe("INTERNAL_ERROR");
+    expect(line.detail).toContain("OWNER_EMAIL");
+  });
+
   it("logs the route pattern, not the id in the path", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const taskId = "0192f3a4-5b6c-7d8e-9f01-23456789abcd";
+    const itemId = "0192f3a4-5b6c-7d8e-9f01-23456789abcd";
 
-    await appThatThrows(new Error("boom")).request(`/api/tasks/${taskId}`);
+    await appThatThrows(new Error("boom")).request(`/api/items/${itemId}`);
 
     const line = String(log.mock.calls[0]?.[0]);
-    expect(JSON.parse(line).route).toBe("/api/tasks/:taskId");
-    expect(line).not.toContain(taskId);
+    expect(JSON.parse(line).route).toBe("/api/items/:itemId");
+    expect(line).not.toContain(itemId);
   });
 
   it("logs a fixed placeholder for an unknown path, so a token in it stays out", async () => {

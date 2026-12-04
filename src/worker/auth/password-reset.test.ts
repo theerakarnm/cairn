@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FakeInternet, fakeInternet } from "../test/fake-internet";
-import { newTestEmail, PASSES_TURNSTILE, signUpVerifiedUser, TEST_PASSWORD } from "../test/sign-up-user";
+import { PASSES_TURNSTILE, requestResetToken, signInAsOwner, TEST_PASSWORD, testOwnerEmail } from "../test/owner-user";
 import { TEST_ORIGIN, testBrowser } from "../test/test-browser";
 
 const newPassword = "new-battery-staple-2";
@@ -21,8 +21,7 @@ function signIn(email: string, password: string) {
 
 describe("password reset", () => {
   it("emails a Thai link to the client /reset-password page", async () => {
-    const email = newTestEmail();
-    await signUpVerifiedUser(internet, email);
+    const email = testOwnerEmail();
 
     const response = await testBrowser().postJson("/api/auth/request-password-reset", { email }, PASSES_TURNSTILE);
 
@@ -34,10 +33,9 @@ describe("password reset", () => {
   });
 
   it("sets the new password and retires the old one", async () => {
-    const email = newTestEmail();
-    await signUpVerifiedUser(internet, email);
-    await testBrowser().postJson("/api/auth/request-password-reset", { email }, PASSES_TURNSTILE);
-    const token = new URL(internet.linkInLastEmailTo(email)).searchParams.get("token");
+    const email = testOwnerEmail();
+    await signInAsOwner(internet);
+    const token = await requestResetToken(internet);
 
     const reset = await testBrowser().postJson("/api/auth/reset-password", { token, newPassword });
 
@@ -47,10 +45,8 @@ describe("password reset", () => {
   });
 
   it("signs out every existing session", async () => {
-    const email = newTestEmail();
-    const signedInBrowser = await signUpVerifiedUser(internet, email);
-    await testBrowser().postJson("/api/auth/request-password-reset", { email }, PASSES_TURNSTILE);
-    const token = new URL(internet.linkInLastEmailTo(email)).searchParams.get("token");
+    const signedInBrowser = await signInAsOwner(internet);
+    const token = await requestResetToken(internet);
 
     await testBrowser().postJson("/api/auth/reset-password", { token, newPassword });
 
@@ -59,10 +55,7 @@ describe("password reset", () => {
   });
 
   it("refuses a token that was already used", async () => {
-    const email = newTestEmail();
-    await signUpVerifiedUser(internet, email);
-    await testBrowser().postJson("/api/auth/request-password-reset", { email }, PASSES_TURNSTILE);
-    const token = new URL(internet.linkInLastEmailTo(email)).searchParams.get("token");
+    const token = await requestResetToken(internet);
     await testBrowser().postJson("/api/auth/reset-password", { token, newPassword });
 
     const again = await testBrowser().postJson("/api/auth/reset-password", { token, newPassword: "another-pass-3" });

@@ -3,7 +3,7 @@ import { type FakePushService, fakePushService } from "./fake-push-service";
 
 type FakeHandler = (request: Request) => Response | Promise<Response>;
 
-export type SentEmail = { from: string; to: string; subject: string; html: string; text: string };
+type SentEmail = { from: string; to: string; subject: string; html: string; text: string };
 
 const RESEND_EMAILS_URL = "https://api.resend.com/emails";
 const TURNSTILE_SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";

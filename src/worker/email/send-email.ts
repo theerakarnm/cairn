@@ -7,7 +7,7 @@ export type Email = {
   subject: string;
   html: string;
   text: string;
-  /** The verify / reset link inside the email. Logged in development so you can click it. */
+  /** The reset link inside the email. Logged in development so you can click it. */
   link?: string;
 };
 

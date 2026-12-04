@@ -3,7 +3,7 @@ const contentSecurityPolicy = [
   "script-src 'self' https://challenges.cloudflare.com",
   "frame-src https://challenges.cloudflare.com",
   "connect-src 'self' https://challenges.cloudflare.com",
-  "img-src 'self' data: blob: https://profile.line-scdn.net",
+  "img-src 'self' data: blob:",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "object-src 'none'",

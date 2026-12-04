@@ -5,7 +5,7 @@ import { routes } from "../routes";
 import { stubSystemPrefersDark } from "../theme/test-utils";
 
 /** Renders the whole app at `path`, as a browser opening that address would. */
-export function renderAppAt(path: string) {
+function renderAppAt(path: string) {
   stubSystemPrefersDark(false);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(

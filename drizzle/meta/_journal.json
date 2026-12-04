@@ -5,22 +5,15 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1794625299010,
-      "tag": "0000_init",
+      "when": 1796370462445,
+      "tag": "0000_romantic_loki",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "6",
-      "when": 1794652690577,
-      "tag": "0001_attachment_updated_at",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1794657965937,
-      "tag": "0002_cron_runs",
+      "when": 1796373437002,
+      "tag": "0001_hard_centennial",
       "breakpoints": true
     }
   ]

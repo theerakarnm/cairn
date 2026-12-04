@@ -3,7 +3,7 @@ import { THEMES, type Theme } from "../../shared/constants";
 export type ResolvedTheme = "light" | "dark";
 
 /** localStorage key, also read by public/theme-init.js before the first paint. */
-export const THEME_STORAGE_KEY = "jotlist-theme";
+export const THEME_STORAGE_KEY = "cairn-theme";
 
 /** Browser UI / status bar colour per theme: --paper and --stock-night in tokens.css. */
 export const THEME_COLORS: Record<ResolvedTheme, string> = {

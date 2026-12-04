@@ -1,4 +1,4 @@
-// Renders public/favicon.svg (the JotList "J" mark) into the PNG icons used by
+// Renders public/favicon.svg (the Cairn stacked-stones mark) into the PNG icons used by
 // the PWA manifest and iOS. Run after changing the SVG: `bun run icons:generate`.
 import sharp from "sharp";
 

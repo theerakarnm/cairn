@@ -1,132 +1,142 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { PRIORITIES, PROJECT_COLORS, START_PAGES, THEMES, WEEK_STARTS } from "../../shared/constants";
+import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { WRITER_ROLES } from "../../shared/writer-roles";
 import { user } from "./auth-schema";
+import { TASK_STATUSES } from "./task-moves";
 
 export * from "./auth-schema";
 
-// App tables. Ids are client-made UUIDv7 strings.
-// Timestamps are UTC epoch milliseconds set by the server.
+// App tables. Timestamps are UTC epoch milliseconds set by the server.
 
-const userId = () =>
-  text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" });
-
-const epochMs = (name: string) => integer(name, { mode: "number" });
-
-export const userSettings = sqliteTable("user_settings", {
-  userId: userId().primaryKey(),
-  displayName: text("display_name").notNull(),
-  avatarKey: text("avatar_key"),
-  timezone: text("timezone").notNull(),
-  theme: text("theme", { enum: THEMES }).notNull().default("system"),
-  startPage: text("start_page", { enum: START_PAGES }).notNull().default("today"),
-  weekStart: text("week_start", { enum: WEEK_STARTS }).notNull().default("mon"),
-  digestEnabled: integer("digest_enabled", { mode: "boolean" }).notNull().default(false),
-  digestTime: text("digest_time").notNull().default("08:00"),
-  digestSentOn: text("digest_sent_on"),
-  onboardedAt: epochMs("onboarded_at"),
-});
-
-export const projects = sqliteTable(
-  "projects",
+export const pushSubscriptions = sqliteTable(
+  "push_subscriptions",
   {
     id: text("id").primaryKey(),
-    userId: userId(),
-    name: text("name").notNull(),
-    color: text("color", { enum: PROJECT_COLORS }).notNull(),
-    position: text("position").notNull(),
-    createdAt: epochMs("created_at").notNull(),
-    updatedAt: epochMs("updated_at").notNull(),
-    deletedAt: epochMs("deleted_at"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: integer("created_at", { mode: "number" }).notNull(),
   },
-  (table) => [index("projects_user_updated_idx").on(table.userId, table.updatedAt)],
+  (table) => [index("push_subscriptions_user_idx").on(table.userId)],
+);
+
+export const projects = sqliteTable("projects", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  createdAt: integer("created_at", { mode: "number" }).notNull(),
+});
+
+export const backlogItems = sqliteTable(
+  "backlog_items",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    title: text("title").notNull(),
+    spec: text("spec"),
+    column: text("column", { enum: ["queue", "spec"] }).notNull(),
+    chatUrl: text("chat_url").notNull(),
+    flagReason: text("flag_reason"),
+    flagChatUrl: text("flag_chat_url"),
+    flagRaisedAt: integer("flag_raised_at", { mode: "number" }),
+    movedAt: integer("moved_at", { mode: "number" }).notNull(),
+    createdAt: integer("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("backlog_items_project_idx").on(table.projectId),
+    check("backlog_items_column_check", sql`${table.column} IN ('queue', 'spec')`),
+    check(
+      "backlog_items_flag_check",
+      sql`(${table.flagReason} IS NULL) = (${table.flagChatUrl} IS NULL) AND (${table.flagReason} IS NULL) = (${table.flagRaisedAt} IS NULL)`,
+    ),
+  ],
+);
+
+export const lanes = sqliteTable(
+  "lanes",
+  {
+    id: text("id").primaryKey(),
+    backlogItemId: text("backlog_item_id")
+      .notNull()
+      .references(() => backlogItems.id),
+    // Copied from the backlog item by the server, so project scoping never needs a join.
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
+    name: text("name").notNull(),
+    createdAt: integer("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [index("lanes_backlog_item_idx").on(table.backlogItemId), index("lanes_project_idx").on(table.projectId)],
 );
 
 export const tasks = sqliteTable(
   "tasks",
   {
     id: text("id").primaryKey(),
-    userId: userId(),
-    projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
+    laneId: text("lane_id")
+      .notNull()
+      .references(() => lanes.id),
+    // Copied from the lane by the server, so project scoping never needs a join.
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
     title: text("title").notNull(),
-    notes: text("notes").notNull().default(""),
-    priority: text("priority", { enum: PRIORITIES }).notNull().default("none"),
-    dueDate: text("due_date"),
-    dueTime: text("due_time"),
-    remindAt: epochMs("remind_at"),
-    reminderSentAt: epochMs("reminder_sent_at"),
-    position: text("position").notNull(),
-    completedAt: epochMs("completed_at"),
-    createdAt: epochMs("created_at").notNull(),
-    updatedAt: epochMs("updated_at").notNull(),
-    deletedAt: epochMs("deleted_at"),
+    status: text("status", { enum: TASK_STATUSES }).notNull(),
+    prUrl: text("pr_url"),
+    finishedAt: integer("finished_at", { mode: "number" }),
+    chatUrl: text("chat_url").notNull(),
+    flagReason: text("flag_reason"),
+    flagChatUrl: text("flag_chat_url"),
+    flagRaisedAt: integer("flag_raised_at", { mode: "number" }),
+    movedAt: integer("moved_at", { mode: "number" }).notNull(),
+    createdAt: integer("created_at", { mode: "number" }).notNull(),
   },
   (table) => [
-    index("tasks_user_updated_idx").on(table.userId, table.updatedAt),
-    index("tasks_user_completed_idx").on(table.userId, table.completedAt),
-    index("tasks_pending_reminder_idx").on(table.remindAt).where(sql`${table.reminderSentAt} IS NULL`),
+    index("tasks_lane_idx").on(table.laneId),
+    index("tasks_project_idx").on(table.projectId),
+    check("tasks_status_check", sql`${table.status} IN (${sql.raw(TASK_STATUSES.map((status) => `'${status}'`).join(", "))})`),
+    check(
+      "tasks_flag_check",
+      sql`(${table.flagReason} IS NULL) = (${table.flagChatUrl} IS NULL) AND (${table.flagReason} IS NULL) = (${table.flagRaisedAt} IS NULL)`,
+    ),
+    check("tasks_finished_check", sql`(${table.finishedAt} IS NOT NULL) = (${table.status} IN ('done', 'cancelled'))`),
   ],
 );
 
-export const subtasks = sqliteTable(
-  "subtasks",
+export const writerTokens = sqliteTable(
+  "writer_tokens",
   {
     id: text("id").primaryKey(),
-    taskId: text("task_id")
-      .notNull()
-      .references(() => tasks.id, { onDelete: "cascade" }),
-    userId: userId(),
-    title: text("title").notNull(),
-    completedAt: epochMs("completed_at"),
-    position: text("position").notNull(),
-    createdAt: epochMs("created_at").notNull(),
-    updatedAt: epochMs("updated_at").notNull(),
-    deletedAt: epochMs("deleted_at"),
-  },
-  (table) => [index("subtasks_task_idx").on(table.taskId)],
-);
-
-export const attachments = sqliteTable(
-  "attachments",
-  {
-    id: text("id").primaryKey(),
-    taskId: text("task_id")
-      .notNull()
-      .references(() => tasks.id, { onDelete: "cascade" }),
-    userId: userId(),
-    r2Key: text("r2_key").notNull(),
-    mime: text("mime").notNull(),
-    bytes: integer("bytes").notNull(),
-    width: integer("width"),
-    height: integer("height"),
-    position: text("position").notNull(),
-    createdAt: epochMs("created_at").notNull(),
-    updatedAt: epochMs("updated_at").notNull().default(0),
-    deletedAt: epochMs("deleted_at"),
+    name: text("name").notNull(),
+    role: text("role", { enum: WRITER_ROLES }).notNull(),
+    // SHA-256 of the token, hex. The token itself is never stored.
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: integer("created_at", { mode: "number" }).notNull(),
+    revokedAt: integer("revoked_at", { mode: "number" }),
   },
   (table) => [
-    index("attachments_task_idx").on(table.taskId),
-    index("attachments_user_updated_idx").on(table.userId, table.updatedAt),
+    uniqueIndex("writer_tokens_active_name_unique").on(table.name).where(sql`${table.revokedAt} IS NULL`),
+    check("writer_tokens_role_check", sql`${table.role} IN ('front_desk', 'ba', 'coordinator')`),
   ],
 );
 
-export const pushSubscriptions = sqliteTable(
-  "push_subscriptions",
+export const writerTokenProjects = sqliteTable(
+  "writer_token_projects",
   {
-    id: text("id").primaryKey(),
-    userId: userId(),
-    endpoint: text("endpoint").notNull().unique(),
-    p256dh: text("p256dh").notNull(),
-    auth: text("auth").notNull(),
-    createdAt: epochMs("created_at").notNull(),
+    tokenId: text("token_id")
+      .notNull()
+      .references(() => writerTokens.id),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id),
   },
-  (table) => [index("push_subscriptions_user_idx").on(table.userId)],
+  (table) => [
+    primaryKey({ columns: [table.tokenId, table.projectId] }),
+    index("writer_token_projects_project_idx").on(table.projectId),
+  ],
 );
-
-/** The UTC day ("YYYY-MM-DD") each daily cron job last ran, so it runs at most once a day. */
-export const cronRuns = sqliteTable("cron_runs", {
-  job: text("job").primaryKey(),
-  lastRunOn: text("last_run_on").notNull(),
-});

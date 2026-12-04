@@ -5,6 +5,6 @@
     "types": ["@cloudflare/vitest-plugin/types"],
     "outDir": ".tsbuild/worker"
   },
-  "include": ["worker-configuration.d.ts", "src/worker", "package.json"],
+  "include": ["worker-configuration.d.ts", "src/worker", "src/client/i18n/th.json", "package.json"],
   "references": [{ "path": "./tsconfig.shared.json" }]
 }

@@ -14,9 +14,6 @@ export const emailTokens = {
 
 const t = emailTokens;
 
-/** The one address users can write to. */
-export const SUPPORT_EMAIL = "contact@theerakarnm.dev";
-
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
 export function escapeHtml(value: string) {
@@ -41,14 +38,13 @@ export function paragraph(text: string, kind: "thai" | "mono" = "thai") {
   return `<p style="margin:0 0 8px 0;${font};color:${t.ink}">${text}</p>`;
 }
 
-export function headline(text: string, shadow = false) {
-  const textShadow = shadow ? `;text-shadow:-3px -3px 0 ${t.orange},3px 3px 0 ${t.blue}` : "";
-  return `<h1 class="hl" style="margin:0 0 16px 0;font-family:${t.display};font-size:44px;line-height:56px;font-weight:800;color:${t.ink}${textShadow}">${escapeHtml(text)}</h1>`;
+export function headline(text: string) {
+  return `<h1 class="hl" style="margin:0 0 16px 0;font-family:${t.display};font-size:44px;line-height:56px;font-weight:800;color:${t.ink}">${escapeHtml(text)}</h1>`;
 }
 
-/** The big "jotlist" wordmark: live text with an orange and blue offset (plain black where text-shadow is unsupported). */
+/** The big "cairn" wordmark: live text with an orange and blue offset (plain black where text-shadow is unsupported). */
 export function wordmark() {
-  return `<div style="margin:0 0 24px 0;font-family:${t.display};font-size:72px;line-height:80px;font-weight:800;letter-spacing:-4px;color:${t.ink};text-shadow:-3px -3px 0 ${t.orange},3px 3px 0 ${t.blue}">jotlist</div>`;
+  return `<div style="margin:0 0 24px 0;font-family:${t.display};font-size:72px;line-height:80px;font-weight:800;letter-spacing:-4px;color:${t.ink};text-shadow:-3px -3px 0 ${t.orange},3px 3px 0 ${t.blue}">cairn</div>`;
 }
 
 export function rule(weight = 2) {
@@ -72,7 +68,7 @@ export function button(href: string, thaiLabel: string, englishLabel: string) {
 </table>`;
 }
 
-/** A dashed black box, used for the tear-off link and the support note. */
+/** A dashed black box, used for the tear-off link. */
 export function dashedBox(content: string) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${t.paper}" style="padding:24px 30px;background-color:${t.paper};border:2px dashed ${t.ink}">${content}</td></tr></table>`;
 }
@@ -86,24 +82,19 @@ function swatches() {
 const monoSmall = `font-family:${t.mono};font-size:12px;line-height:22px;letter-spacing:1px;text-transform:uppercase;color:${t.ink}`;
 
 type Layout = {
-  /** Shown as "JOB 00N - JOTLIST" in the header. */
+  /** Shown as "JOB 00N - CAIRN" in the header. */
   job: string;
-  /** The dotted blue band under the header. */
-  band?: boolean;
   /** Body blocks, already HTML-safe. */
   content: string;
 };
 
 /**
- * The shared HTML shell of every JotList email: header, body, colophon footer.
+ * The shared HTML shell of every Cairn email: header, body, colophon footer.
  * Table layout and inline styles only. The colours are set explicitly and the page opts out
  * of dark mode, so dark-mode clients keep the cream paper and the dark ink.
  */
-export function emailLayout({ job, band = false, content }: Layout) {
+export function emailLayout({ job, content }: Layout) {
   const rowBorder = (side: "bottom" | "top") => `border-${side}:2px solid ${t.ink}`;
-  const bandRow = band
-    ? `<tr><td height="24" bgcolor="${t.paper}" style="height:24px;line-height:24px;font-size:0;background-color:${t.paper};background-image:radial-gradient(${t.blue} 30%,transparent 32%);background-size:8px 8px;${rowBorder("bottom")}">&nbsp;</td></tr>`
-    : "";
   return `<!doctype html>
 <html lang="th" style="background-color:${t.paper}">
 <head>
@@ -111,11 +102,11 @@ export function emailLayout({ job, band = false, content }: Layout) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-<title>JotList</title>
+<title>Cairn</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Noto+Sans+Thai:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root{color-scheme:light only;supported-color-schemes:light only}
-@media (max-width:480px){.px{padding-left:20px!important;padding-right:20px!important}.hl{font-size:34px!important;line-height:44px!important}.stamp{padding:6px 10px!important}.stamp div:first-child{font-size:18px!important}}
+@media (max-width:480px){.px{padding-left:20px!important;padding-right:20px!important}.hl{font-size:34px!important;line-height:44px!important}}
 </style>
 </head>
 <body bgcolor="${t.paper}" style="margin:0;padding:0;background-color:${t.paper};color:${t.ink}">
@@ -123,13 +114,12 @@ export function emailLayout({ job, band = false, content }: Layout) {
 <tr><td align="center" bgcolor="${t.paper}" style="background-color:${t.paper}">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${t.paper}" style="width:100%;max-width:600px;background-color:${t.paper}">
 <tr><td class="px" style="${cell(`padding:20px 24px;${rowBorder("bottom")}`)}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td align="left" style="${monoSmall}">JOB ${escapeHtml(job)} - JOTLIST</td>
+<td align="left" style="${monoSmall}">JOB ${escapeHtml(job)} - CAIRN</td>
 <td align="right" style="${monoSmall}">BY EUKRON TEAM</td>
 </tr></table></td></tr>
-${bandRow}
 <tr><td class="px" style="${cell("padding:40px 24px 40px 24px")}">${content}</td></tr>
 <tr><td class="px" style="${cell(`padding:20px 24px;${rowBorder("top")}`)}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td align="left" style="${monoSmall}">COLOPHON - JOTLIST BY EUKRON TEAM<br>PRINTED IN THREE INKS.</td>
+<td align="left" style="${monoSmall}">COLOPHON - CAIRN BY EUKRON TEAM<br>PRINTED IN THREE INKS.</td>
 <td align="right" valign="middle">${swatches()}</td>
 </tr></table></td></tr>
 </table>
