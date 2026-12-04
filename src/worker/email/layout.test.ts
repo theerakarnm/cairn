@@ -40,11 +40,6 @@ describe("emailLayout", () => {
   it("uses no scripts, images or box-shadow", () => {
     expect(html).not.toMatch(/<script|<img|box-shadow/i);
   });
-
-  it("adds the dotted band only when asked", () => {
-    expect(html).not.toContain("radial-gradient(");
-    expect(emailLayout({ job: "002", band: true, content: "" })).toContain("radial-gradient(");
-  });
 });
 
 describe("button", () => {

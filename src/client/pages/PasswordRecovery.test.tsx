@@ -94,19 +94,3 @@ describe("Reset password page", () => {
     expect(screen.queryByLabelText(th.auth.resetPassword.newPasswordLabel)).toBeNull();
   });
 });
-
-describe("Verify email page", () => {
-  it("confirms the email and continues to the board", async () => {
-    await openPage("/verify-email");
-
-    expect(screen.getByRole("heading", { name: th.auth.verifyEmail.doneTitle })).toBeTruthy();
-    expect(screen.getByRole("link", { name: th.auth.verifyEmail.continue }).getAttribute("href")).toBe("/");
-  });
-
-  it("explains an expired link and how to get a new one", async () => {
-    await openPage("/verify-email?error=token_expired");
-
-    expect(screen.getByRole("heading", { name: th.auth.verifyEmail.expiredTitle })).toBeTruthy();
-    expect(screen.getByRole("link", { name: th.auth.verifyEmail.logIn }).getAttribute("href")).toBe("/login");
-  });
-});

@@ -19,12 +19,7 @@ function turnstileHeader(token: string) {
   return { "x-turnstile-token": token };
 }
 
-/** Creates an unverified account and sends the verification email. The display name comes from the email. */
-export function signUpWithEmail(email: string, password: string, turnstileToken: string) {
-  return postAuth("sign-up/email", { name: "", email, password }, turnstileHeader(turnstileToken));
-}
-
-/** Emails a reset link when an account has this email. Answers the same either way, so it reveals nothing. */
+/** Emails a reset link when this is the owner's email. Answers the same either way, so it reveals nothing. */
 export function requestPasswordReset(email: string, turnstileToken: string) {
   return postAuth("request-password-reset", { email }, turnstileHeader(turnstileToken));
 }

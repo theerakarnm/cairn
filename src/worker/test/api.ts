@@ -1,16 +1,24 @@
-import { exports } from "cloudflare:workers";
-import { sessionCookieOf } from "./users";
+import { app } from "../app";
+import { testEnv } from "./test-browser";
+import { emailOf, sessionCookieOf } from "./users";
 
 type Method = "GET" | "DELETE" | "POST";
 
-/** Calls the real Worker as `userId`, with the session cookie createTestUser made for them. */
+/**
+ * Calls the real app as `userId`, with the session cookie createTestUser made for them.
+ * The app has one owner, so each request runs with OWNER_EMAIL set to this user's email.
+ */
 export function apiAs(userId: string) {
   const send = (method: Method, path: string, body?: unknown) =>
-    exports.default.fetch(`https://jotlist.test${path}`, {
-      method,
-      headers: { Cookie: sessionCookieOf(userId), "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    app.request(
+      `https://jotlist.test${path}`,
+      {
+        method,
+        headers: { Cookie: sessionCookieOf(userId), "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+      { ...testEnv, OWNER_EMAIL: emailOf(userId) },
+    );
 
   return {
     get: (path: string) => send("GET", path),

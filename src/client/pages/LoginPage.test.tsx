@@ -24,7 +24,7 @@ describe("Login page", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: th.pages.login.title })).toBeTruthy();
     expect(screen.getByRole("link", { name: th.auth.login.forgotPassword }).getAttribute("href")).toBe("/forgot-password");
-    expect(screen.getByRole("link", { name: th.auth.login.signUp }).getAttribute("href")).toBe("/signup");
+    expect(screen.queryByRole("link", { name: /สมัคร/ })).toBeNull();
   });
 
   it("shows and hides the password", async () => {
@@ -62,15 +62,12 @@ describe("Login page", () => {
     expect(screen.getByLabelText(th.auth.passwordLabel).getAttribute("aria-invalid")).toBe("true");
   });
 
-  it.each([
-    ["EMAIL_NOT_VERIFIED", 403],
-    ["RATE_LIMITED", 429],
-  ] as const)("shows the Thai text for %s", async (code, status) => {
-    answer("POST /api/auth/sign-in/email", apiError(status, code));
+  it("shows the Thai text for RATE_LIMITED", async () => {
+    answer("POST /api/auth/sign-in/email", apiError(429, "RATE_LIMITED"));
     await openPage("/login");
 
     logIn();
 
-    expect((await findPageAlert()).textContent).toContain(th.errors.api[code]);
+    expect((await findPageAlert()).textContent).toContain(th.errors.api.RATE_LIMITED);
   });
 });

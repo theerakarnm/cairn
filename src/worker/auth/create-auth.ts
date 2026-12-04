@@ -1,16 +1,17 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { drizzle } from "drizzle-orm/d1";
 import { LIMITS } from "../../shared/constants";
 import * as authSchema from "../db/auth-schema";
 import { sendEmail } from "../email/send-email";
-import { resetPasswordTemplate, VERIFICATION_LINK_HOURS, verifyEmailTemplate, welcomeEmailTemplate } from "../email/templates";
+import { resetPasswordTemplate } from "../email/templates";
 import { createBetterAuthLogger } from "./better-auth-logger";
+import { isOwnerEmail, ownerEmail } from "./owner";
+import { ownerOnly } from "./owner-hooks";
 
-/** Where links in auth emails land in the client app. */
-const VERIFY_EMAIL_PAGE = "/verify-email";
+/** Where the link in the reset email lands in the client app. */
 const RESET_PASSWORD_PAGE = "/reset-password";
-const APP_HOME_PAGE = "/";
 
 /** The app's origin: BETTER_AUTH_URL when set, else the origin of this request. */
 export function appOrigin(env: Env, request: Request) {
@@ -24,6 +25,8 @@ export function appOrigin(env: Env, request: Request) {
  */
 export function createAuth(env: Env, request: Request, requestId?: string) {
   const origin = appOrigin(env, request);
+  // Read once up front: a missing OWNER_EMAIL fails the request before anything is created.
+  ownerEmail(env);
 
   return betterAuth({
     baseURL: origin,
@@ -38,40 +41,30 @@ export function createAuth(env: Env, request: Request, requestId?: string) {
       useSecureCookies: true,
       defaultCookieAttributes: { httpOnly: true, secure: true, sameSite: "lax" },
     },
+    // The one guard on every path that creates a user (sign-up is also off, the owner is made by the first reset request).
+    databaseHooks: {
+      user: {
+        create: {
+          async before(newUser) {
+            if (!isOwnerEmail(env, newUser.email)) throw new APIError("FORBIDDEN", { message: "Only the owner can have an account" });
+          },
+        },
+      },
+    },
+    hooks: { before: ownerOnly(env) },
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: true,
+      disableSignUp: true,
       minPasswordLength: LIMITS.passwordMinLength,
       revokeSessionsOnPasswordReset: true,
       async sendResetPassword({ user, token }) {
+        if (!isOwnerEmail(env, user.email)) return;
         const link = `${origin}${RESET_PASSWORD_PAGE}?token=${encodeURIComponent(token)}`;
         await sendEmail(env, { to: user.email, ...resetPasswordTemplate(link, user.name) });
       },
     },
     // Auth errors that Better Auth answers with a redirect come back to the login page as ?error=...
     onAPIError: { errorURL: `${origin}/login` },
-    emailVerification: {
-      autoSignInAfterVerification: true,
-      expiresIn: VERIFICATION_LINK_HOURS * 3600,
-      // Runs only when an email goes from unverified to verified, so once per account.
-      // Awaited, not waitUntil: the request has no execution context in tests, and the send is one fast call.
-      async afterEmailVerification(user) {
-        try {
-          await sendEmail(env, { to: user.email, ...welcomeEmailTemplate(`${origin}${APP_HOME_PAGE}`, user.name) });
-        } catch (error) {
-          // A failed welcome must never undo verification. No recipient, body or link in the log.
-          const name = error instanceof Error ? error.name : "unknown";
-          console.error(JSON.stringify({ level: "error", event: "welcome_email.failed", error: name }));
-        }
-      },
-      // An unverified user who tries to sign in gets a fresh link (the old one may be lost or expired).
-      sendOnSignIn: true,
-      async sendVerificationEmail({ user, url }) {
-        const link = new URL(url);
-        link.searchParams.set("callbackURL", VERIFY_EMAIL_PAGE);
-        await sendEmail(env, { to: user.email, ...verifyEmailTemplate(link.href, user.name) });
-      },
-    },
   });
 }
 

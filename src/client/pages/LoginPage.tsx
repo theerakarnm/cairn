@@ -49,12 +49,6 @@ export default function LoginPage() {
           {t("auth.login.submit")}
         </button>
       </form>
-      <p className="mt-[26px] mb-0 text-center text-[15px]">
-        {t("auth.login.noAccount")}{" "}
-        <Link to="/signup" className="font-bold">
-          {t("auth.login.signUp")}
-        </Link>
-      </p>
     </AuthLayout>
   );
 }

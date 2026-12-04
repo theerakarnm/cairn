@@ -7,6 +7,8 @@ interface JotListSecrets {
   TURNSTILE_SECRET_KEY?: string;
   /** When unset, emails are logged instead of sent (dev, tests, CI). */
   RESEND_API_KEY?: string;
+  /** The one person who can sign in. Parsed by src/worker/auth/owner.ts; a Worker secret, never in wrangler.jsonc. */
+  OWNER_EMAIL?: string;
   /** Sender address for auth emails, e.g. no-reply@mail.eukron.com. Never hard-code it. */
   EMAIL_FROM?: string;
   VAPID_PUBLIC_KEY?: string;

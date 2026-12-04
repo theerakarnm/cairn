@@ -24,16 +24,21 @@ beforeEach(() => localStorage.clear());
 describe("routes", () => {
   it.each([
     ["/login", th.pages.login.title],
-    ["/signup", th.pages.signup.title],
     ["/forgot-password", th.pages.forgotPassword.title],
     ["/reset-password", th.pages.resetPassword.title],
-    ["/verify-email", th.pages.verifyEmail.title],
     ["/no-such-page", th.pages.notFound.title],
   ])("%s shows its page to a signed-out visitor", async (path, title) => {
     signedOut();
     renderAt(path);
 
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
+  });
+
+  it.each(["/signup", "/verify-email"])("%s, a removed page, shows not found", async (path) => {
+    signedOut();
+    renderAt(path);
+
+    expect(await screen.findByRole("heading", { level: 1, name: th.pages.notFound.title })).toBeTruthy();
   });
 
   it.each(["/app", "/app/today", "/app/settings", "/onboarding/1", "/today", "/task/t1"])(

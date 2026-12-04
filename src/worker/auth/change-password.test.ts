@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FakeInternet, fakeInternet } from "../test/fake-internet";
-import { newTestEmail, signUpVerifiedUser, TEST_PASSWORD } from "../test/sign-up-user";
+import { signInAsOwner, TEST_PASSWORD, testOwnerEmail } from "../test/owner-user";
 import { testBrowser } from "../test/test-browser";
 
 const newPassword = "brand-new-pass-7";
@@ -21,8 +21,8 @@ function signIn(email: string, password: string) {
 
 describe("change password (Settings → Account)", () => {
   it("replaces the password of an email account", async () => {
-    const email = newTestEmail();
-    const browser = await signUpVerifiedUser(internet, email);
+    const email = testOwnerEmail();
+    const browser = await signInAsOwner(internet);
 
     const response = await browser.postJson("/api/auth/change-password", {
       currentPassword: TEST_PASSWORD,
@@ -36,7 +36,7 @@ describe("change password (Settings → Account)", () => {
   });
 
   it("answers 400 WRONG_PASSWORD in Thai for a wrong current password, not a sign-out 401", async () => {
-    const browser = await signUpVerifiedUser(internet);
+    const browser = await signInAsOwner(internet);
 
     const response = await browser.postJson("/api/auth/change-password", { currentPassword: "not-my-password", newPassword });
 

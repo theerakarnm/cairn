@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FakeInternet, fakeInternet } from "../test/fake-internet";
-import { newTestEmail, signUpVerifiedUser } from "../test/sign-up-user";
+import { signInAsOwner, testOwnerEmail } from "../test/owner-user";
 import { testBrowser } from "../test/test-browser";
 
 let internet: FakeInternet;
@@ -21,12 +21,12 @@ describe("GET /api/me", () => {
   });
 
   it("returns only the id, name and email of the signed-in user", async () => {
-    const email = newTestEmail("somchai");
-    const browser = await signUpVerifiedUser(internet, email);
+    const email = testOwnerEmail();
+    const browser = await signInAsOwner(internet);
 
     const response = await browser.request("/api/me");
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ user: { id: expect.any(String), name: email.split("@")[0], email } });
+    expect(await response.json()).toEqual({ user: { id: expect.any(String), name: expect.any(String), email } });
   });
 });

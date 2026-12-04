@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../app";
 import { handleError } from "../errors";
 import { type FakeInternet, fakeInternet } from "../test/fake-internet";
-import { newTestEmail, signUpVerifiedUser } from "../test/sign-up-user";
+import { signInAsOwner, testOwnerEmail } from "../test/owner-user";
 import { testBrowser } from "../test/test-browser";
 import type { AppEnv } from "../types";
 import { requireSession } from "./require-session";
@@ -37,8 +37,8 @@ describe("requireSession", () => {
   });
 
   it("puts the signed-in user and session on the context", async () => {
-    const email = newTestEmail();
-    const browser = await signUpVerifiedUser(internet, email, testBrowser({ target: appWithTestRoute }));
+    const email = testOwnerEmail();
+    const browser = await signInAsOwner(internet, testBrowser({ target: appWithTestRoute }));
 
     const response = await browser.request("/api/test/who-am-i");
     const body = await response.json<{ userId: string; email: string; sessionUserId: string }>();

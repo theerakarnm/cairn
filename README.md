@@ -27,7 +27,7 @@ A To-Do List web app built as a demo for a YouTube video. Live at `https://jotli
 - **Basic Reminders** — Web Push notification at the task's due time (tasks with a due time only). Email reminders come after the MVP.
 
 ### D. Auth & sync
-- **Authentication** — email/password sign-up (with email verification and password reset).
+- **Authentication** — one owner. The owner's email is the `OWNER_EMAIL` secret; there is no sign-up. The owner's first password reset request creates the account.
 - **Cross-device sync** — data syncs through the cloud automatically; other devices catch up when the app is reopened or within 30 seconds.
 
 ### E. UX/UI standards
@@ -66,22 +66,23 @@ In production the same names are Worker secrets, set once with `wrangler secret 
 
 `APP_ENV` is `production` by default (`vars` in `wrangler.jsonc`); `.dev.vars` sets it to `development` for local runs.
 Without `RESEND_API_KEY`, no email is sent.
-In development the Worker logs one line instead (`{"level":"info","event":"email.mock","subject":...,"link":...}`), so you can open verification and reset links from the terminal.
+In development the Worker logs one line instead (`{"level":"info","event":"email.mock","subject":...,"link":...}`), so you can open reset links from the terminal.
 Anywhere else it logs only `{"level":"warn","event":"email.skipped","subject":...}`, because the link holds a token.
 The tests always run in development without a key, even when `.dev.vars` holds a real key.
 They also use fixed test values for the Better Auth, Turnstile and VAPID settings (`vitest.config.ts`), and fake every outside HTTP call.
 
 ### Auth
 Better Auth runs at `/api/auth/*` (`src/worker/auth/`), with email and password.
-Sign-up and forgot-password need a Turnstile token in the `x-turnstile-token` header; the client gets the public site key from `GET /api/config`.
-Email accounts must verify their email before they can sign in.
-In development without `RESEND_API_KEY`, open the verification and reset links from the `email.mock` log line.
-The verification link lands on `/verify-email`, and the reset link on `/reset-password?token=...`.
+Only `OWNER_EMAIL` can sign in (`src/worker/auth/owner.ts`); a missing or invalid value makes auth requests answer 500.
+There is no sign-up. A password reset request for the owner creates the account if it does not exist, and the reset link sets the first password. Any other email gets the same answers as an unknown email, and nothing is created.
+Forgot-password needs a Turnstile token in the `x-turnstile-token` header; the client gets the public site key from `GET /api/config`.
+In development without `RESEND_API_KEY`, open the reset link from the `email.mock` log line.
+The reset link lands on `/reset-password?token=...`.
 The browser's time zone is saved at `POST /api/onboarding/complete` (field `timezone`); until then it is `Asia/Bangkok`.
 
 In the client (`src/client/auth/`), `useMe()` reads `GET /api/me` and the route guards in `src/client/routes.tsx` decide where each visitor may go.
 Signed-out visitors on `/app/*` go to `/login?next=<path>` and come back after signing in; new users go through `/onboarding/1` and `/onboarding/2` once.
-The Signup and Forgot password pages load the Turnstile widget with the site key from `GET /api/config`.
+The Forgot password page loads the Turnstile widget with the site key from `GET /api/config`.
 Locally the widget only passes when `TURNSTILE_SITE_KEY` is valid for `localhost` (for example Cloudflare's test keys).
 Client tests replace `fetch` with a fake API server (`src/client/test/fake-api.ts`); by default the user is signed in and onboarded.
 
@@ -101,7 +102,7 @@ The same cron hard-deletes rows soft-deleted more than 7 days ago, with their R2
 | `bun run typecheck` | `tsc -b` over the client, Worker, shared code, service worker and config files |
 | `bun run lint` | Biome lint (recommended rules plus the React hooks rules); config in `biome.json` |
 | `bun run test` | Vitest: `worker` (Workers runtime, migrations applied per test file) and `client` (jsdom) |
-| `bun run test:e2e` | Playwright smoke in Chromium: migrates the local D1, adds a fresh verified test user, starts the dev server on port 5199 with `CLOUDFLARE_ENV=e2e` (it reads the test-only `.dev.vars.e2e` that `playwright.config.ts` writes, never your `.dev.vars`), signs in through the Login page and stops the server after |
+| `bun run test:e2e` | Playwright smoke in Chromium: migrates the local D1, seeds the owner (`OWNER_EMAIL` of the e2e server), starts the dev server on port 5199 with `CLOUDFLARE_ENV=e2e` (it reads the test-only `.dev.vars.e2e` that `playwright.config.ts` writes, never your `.dev.vars`), signs in through the Login page and stops the server after |
 | `bun run cf-typegen` | Regenerate `worker-configuration.d.ts` from `wrangler.jsonc` (ignores `.dev.vars`: secret types live in `src/worker/secrets.d.ts`) |
 | `bun run db:generate` | Write a new SQL migration into `drizzle/` from the Drizzle schema |
 | `bun run db:migrate:local` | Apply migrations to the local D1 database |

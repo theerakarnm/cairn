@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_OWNER_EMAIL } from "./e2e/test-user";
 
 // End-to-end smoke against the real dev server (Worker + local D1).
 // Not part of `bun run test`; run with `bun run test:e2e`.
@@ -15,6 +16,7 @@ const e2eDevVars = [
   "BETTER_AUTH_SECRET=e2e-better-auth-secret-at-least-32-characters",
   "RESEND_API_KEY=",
   "EMAIL_FROM=no-reply@jotlist.test",
+  `OWNER_EMAIL=${E2E_OWNER_EMAIL}`,
   "TURNSTILE_SITE_KEY=1x00000000000000000000AA",
   "TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA",
   "",

@@ -13,6 +13,8 @@ TURNSTILE_SECRET_KEY=
 # Without RESEND_API_KEY, emails are not sent: the email link is logged instead.
 RESEND_API_KEY=
 EMAIL_FROM=no-reply@mail.eukron.com
+# The only email that can sign in. Production: `wrangler secret put OWNER_EMAIL`.
+OWNER_EMAIL=owner@example.com
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:contact@theerakarnm.dev

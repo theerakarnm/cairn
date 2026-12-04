@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FakeInternet, fakeInternet } from "../test/fake-internet";
-import { newTestEmail, PASSES_TURNSTILE, TEST_PASSWORD } from "../test/sign-up-user";
+import { newTestEmail, PASSES_TURNSTILE } from "../test/owner-user";
 import { testBrowser } from "../test/test-browser";
 
 let internet: FakeInternet;
@@ -14,7 +14,6 @@ afterEach(() => {
 });
 
 const protectedRequests = [
-  ["sign-up", "/api/auth/sign-up/email", () => ({ name: "a", email: newTestEmail(), password: TEST_PASSWORD })],
   ["forgot password", "/api/auth/request-password-reset", () => ({ email: newTestEmail() })],
 ] as const;
 

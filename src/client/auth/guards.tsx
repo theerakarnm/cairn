@@ -10,7 +10,7 @@ export function SignedInOnly() {
   return <Outlet />;
 }
 
-/** Login and Signup: a signed-in user goes on to the board. */
+/** Login: a signed-in user goes on to the board. */
 export function SignedOutOnly() {
   const { data: me, isPending } = useMe();
 

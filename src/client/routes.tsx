@@ -20,10 +20,8 @@ function BlankPage() {
 const screens: RouteObject[] = [
   guarded(SignedInOnly, { path: "/", lazy: lazyPage(() => import("./pages/BoardPage")) }),
   guarded(SignedOutOnly, { path: "/login", lazy: lazyPage(() => import("./pages/LoginPage")) }),
-  guarded(SignedOutOnly, { path: "/signup", lazy: lazyPage(() => import("./pages/SignupPage")) }),
   { path: "/forgot-password", lazy: lazyPage(() => import("./pages/ForgotPasswordPage")) },
   { path: "/reset-password", lazy: lazyPage(() => import("./pages/ResetPasswordPage")) },
-  { path: "/verify-email", lazy: lazyPage(() => import("./pages/VerifyEmailPage")) },
   { path: "*", lazy: lazyPage(() => import("./pages/NotFoundPage")) },
 ];
 
