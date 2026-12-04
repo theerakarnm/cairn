@@ -20,7 +20,7 @@ const settingsColumns = {
   onboardedAt: userSettings.onboardedAt,
 };
 
-/** The LINE name, or the part of the email before the "@". */
+/** The account name, or the part of the email before the "@". */
 function initialDisplayName(name: string, email: string) {
   const displayName = name.trim() || email.split("@")[0] || email;
   return displayName.slice(0, LIMITS.displayNameLength);

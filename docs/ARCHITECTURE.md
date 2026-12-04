@@ -1,6 +1,6 @@
 # Architecture — JotList
 
-Decided with the owner in design interviews on 2026-11-14 (architecture, then UI review). This is the agreed architecture for the MVP in [README.md](../README.md). The UI design is in [docs/design/](design/) (11 desktop screens); §15 records the decisions made while reviewing it.
+Decided with the owner in design interviews on 2026-11-14 (architecture, then UI review). This is the agreed architecture for the MVP in [README.md](../README.md). §15 records the decisions made while reviewing the UI design.
 
 Decisions marked **(owner)** were made by the owner. Decisions marked **(default)** are non-functional choices the owner delegated; change them freely if a better reason appears, and note it here.
 
@@ -166,7 +166,7 @@ Realtime sync (Durable Object + hibernating WebSocket per user), email reminders
 ## 15. UI review decisions (2026-11-14)
 - **LINE instead of Google** on Landing, Login and Signup ("Continue with LINE", LINE brand green); copy "สมัครด้วย LINE หรืออีเมล". **(owner)**
 - **Priority badges:** P1 = `high`, P2 = `medium`, P3 = `low`, **P4 = `none`** (muted badge). DB values unchanged. **(owner)**
-- **Missing screens are designed by the implementer** from the tokens in `docs/design/` (colours, fonts, 0 radius, rules, spacing), and reviewed by the owner on the running app: TaskDrawer, Inbox, Completed, forgot/reset password, verify email, privacy, terms, confirm dialogs, Undo toast, **mobile layout** (bottom bar + drawer) and **dark mode**. **(owner)**
+- **Missing screens are designed by the implementer** from the tokens in `src/client/styles/tokens.css` (colours, fonts, 0 radius, rules, spacing), and reviewed by the owner on the running app: TaskDrawer, Inbox, Completed, forgot/reset password, verify email, privacy, terms, confirm dialogs, Undo toast, **mobile layout** (bottom bar + drawer) and **dark mode**. **(owner)**
 - **Copy:** all visible text is Thai, stored in `th.json`. The only exception is the product name JotList. Where a design mockup shows English, the Thai text wins. Fonts (Bricolage Grotesque, Noto Sans Thai, IBM Plex Mono) are self-hosted. **(default)**
 - **Quick Add parses Thai dates** from the title and removes the matched words: วันนี้, พรุ่งนี้, มะรืน, วัน<จันทร์…อาทิตย์> (next occurrence), times `14:00`/`14.00`/`บ่ายสอง`-style hours, and `p1`–`p4`. Bare "บ่าย" sets no time. Chips show the result and can be changed. A pure, fully unit-tested function. Images can be pasted into Quick Add too. **(owner)**
 - **Projects:** colour only (5 swatches), rename inline, delete = soft-delete the project **and its tasks** after a confirm dialog, with 5-second Undo. **(owner)**

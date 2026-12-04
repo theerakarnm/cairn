@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FakeInternet, fakeInternet } from "../test/fake-internet";
-import { newLineProfile, signInWithLine } from "../test/line-sign-in";
 import { newTestEmail, PASSES_TURNSTILE, signUpVerifiedUser, TEST_PASSWORD } from "../test/sign-up-user";
 import { type TestBrowser, testBrowser } from "../test/test-browser";
 
@@ -38,8 +37,6 @@ describe("GET /api/me", () => {
       name: email.split("@")[0],
       email,
       image: null,
-      hasPassword: true,
-      hasLine: false,
     });
     expect(body.settings).toEqual({
       displayName: email.split("@")[0],
@@ -68,35 +65,15 @@ describe("GET /api/me", () => {
     expect(body.settings).toMatchObject({ displayName: email.split("@")[0] });
   });
 
-  it("returns a LINE user with the LINE name and picture", async () => {
-    const email = newTestEmail("line");
-    const { browser } = await signInWithLine(
-      internet,
-      newLineProfile({ email, name: "แจม", picture: "https://profile.line-scdn.net/jam" }),
-    );
-
-    const { body } = await getMe(browser);
-
-    expect(body.user).toMatchObject({ email, image: "https://profile.line-scdn.net/jam", hasPassword: false, hasLine: true });
-    expect(body.settings).toMatchObject({ displayName: "แจม" });
-  });
-
-  it("shows no email for a LINE-only account without one", async () => {
-    const { browser } = await signInWithLine(internet, newLineProfile());
-
-    const { body } = await getMe(browser);
-
-    expect(body.user).toMatchObject({ email: null, hasPassword: false, hasLine: true });
-  });
-
   it("keeps the settings when the user signs in again", async () => {
-    const profile = newLineProfile({ name: "แจม" });
-    const { user } = await signInWithLine(internet, profile);
-    const again = await signInWithLine(internet, { ...profile, name: "ชื่อใหม่" });
+    const email = newTestEmail("jam");
+    const browser = await signUpVerifiedUser(internet, email);
+    await browser.sendJson("PATCH", "/api/settings", { displayName: "แจม" });
 
-    const { body } = await getMe(again.browser);
+    const again = testBrowser();
+    await again.postJson("/api/auth/sign-in/email", { email, password: TEST_PASSWORD });
+    const { body } = await getMe(again);
 
-    expect(again.user?.id).toBe(user?.id);
     expect(body.settings).toMatchObject({ displayName: "แจม" });
   });
 });

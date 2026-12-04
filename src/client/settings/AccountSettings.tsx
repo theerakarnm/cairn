@@ -22,10 +22,10 @@ export function AccountSettings({ me }: { me: Me }) {
           className="input text-fg-muted"
           type="text"
           readOnly
-          value={me.user.email ?? t("settingsAccount.noEmail")}
+          value={me.user.email}
         />
       </div>
-      {me.user.hasPassword && <ChangePasswordForm />}
+      <ChangePasswordForm />
       <DeleteAccount />
     </>
   );

@@ -5,11 +5,10 @@ import { Link } from "react-router";
 import { apiErrorMessage } from "../api/error-message";
 import { ApiRequestError } from "../api/request-error";
 import { signUpWithEmail } from "../auth/auth-api";
-import { AuthLayout, OrDivider } from "../auth/AuthLayout";
+import { AuthLayout } from "../auth/AuthLayout";
 import { AuthNotice } from "../auth/AuthNotice";
 import { EmailField, PasswordField } from "../auth/fields";
 import { FormError } from "../auth/FormError";
-import { LineSignInButton, useLineSignIn } from "../auth/LineSignInButton";
 import { useTurnstile } from "../auth/use-turnstile";
 
 type SignUpInput = { email: string; password: string; turnstileToken: string };
@@ -23,7 +22,7 @@ export default function SignupPage() {
     onError: turnstile.reset,
   });
   const errorCode = signUp.error instanceof ApiRequestError ? signUp.error.code : null;
-  const emailTaken = errorCode === "EMAIL_TAKEN" || errorCode === "EMAIL_TAKEN_LINE";
+  const emailTaken = errorCode === "EMAIL_TAKEN";
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,8 +46,6 @@ export default function SignupPage() {
 
   return (
     <AuthLayout eyebrow={t("auth.signup.eyebrow")} title={t("pages.signup.title")} subtitle={t("auth.signup.subtitle")}>
-      <LineSignInButton next="/app" />
-      <OrDivider />
       <form onSubmit={handleSubmit}>
         <EmailField
           id="email"
@@ -57,8 +54,7 @@ export default function SignupPage() {
           invalid={emailTaken}
           describedBy={emailTaken ? "email-error" : undefined}
         >
-          {errorCode === "EMAIL_TAKEN" && <EmailTakenError />}
-          {errorCode === "EMAIL_TAKEN_LINE" && <EmailTakenByLineError />}
+          {emailTaken && <EmailTakenError />}
         </EmailField>
         <PasswordField
           id="password"
@@ -90,23 +86,6 @@ function EmailTakenError() {
   return (
     <FormError id="email-error">
       <Trans i18nKey="auth.signup.emailTaken" components={{ login: <Link to="/login" className="font-bold" /> }} />
-    </FormError>
-  );
-}
-
-/** The email belongs to a LINE account: sign in with LINE, or set a password through forgot password. */
-function EmailTakenByLineError() {
-  const lineSignIn = useLineSignIn("/app");
-
-  return (
-    <FormError id="email-error">
-      <Trans
-        i18nKey="auth.signup.emailTakenLine"
-        components={{
-          line: <button type="button" className="link-button" onClick={() => lineSignIn.mutate()} />,
-          forgot: <Link to="/forgot-password" className="font-bold" />,
-        }}
-      />
     </FormError>
   );
 }

@@ -7,7 +7,7 @@ const PORT = 5199;
 
 // With CLOUDFLARE_ENV=e2e the dev server reads .dev.vars.e2e instead of your .dev.vars
 // (both are git-ignored). Test values only: no Resend key, so emails are only logged;
-// Cloudflare's always-pass Turnstile test keys; a throwaway auth secret; dummy LINE ids.
+// Cloudflare's always-pass Turnstile test keys; a throwaway auth secret.
 const E2E_DEV_VARS = ".dev.vars.e2e";
 const e2eDevVars = [
   "APP_ENV=development",
@@ -17,8 +17,6 @@ const e2eDevVars = [
   "EMAIL_FROM=no-reply@jotlist.test",
   "TURNSTILE_SITE_KEY=1x00000000000000000000AA",
   "TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA",
-  "LINE_LOGIN_CHANNEL_ID=e2e-line-channel-id",
-  "LINE_LOGIN_CHANNEL_SECRET=e2e-line-channel-secret",
   "",
 ].join("\n");
 // Every Playwright process loads this file, and the dev server restarts when the file is written.

@@ -1,4 +1,3 @@
-import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FakeInternet, fakeInternet } from "../test/fake-internet";
 import { newTestEmail, PASSES_TURNSTILE, signUpVerifiedUser, TEST_PASSWORD } from "../test/sign-up-user";
@@ -24,17 +23,6 @@ function signUp(email: string) {
 
 function signIn(email: string, password: string) {
   return testBrowser().postJson("/api/auth/sign-in/email", { email, password });
-}
-
-/** A user who only ever signed in with LINE: no password. */
-async function seedLineOnlyUser(email: string) {
-  const userId = crypto.randomUUID();
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO user (id, name, email, email_verified) VALUES (?, 'LINE user', ?, 1)").bind(userId, email),
-    env.DB.prepare(
-      "INSERT INTO account (id, account_id, provider_id, user_id) VALUES (?, ?, 'line', ?)",
-    ).bind(crypto.randomUUID(), `U${userId}`, userId),
-  ]);
 }
 
 const thai = expect.stringMatching(/[\u0E00-\u0E7F]/);
@@ -63,19 +51,6 @@ describe("sign-up with an email that is already used", () => {
     expect(internet.sentEmails).toHaveLength(1);
   });
 
-  it("answers 409 EMAIL_TAKEN_LINE with the LINE and forgot-password hint for a LINE-only account", async () => {
-    const email = newTestEmail();
-    await seedLineOnlyUser(email);
-
-    const response = await signUp(email);
-
-    expect(response.status).toBe(409);
-    const body = await response.json<{ error: { code: string; message: string } }>();
-    expect(body.error.code).toBe("EMAIL_TAKEN_LINE");
-    expect(body.error.message).toContain("LINE");
-    expect(body.error.message).toContain("ลืมรหัสผ่าน");
-  });
-
   it("matches the email in any letter case", async () => {
     const email = newTestEmail();
     await signUpVerifiedUser(internet, email);
@@ -83,16 +58,6 @@ describe("sign-up with an email that is already used", () => {
     const response = await signUp(email.toUpperCase());
 
     expect(await response.json()).toMatchObject({ error: { code: "EMAIL_TAKEN" } });
-  });
-});
-
-describe("sign-up with a LINE placeholder email", () => {
-  it("answers 400 VALIDATION_ERROR, so nobody can claim a LINE-only user's address", async () => {
-    const response = await signUp(`LINE_U${crypto.randomUUID()}@Line.Invalid`);
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: { code: "VALIDATION_ERROR", message: thai } });
-    expect(internet.sentEmails).toHaveLength(0);
   });
 });
 

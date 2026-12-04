@@ -9,7 +9,6 @@ export function SidebarUser({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation();
   const { data: me } = useMe();
   const name = me?.settings.displayName ?? "";
-  // LINE-only accounts have no email to show.
   const email = me?.user.email;
 
   return (

@@ -1,22 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { apiErrorMessage } from "../api/error-message";
 import { ApiRequestError } from "../api/request-error";
 import { signInWithEmail } from "../auth/auth-api";
-import { AuthLayout, OrDivider } from "../auth/AuthLayout";
+import { AuthLayout } from "../auth/AuthLayout";
 import { EmailField, PasswordField } from "../auth/fields";
 import { FormError } from "../auth/FormError";
-import { LineSignInButton } from "../auth/LineSignInButton";
-import { safeNextPath } from "../auth/next-path";
 import { meQuery } from "../auth/use-me";
 
 export default function LoginPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
-  const lineError = searchParams.get("error");
 
   const signIn = useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) => signInWithEmail(email, password),
@@ -33,11 +29,6 @@ export default function LoginPage() {
 
   return (
     <AuthLayout eyebrow={t("auth.login.eyebrow")} title={t("pages.login.title")} subtitle={t("auth.login.subtitle")}>
-      <LineSignInButton next={safeNextPath(searchParams.get("next")) ?? "/app"} />
-      {lineError && (
-        <FormError>{lineError === "access_denied" ? t("auth.lineErrors.cancelled") : t("auth.lineErrors.failed")}</FormError>
-      )}
-      <OrDivider />
       <form onSubmit={handleSubmit}>
         <EmailField id="email" label={t("auth.emailLabel")} className="mb-5" />
         <PasswordField

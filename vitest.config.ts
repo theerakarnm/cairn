@@ -22,8 +22,6 @@ export default defineConfig({
                 BETTER_AUTH_SECRET: "test-better-auth-secret-at-least-32-characters",
                 BETTER_AUTH_URL: "",
                 EMAIL_FROM: "no-reply@mail.eukron.com",
-                LINE_LOGIN_CHANNEL_ID: "test-line-channel-id",
-                LINE_LOGIN_CHANNEL_SECRET: "test-line-channel-secret",
                 TURNSTILE_SITE_KEY: "test-turnstile-site-key",
                 TURNSTILE_SECRET_KEY: "test-turnstile-secret-key",
                 // TEST ONLY: a throwaway VAPID key pair made for these tests. Never use it anywhere else.

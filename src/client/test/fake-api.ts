@@ -27,8 +27,6 @@ export function testMe({ user, settings }: { user?: Partial<Me["user"]>; setting
       name: "narin",
       email: "narin@example.com",
       image: null,
-      hasPassword: true,
-      hasLine: false,
       ...user,
     },
     settings: {

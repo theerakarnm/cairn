@@ -4,7 +4,7 @@ import { E2E_PASSWORD, e2eEmail } from "./test-user";
 // `bun run test:e2e` migrates the local D1 and adds this run's user (e2e/global-setup.ts).
 // The tests run in order and share that user.
 
-/** Signs in through the Login page, with nothing able to reach LINE, Turnstile or Resend. */
+/** Signs in through the Login page, with nothing able to reach Turnstile or Resend. */
 async function signIn(page: Page) {
   await page.context().route(/^(?!http:\/\/localhost:5199\/)/, (route) => route.abort());
   // Signed out, /app goes to the Login page.

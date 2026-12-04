@@ -1,7 +1,6 @@
 /*
- * Design-system primitives ported from the <style> block of the mockups
- * (docs/design/today/Today.dc.html). Same sizes, borders and hover states,
- * written with the semantic tokens so they work in both themes.
+ * Design-system primitives: sizes, borders and hover states, written with
+ * the semantic tokens so they work in both themes.
  */
 @layer components {
   .mono {

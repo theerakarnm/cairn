@@ -1,6 +1,5 @@
 /*
- * Search and Quick Add, ported from docs/design/search and docs/design/quick-add
- * with the semantic tokens.
+ * Search and Quick Add dialogs, written with the semantic tokens.
  */
 @layer components {
   .search-input {

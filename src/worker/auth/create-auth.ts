@@ -8,7 +8,6 @@ import { sendEmail } from "../email/send-email";
 import { resetPasswordTemplate, VERIFICATION_LINK_HOURS, verifyEmailTemplate, welcomeEmailTemplate } from "../email/templates";
 import { createBetterAuthLogger } from "./better-auth-logger";
 import { requestTimezone, withTimezoneOf } from "./request-timezone";
-import { isLinePlaceholderEmail, lineProfileToUser } from "./line-linking";
 
 /** Where links in auth emails land in the client app. */
 const VERIFY_EMAIL_PAGE = "/verify-email";
@@ -47,28 +46,19 @@ export function createAuth(env: Env, request: Request, requestId?: string) {
       minPasswordLength: LIMITS.passwordMinLength,
       revokeSessionsOnPasswordReset: true,
       async sendResetPassword({ user, token }) {
-        if (isLinePlaceholderEmail(user.email)) return;
         const link = `${origin}${RESET_PASSWORD_PAGE}?token=${encodeURIComponent(token)}`;
         await sendEmail(env, { to: user.email, ...resetPasswordTemplate(link, user.name) });
-      },
-    },
-    socialProviders: {
-      line: {
-        clientId: env.LINE_LOGIN_CHANNEL_ID ?? "",
-        clientSecret: env.LINE_LOGIN_CHANNEL_SECRET ?? "",
-        // Better Auth's LINE provider asks for openid, profile and email by default.
-        mapProfileToUser: (profile) => lineProfileToUser(env.DB, profile),
       },
     },
     databaseHooks: {
       session: {
         create: {
-          // The first sign-in, with any provider, creates the user's settings row.
+          // The first sign-in creates the user's settings row.
           after: (session) => createUserSettingsOnce(env.DB, session.userId, requestTimezone(request)),
         },
       },
     },
-    // OAuth errors (e.g. the user cancels on LINE) come back to the login page as ?error=...
+    // Auth errors that Better Auth answers with a redirect come back to the login page as ?error=...
     onAPIError: { errorURL: `${origin}/login` },
     emailVerification: {
       autoSignInAfterVerification: true,
@@ -76,7 +66,6 @@ export function createAuth(env: Env, request: Request, requestId?: string) {
       // Runs only when an email goes from unverified to verified, so once per account.
       // Awaited, not waitUntil: the request has no execution context in tests, and the send is one fast call.
       async afterEmailVerification(user) {
-        if (isLinePlaceholderEmail(user.email)) return;
         try {
           await sendEmail(env, { to: user.email, ...welcomeEmailTemplate(`${origin}${APP_HOME_PAGE}`, user.name) });
         } catch (error) {

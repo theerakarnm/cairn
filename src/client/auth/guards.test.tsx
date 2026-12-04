@@ -89,14 +89,4 @@ describe("the sidebar", () => {
     expect(sidebar.getByText("สมชาย")).toBeTruthy();
     expect(sidebar.getByText("somchai@example.com")).toBeTruthy();
   });
-
-  it("shows no email for a LINE-only account", async () => {
-    signedInAs(testMe({ user: { email: null, hasPassword: false, hasLine: true }, settings: { displayName: "LINE คน" } }));
-
-    await openPage("/app/today");
-
-    const sidebar = within(screen.getByRole("complementary", { name: th.nav.sidebar }));
-    expect(sidebar.getByText("LINE คน")).toBeTruthy();
-    expect(sidebar.queryByText("narin@example.com")).toBeNull();
-  });
 });

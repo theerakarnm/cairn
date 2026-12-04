@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FakeInternet, fakeInternet } from "../test/fake-internet";
-import { newLineProfile, signInWithLine } from "../test/line-sign-in";
 import { newTestEmail, signUpVerifiedUser, TEST_PASSWORD } from "../test/sign-up-user";
 import { testBrowser } from "../test/test-browser";
 
@@ -45,14 +44,6 @@ describe("change password (Settings → Account)", () => {
     expect(await response.json()).toEqual({
       error: { code: "WRONG_PASSWORD", message: expect.stringMatching(/[\u0E00-\u0E7F]/) },
     });
-  });
-
-  it("cannot be used by a LINE-only account, which has no password", async () => {
-    const { browser } = await signInWithLine(internet, newLineProfile());
-
-    const response = await browser.postJson("/api/auth/change-password", { currentPassword: "anything-at-all", newPassword });
-
-    expect(response.status).toBe(400);
   });
 
   it("answers 401 without a session", async () => {

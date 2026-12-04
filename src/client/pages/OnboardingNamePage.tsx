@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { LIMITS } from "../../shared/constants";
 import { useMe } from "../auth/use-me";
-import { ArrowRight } from "../landing/ArrowRight";
+import { ArrowRight } from "../components/ArrowRight";
 import { OnboardingLayout } from "../onboarding/OnboardingLayout";
 import { ThemeCards } from "../onboarding/ThemeCards";
 

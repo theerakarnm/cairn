@@ -45,16 +45,3 @@ function VioletPlate() {
     </div>
   );
 }
-
-/** "or / หรือ" between the LINE button and the email form. */
-export function OrDivider() {
-  const { t } = useTranslation();
-
-  return (
-    <div className="my-[22px] flex items-center gap-3.5">
-      <span className="flex-1 border-t-[1.5px] border-rule" />
-      <span className="mono muted">{t("auth.or")}</span>
-      <span className="flex-1 border-t-[1.5px] border-rule" />
-    </div>
-  );
-}

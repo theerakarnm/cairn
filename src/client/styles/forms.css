@@ -75,37 +75,6 @@
     cursor: not-allowed;
   }
 
-  .btn-line,
-  .btn-line:hover {
-    border-color: var(--line-green);
-    background: var(--line-green);
-    color: var(--on-line-green);
-    font-weight: 700;
-  }
-
-  .btn-line:hover {
-    border-color: var(--fg);
-  }
-
-  /* A button inside a sentence that looks like the links around it. */
-  .link-button {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-weight: 700;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.15em;
-    text-decoration-color: var(--highlight);
-    cursor: pointer;
-  }
-
-  .link-button:hover {
-    color: var(--link-hover);
-  }
-
   .btn-danger {
     background: var(--highlight);
     color: var(--on-highlight);

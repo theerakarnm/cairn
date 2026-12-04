@@ -6,10 +6,10 @@ Instructions for any AI coding agent working in this repo. `CLAUDE.md` points he
 `todo-list-demo` — **JotList** (`https://jotlist.eukron.com`), a To-Do List web app made as a demo for a YouTube video. The MVP feature list lives in [README.md](README.md). Treat that list as the full scope: do not add features that are not in it.
 
 ## Current phase: implementation
-Design is final (2026-11-14). Build exactly what [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the UI mockups in [docs/design/](docs/design/) describe; the mockups are references to replicate, not code to copy. Screens without a mockup (TaskDrawer, Inbox, Completed, auth recovery, privacy/terms, mobile, dark mode) are designed from the same tokens. If the doc and the design disagree, the doc's §15 wins; if something is still unclear, stop and ask.
+Design is final (2026-11-14). Build exactly what [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describe, using the existing design tokens in `src/client/styles/tokens.css`. If something is still unclear, stop and ask.
 
 ## Tech stack
-**Decided — see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).** In short: one Cloudflare Worker (Hono API + React/Vite frontend as static assets), D1 via Drizzle, Better Auth (email/password + LINE), Resend for auth emails only, Web Push reminders via a 1-minute cron, polling sync (no realtime), Thai-only UI through i18n files. Do not swap any part of the stack or add a new service without the owner's say-so; if something in the doc doesn't work, stop and ask.
+**Decided — see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).** In short: one Cloudflare Worker (Hono API + React/Vite frontend as static assets), D1 via Drizzle, Better Auth (email/password), Resend for auth emails only, Web Push reminders via a 1-minute cron, polling sync (no realtime), Thai-only UI through i18n files. Do not swap any part of the stack or add a new service without the owner's say-so; if something in the doc doesn't work, stop and ask.
 
 ## Product rules (from the MVP spec)
 These hold whatever stack is chosen:

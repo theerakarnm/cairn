@@ -1,4 +1,4 @@
-/** The arrow on the "Get Started Free" buttons. */
+/** The arrow on the onboarding "next" button. */
 export function ArrowRight() {
   return (
     <svg

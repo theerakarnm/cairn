@@ -21,10 +21,6 @@ const ERRORS: Record<ErrorCode, { status: ContentfulStatusCode; message: string 
   WRONG_PASSWORD: { status: 400, message: "รหัสผ่านปัจจุบันไม่ถูกต้อง" },
   EMAIL_NOT_VERIFIED: { status: 403, message: "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ เราส่งลิงก์ยืนยันไปที่อีเมลของคุณแล้ว" },
   EMAIL_TAKEN: { status: 409, message: "อีเมลนี้ถูกใช้งานแล้ว · เข้าสู่ระบบแทน" },
-  EMAIL_TAKEN_LINE: {
-    status: 409,
-    message: "อีเมลนี้มีบัญชีที่ใช้ LINE อยู่แล้ว · เข้าสู่ระบบด้วย LINE หรือใช้ \"ลืมรหัสผ่าน\" เพื่อตั้งรหัสผ่าน",
-  },
   INVALID_TOKEN: { status: 400, message: "ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่" },
   TASK_LIMIT: {
     status: 409,

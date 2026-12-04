@@ -14,13 +14,13 @@ describe("every API response", () => {
     }
   });
 
-  it("has a CSP that allows Turnstile and LINE profile pictures only", async () => {
+  it("has a CSP that allows Turnstile only", async () => {
     const response = await exports.default.fetch("https://jotlist.test/api/health");
     const csp = response.headers.get("Content-Security-Policy");
 
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("script-src 'self' https://challenges.cloudflare.com");
-    expect(csp).toContain("img-src 'self' data: blob: https://profile.line-scdn.net");
+    expect(csp).toContain("img-src 'self' data: blob:");
     expect(csp).toContain("frame-ancestors 'none'");
   });
 

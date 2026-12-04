@@ -11,7 +11,7 @@ type AvatarProps = {
   alt?: string;
 };
 
-/** The photo that shows: a new one on its way, the uploaded one, else the LINE picture. */
+/** The photo that shows: a new one on its way, the uploaded one, else the account's own picture. */
 function usePhotoUrl(me: AvatarProps["me"]) {
   const upload = useLocalUpload(AVATAR_UPLOAD_ID);
   if (upload) return upload.previewUrl;
@@ -22,7 +22,7 @@ function usePhotoUrl(me: AvatarProps["me"]) {
 /** The user's profile photo, or the first letter of their name when there is none. */
 export function Avatar({ me, size = "small", alt = "" }: AvatarProps) {
   const photoUrl = usePhotoUrl(me);
-  // A photo that does not load (an expired LINE link) falls back to the letter.
+  // A photo that does not load (an expired link) falls back to the letter.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const initial = [...(me?.settings.displayName ?? "")][0];
   const className = size === "large" ? "avatar avatar-large" : "avatar";

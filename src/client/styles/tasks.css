@@ -1,6 +1,5 @@
 /*
- * Task lists, ported from the .tr / .cb / .pr / .qa rules of the mockups
- * (docs/design/today, upcoming, project), written with the semantic tokens.
+ * Task lists, written with the semantic tokens.
  */
 @layer components {
   .task-row {

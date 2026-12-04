@@ -20,14 +20,11 @@ function renderAt(path: string) {
 
 describe("routes", () => {
   it.each([
-    ["/", th.landing.hero.line1 + th.landing.hero.line2 + th.landing.hero.line3 + th.landing.hero.highlight],
     ["/login", th.pages.login.title],
     ["/signup", th.pages.signup.title],
     ["/forgot-password", th.pages.forgotPassword.title],
     ["/reset-password", th.pages.resetPassword.title],
     ["/verify-email", th.pages.verifyEmail.title],
-    ["/privacy", th.pages.privacy.title],
-    ["/terms", th.pages.terms.title],
     ["/no-such-page", th.pages.notFound.title],
   ])("%s shows its page to a signed-out visitor", async (path, title) => {
     signedOut();
@@ -64,6 +61,14 @@ describe("routes", () => {
 
     expect(await screen.findByText(th.pages.notFound.description)).toBeTruthy();
     expect(screen.queryByText(th.pages.comingSoon)).toBeNull();
+  });
+
+  it("sends / to /app, and a signed-out visitor on to Login", async () => {
+    signedOut();
+    const router = renderAt("/");
+
+    await screen.findByRole("heading", { level: 1, name: th.pages.login.title });
+    expect(router.state.location.pathname).toBe("/login");
   });
 
   it("sends /app to Today", async () => {

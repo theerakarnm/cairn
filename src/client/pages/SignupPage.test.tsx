@@ -1,12 +1,9 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { goToExternalPage } from "../auth/external-page";
+import { beforeEach, describe, expect, it } from "vitest";
 import th from "../i18n/th.json";
 import { answer, apiError, lastJsonSentTo, requestsTo, signedOut, TEST_TURNSTILE_SITE_KEY } from "../test/fake-api";
 import { stubTurnstile } from "../test/fake-turnstile";
 import { findPageAlert, openPage } from "../test/render-app";
-
-vi.mock("../auth/external-page", () => ({ goToExternalPage: vi.fn() }));
 
 let widget: ReturnType<typeof stubTurnstile>;
 
@@ -28,13 +25,12 @@ function signUp(email = "narin@example.com", password = "correct-horse-1") {
 }
 
 describe("Signup page", () => {
-  it("has the mockup's copy, the LINE button and a link to Login", async () => {
+  it("has the mockup's copy and a link to Login", async () => {
     await openPage("/signup");
 
     expect(screen.getByRole("heading", { level: 1, name: th.pages.signup.title })).toBeTruthy();
     expect(screen.getByText(th.auth.signup.subtitle)).toBeTruthy();
     expect(screen.getByText(th.auth.passwordHint)).toBeTruthy();
-    expect(screen.getByRole("button", { name: th.auth.continueWithLine })).toBeTruthy();
     expect(screen.getByRole("link", { name: th.auth.signup.logIn }).getAttribute("href")).toBe("/login");
   });
 
@@ -74,19 +70,6 @@ describe("Signup page", () => {
     expect(screen.getByLabelText(th.auth.emailLabel).getAttribute("aria-invalid")).toBe("true");
     expect(widget.turnstile.reset).toHaveBeenCalledWith("widget-1");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: th.auth.signup.submit }).disabled).toBe(true);
-  });
-
-  it("points a LINE account's email to LINE sign-in or forgot password", async () => {
-    answer("POST /api/auth/sign-up/email", apiError(409, "EMAIL_TAKEN_LINE"));
-    answer("POST /api/auth/sign-in/social", { url: "https://access.line.me/authorize" });
-    await openSignupWithTurnstileSolved();
-
-    signUp();
-
-    await findPageAlert();
-    expect(screen.getByRole("link", { name: "ลืมรหัสผ่าน" }).getAttribute("href")).toBe("/forgot-password");
-    act(() => screen.getByRole("button", { name: "เข้าสู่ระบบด้วย LINE" }).click());
-    await waitFor(() => expect(goToExternalPage).toHaveBeenCalledWith("https://access.line.me/authorize"));
   });
 
   it.each([

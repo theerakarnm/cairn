@@ -44,7 +44,7 @@ export function useChangeAvatar() {
   return (file: File) => change.mutate(file);
 }
 
-/** "ลบรูป": back to the LINE picture or the initial at once; the old photo returns if it fails. */
+/** "ลบรูป": back to the account picture or the initial at once; the old photo returns if it fails. */
 export function useRemoveAvatar() {
   const queryClient = useQueryClient();
   const setAvatarKey = useSetAvatarKey();

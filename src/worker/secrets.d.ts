@@ -3,8 +3,6 @@
 // APP_ENV and BETTER_AUTH_URL are not here: they are vars in wrangler.jsonc, so `bun run cf-typegen` declares them.
 interface JotListSecrets {
   BETTER_AUTH_SECRET?: string;
-  LINE_LOGIN_CHANNEL_ID?: string;
-  LINE_LOGIN_CHANNEL_SECRET?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   /** When unset, emails are logged instead of sent (dev, tests, CI). */

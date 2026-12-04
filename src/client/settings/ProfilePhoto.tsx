@@ -31,7 +31,7 @@ export function ProfilePhoto({ me }: { me: Me }) {
             event.target.value = "";
           }}
         />
-        {/* Only an uploaded photo can be removed; the LINE picture belongs to LINE. */}
+        {/* Only an uploaded photo can be removed; a picture from the account is not ours to delete. */}
         {me.settings.avatarKey && (
           <button type="button" className="btn btn-outline btn-small border-transparent" onClick={removeAvatar}>
             {t("settingsAccount.removePhoto")}

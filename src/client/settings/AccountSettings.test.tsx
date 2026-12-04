@@ -38,12 +38,12 @@ describe("Settings → Account: profile photo", () => {
     expect(screen.queryByRole("button", { name: t.removePhoto })).toBeNull();
   });
 
-  it("shows the LINE picture when no photo was uploaded", async () => {
-    signedInAs(testMe({ user: { image: "https://profile.line-scdn.net/narin" } }));
+  it("shows the account picture when no photo was uploaded", async () => {
+    signedInAs(testMe({ user: { image: "https://img.example/narin.png" } }));
     await openPage("/app/settings");
 
-    expect(photo()).toBe("https://profile.line-scdn.net/narin");
-    expect(sidebarPhoto()?.getAttribute("src")).toBe("https://profile.line-scdn.net/narin");
+    expect(photo()).toBe("https://img.example/narin.png");
+    expect(sidebarPhoto()?.getAttribute("src")).toBe("https://img.example/narin.png");
   });
 
   it("uploads a new photo, square-cropped as WebP, showing it at once", async () => {
@@ -79,17 +79,17 @@ describe("Settings → Account: profile photo", () => {
     expect(photo()).toBeUndefined();
   });
 
-  it("removes the uploaded photo, falling back to the LINE picture", async () => {
+  it("removes the uploaded photo, falling back to the account picture", async () => {
     answer("DELETE /api/me/avatar", { avatarKey: null });
     signedInAs(
-      testMe({ user: { image: "https://profile.line-scdn.net/narin" }, settings: { avatarKey: "u/user-1/avatar/old" } }),
+      testMe({ user: { image: "https://img.example/narin.png" }, settings: { avatarKey: "u/user-1/avatar/old" } }),
     );
     await openPage("/app/settings");
     expect(photo()).toBe("/api/files/u/user-1/avatar/old");
 
     click(t.removePhoto);
 
-    await waitFor(() => expect(photo()).toBe("https://profile.line-scdn.net/narin"));
+    await waitFor(() => expect(photo()).toBe("https://img.example/narin.png"));
     expect(screen.queryByRole("button", { name: t.removePhoto })).toBeNull();
     await waitFor(() => expect(requestsTo("DELETE /api/me/avatar")).toHaveLength(1));
   });
@@ -141,15 +141,6 @@ describe("Settings → Account: email and password", () => {
     expect(email.readOnly).toBe(true);
   });
 
-  it("hides change password for a LINE-only account", async () => {
-    signedInAs(testMe({ user: { email: null, hasPassword: false, hasLine: true } }));
-
-    await openPage("/app/settings");
-
-    expect(screen.getByLabelText<HTMLInputElement>(t.emailLabel).value).toBe(t.noEmail);
-    expect(screen.queryByRole("button", { name: t.changePassword })).toBeNull();
-  });
-
   it("changes the password", async () => {
     answer("POST /api/auth/change-password", {});
     await openPage("/app/settings");
@@ -193,7 +184,7 @@ describe("Settings → Account: delete account", () => {
     expect(requestsTo("DELETE /api/account")).toHaveLength(0);
   });
 
-  it("deletes the account, signs out and goes to the landing page", async () => {
+  it("deletes the account, signs out and ends up on Login", async () => {
     answer("DELETE /api/account", new Response(null, { status: 204 }));
     const router = await openPage("/app/settings");
 
@@ -201,7 +192,7 @@ describe("Settings → Account: delete account", () => {
     signedOut();
     click(t.deleteConfirm, within(screen.getByRole("dialog")));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(requestsTo("DELETE /api/account")).toHaveLength(1);
     await act(() => router.navigate("/app/today"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));

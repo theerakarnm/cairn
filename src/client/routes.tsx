@@ -24,7 +24,7 @@ function TaskLinkRedirect() {
 }
 
 const screens: RouteObject[] = [
-  { path: "/", lazy: lazyPage(() => import("./pages/LandingPage")) },
+  { path: "/", element: <Navigate to="/app" replace /> },
   guarded(SignedOutOnly, { path: "/login", lazy: lazyPage(() => import("./pages/LoginPage")) }),
   guarded(SignedOutOnly, { path: "/signup", lazy: lazyPage(() => import("./pages/SignupPage")) }),
   { path: "/forgot-password", lazy: lazyPage(() => import("./pages/ForgotPasswordPage")) },
@@ -35,8 +35,6 @@ const screens: RouteObject[] = [
   // Addresses carried by push notifications; the signed-in guard on /app handles signed-out visitors.
   { path: "/today", element: <Navigate to="/app/today" replace /> },
   { path: "/task/:id", Component: TaskLinkRedirect },
-  { path: "/privacy", lazy: lazyPage(() => import("./pages/PrivacyPage")) },
-  { path: "/terms", lazy: lazyPage(() => import("./pages/TermsPage")) },
   guarded(SignedInOnly, {
     // Signed-in screens.
     path: "/app",

@@ -30,7 +30,7 @@ export const PRIORITY_BADGES: Record<Priority, string> = {
 export const PROJECT_COLORS = ["blue", "orange", "violet", "green", "black"] as const;
 export type ProjectColor = (typeof PROJECT_COLORS)[number];
 
-// Same values as the --ink-* / --stock-* tokens in docs/design.
+// Same values as the --ink-* / --stock-* tokens in tokens.css.
 export const PROJECT_COLOR_HEX: Record<ProjectColor, string> = {
   blue: "#0078bf",
   orange: "#ff6c2f",
