@@ -6,12 +6,12 @@ Instructions for any AI coding agent working in this repo.
 ## What this is
 Cairn is a single-owner, read-only board for every project.
 See [README.md](README.md) for setup and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works.
-The MCP server, the board tables, the board UI and flag push are planned, not built.
+The MCP server and the board tables are built. The board read API, the board UI and flag push are planned, not built.
 Do not describe them as existing.
 
 ## Rules
 - Single owner: one account, set by `OWNER_EMAIL`. There is no sign-up route and there must never be one.
-- Bots write to the board only through the MCP server (planned). No other write path.
+- Bots write to the board only through the MCP server (`/api/mcp`, see [docs/MCP.md](docs/MCP.md)). No other write path.
 - This repo is public. No client names, client data, secrets or `.dev.vars` values in code, tests, docs or commits.
 - Do not deploy, create Cloudflare resources or run `wrangler deploy` without the owner's own words saying so.
 - Do not swap a part of the stack or add a service without the owner's say-so.

@@ -4,8 +4,8 @@ Cairn is one Cloudflare Worker.
 Hono serves the API under `/api/*`.
 The React and Vite client is served as static assets by the same Worker.
 
-Only the shell exists today.
-The MCP server, the board tables, the board UI and flag push are planned for later lanes.
+The shell and the MCP write path exist today.
+The board read API, the board UI and flag push are planned for later lanes.
 
 ## Stack
 - Worker and Hono (`src/worker`)
@@ -36,6 +36,7 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/auth/*` | Better Auth, rate limited by IP |
 | `/api/me` | signed-in owner |
 | `/api/push/*` | signed-in owner |
+| `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
 
 ## Auth rules
 - One owner. The only email that can sign in is the `OWNER_EMAIL` secret. If it is missing or malformed, auth requests fail with 500.
@@ -43,9 +44,9 @@ An `/api/*` request goes through `src/worker/app.ts`:
 - The owner account is created by the first password reset request for `OWNER_EMAIL`. A reset request for any other email does nothing.
 - Sign-in for any other email gets the same answer as a wrong password, and takes about the same time.
 - `/api/auth/request-password-reset` needs a valid Turnstile token in the `x-turnstile-token` header.
-- `requireSession` guards the routes under `/api` except auth, health and config. It accepts only a session of the current owner email, then applies the per-user API rate limit.
+- `requireSession` guards the routes under `/api` except auth, health, config and `/api/mcp`. It accepts only a session of the current owner email, then applies the per-user API rate limit.
 - Cookies are `httpOnly`, `secure`, `sameSite=lax`.
-- Rate limits are Workers Rate Limiting bindings: `RATE_LIMIT_AUTH` is 20 requests per minute per IP, `RATE_LIMIT_API` is 120 per minute per user.
+- Rate limits are Workers Rate Limiting bindings: `RATE_LIMIT_AUTH` is 20 requests per minute per IP, `RATE_LIMIT_API` is 120 per minute per key: the signed-in user, or for `/api/mcp` the IP and the writer.
 - The client guards routes with `SignedInOnly` and `SignedOutOnly` (`src/client/auth/guards.tsx`).
 
 ## Tables
@@ -54,7 +55,28 @@ Timestamps are UTC epoch milliseconds set by the server.
 - Better Auth tables: `user`, `session`, `account`, `verification` (`src/worker/db/auth-schema.ts`).
 - `push_subscriptions`: `id`, `user_id` (cascade delete), `endpoint` (unique), `p256dh`, `auth`, `created_at`.
 
-The board tables are planned.
+Board tables (`src/worker/db/schema.ts`):
+
+- `projects`: `id`, `name`, `slug` (unique), `created_at`.
+- `backlog_items`: `project_id`, `title`, `spec`, `column` (`queue` or `spec`), `chat_url`, the flag fields, `moved_at`, `created_at`.
+- `lanes`: `backlog_item_id`, `project_id` (copied from the backlog item), `name`, `created_at`.
+- `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`.
+- `writer_tokens`: `name`, `role` (`front_desk`, `ba`, `coordinator`), `token_hash` (unique), `created_at`, `revoked_at`. One active token per name.
+- `writer_token_projects`: the projects a coordinator token is bound to.
+
+The flag fields are `flag_reason`, `flag_chat_url` and `flag_raised_at`.
+They are all null or all set.
+`CHECK` constraints keep column, status and role values valid, and keep `finished_at` set exactly when a task is done or cancelled.
+Ids are uuidv7.
+
+## MCP write path
+`src/worker/routes/mcp.ts` serves the MCP server (official SDK, `createMcpHandler`, stateless, one server per request).
+`requireWriter` runs first: origin check, per-IP rate limit, bearer token lookup by SHA-256 hash, per-writer rate limit.
+`src/worker/mcp/permissions.ts` is the one table of which role may call which tool; a server only registers the tools its role may call.
+Every board query takes a `Scope`.
+A coordinator's project allow-list is part of each SQL statement, so a check and its write are atomic.
+Task moves are a table in `src/worker/db/task-moves.ts`.
+Details and operator steps: [MCP.md](MCP.md).
 
 ## Push plumbing
 - `GET /api/push/public-key` returns the VAPID public key.
@@ -65,6 +87,7 @@ The board tables are planned.
 - `scripts/generate-vapid-keys.ts` makes a key pair.
 
 Sending flag pushes is planned.
+`raise_flag` already answers `raised` exactly once per flag, so a push lane can send one push per `raised`.
 
 ## CI
 `.github/workflows/ci.yml` runs on pull requests into `develop` or `feature/**`, and on pushes to `develop`.
