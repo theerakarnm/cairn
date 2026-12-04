@@ -10,6 +10,7 @@ The owner's browser session never authorizes it.
 - GET and DELETE answer 405. There are no subscription streams.
 - A request with an `Origin` header that differs from the Worker's own origin is refused with 403.
 - A missing, wrong, malformed or revoked token answers 401. Revocation is checked on every request.
+- Refusals at the endpoint (403, 401, 429) carry an English `error.message`. The status and `error.code` are the same as for the browser's endpoints, whose messages are Thai.
 - The body may be at most 128 KiB, counted on the bytes actually read. A JSON-RPC batch is refused.
 
 ## Rate limits
@@ -59,6 +60,7 @@ bun run writer-token -- revoke <name> [--local|--remote]
 - A token is `cairn_` plus 32 random bytes in base64url. It is printed once, after it is stored, and is not written to any file. Only its SHA-256 hash is stored.
 - A name uses letters, digits, `_`, `.` and `-`, up to 64 characters. There can be only one active token per name.
 - Project slugs can only be given to a coordinator. An unknown slug fails and nothing is changed.
+- `issue` for a coordinator with no project slugs works, but prints a warning on stderr: the token can do nothing until you run `bind`.
 
 Order of setup:
 
