@@ -55,8 +55,8 @@ A reset request for any other email does nothing visible.
 
 ## Production
 
-Nothing is deployed yet.
-`wrangler.jsonc` holds a placeholder D1 `database_id`.
-Before a deploy the owner must create a real D1 database, put its id in `wrangler.jsonc`, and set these secrets with `wrangler secret put`:
+Cairn runs at https://cairn.eukron.com as the Worker `cairn` with its own D1 database `cairn`.
+There is no deploy workflow: deploy by hand with `bun run build`, `wrangler d1 migrations apply cairn --remote`, then `wrangler deploy`.
+The Worker needs these secrets, set with `wrangler secret put`:
 `BETTER_AUTH_SECRET`, `OWNER_EMAIL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
 `scripts/generate-vapid-keys.ts` makes the VAPID key pair.
