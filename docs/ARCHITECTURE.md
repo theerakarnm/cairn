@@ -4,8 +4,8 @@ Cairn is one Cloudflare Worker.
 Hono serves the API under `/api/*`.
 The React and Vite client is served as static assets by the same Worker.
 
-The shell and the MCP write path exist today.
-The board read API, the board UI and flag push are planned for later lanes.
+The shell, the MCP write path, the board read API and the board UI exist today.
+Flag push is planned for a later lane.
 
 ## Stack
 - Worker and Hono (`src/worker`)
@@ -35,6 +35,7 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/config` | public, returns the Turnstile site key |
 | `/api/auth/*` | Better Auth, rate limited by IP |
 | `/api/me` | signed-in owner |
+| `/api/board` | signed-in owner, `GET` only |
 | `/api/push/*` | signed-in owner |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
 
@@ -77,6 +78,30 @@ Every board query takes a `Scope`.
 A coordinator's project allow-list is part of each SQL statement, so a check and its write are atomic.
 Task moves are a table in `src/worker/db/task-moves.ts`.
 Details and operator steps: [MCP.md](MCP.md).
+
+## Board read
+`GET /api/board` is the only read of the board and has no write method.
+It sits behind `requireSession`, so a writer token or a session of a former owner gets 401.
+`readBoardRows` (`src/worker/db/board.ts`) runs one `db.batch`, which is one consistent snapshot, and filters every query with `inScope`.
+The owner route passes the scope `{ kind: "all" }`.
+It never selects spec text.
+`shapeBoard` (`src/worker/board/shape-board.ts`) is a pure function from those rows to `{ projects, flagged, done }`:
+
+- Every project is a row, ordered by name then id, even when it is empty.
+- A backlog item with lanes leaves its column and becomes the group label of its tasks. It stays on the board only while it is flagged.
+- Every flagged backlog item and task is pinned in `flagged`, and also stays in its column.
+- Done and cancelled tasks go to `done`, newest finish first.
+- Equal times are ordered by id, newest id first, so the order does not depend on row order.
+
+The board read and the done list are not paginated yet, and the done list grows without limit.
+
+## Board client
+`src/client/board/` renders the board.
+`useBoard` polls every 30 seconds while the tab is visible and refetches on focus.
+A failed refresh keeps the board on screen with the error above it.
+A 401 invalidates the `me` query, so the route guard moves to Login.
+Chat and PR links render only for https URLs without a user name or password, because the text comes from bots.
+Finish times show in Bangkok time.
 
 ## Push plumbing
 - `GET /api/push/public-key` returns the VAPID public key.

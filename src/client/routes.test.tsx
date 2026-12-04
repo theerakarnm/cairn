@@ -61,24 +61,24 @@ describe("the board at /", () => {
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("shows a signed-in user the empty board placeholder", async () => {
+  it("shows a signed-in user the board", async () => {
     renderAt("/");
 
-    expect(await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle })).toBeTruthy();
-    expect(screen.getByText(th.board.emptyBody)).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: th.board.title })).toBeTruthy();
+    expect(await screen.findByText(th.board.empty)).toBeTruthy();
     expect(screen.getByRole("button", { name: th.board.signOut })).toBeTruthy();
   });
 
   it("sends a signed-in user from Login to the board", async () => {
     const router = renderAt("/login");
 
-    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
+    await screen.findByRole("heading", { level: 1, name: th.board.title });
     expect(router.state.location.pathname).toBe("/");
   });
 
   it("applies the theme choice and keeps it on this device", async () => {
     renderAt("/");
-    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
+    await screen.findByRole("heading", { level: 1, name: th.board.title });
 
     act(() => screen.getByRole("radio", { name: th.theme.dark }).click());
 
@@ -93,7 +93,7 @@ describe("the board at /", () => {
       return { success: true };
     });
     const router = renderAt("/");
-    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
+    await screen.findByRole("heading", { level: 1, name: th.board.title });
 
     fireEvent.click(screen.getByRole("button", { name: th.board.signOut }));
 
@@ -104,11 +104,11 @@ describe("the board at /", () => {
   it("shows the user why sign-out failed and stays on the board", async () => {
     answer("POST /api/auth/sign-out", apiError(500, "INTERNAL_ERROR"));
     renderAt("/");
-    await screen.findByRole("heading", { level: 1, name: th.board.emptyTitle });
+    await screen.findByRole("heading", { level: 1, name: th.board.title });
 
     fireEvent.click(screen.getByRole("button", { name: th.board.signOut }));
 
     expect((await screen.findByRole("alert")).textContent).toContain(th.errors.api.INTERNAL_ERROR);
-    expect(screen.getByRole("heading", { level: 1, name: th.board.emptyTitle })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: th.board.title })).toBeTruthy();
   });
 });

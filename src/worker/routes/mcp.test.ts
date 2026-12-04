@@ -91,6 +91,35 @@ describe("token authentication", () => {
   });
 });
 
+describe("refusal messages", () => {
+  const ENGLISH = /^[\x20-\x7e]+$/;
+
+  it("are English for a bot, with the same status and code", async () => {
+    const token = await issueToken(unique("example-english"), "front_desk");
+    const foreign = await postMcp(LIST_TOOLS, { ...bearer(token), Origin: "https://other.example.com" });
+    const unauthorized = await postMcp(LIST_TOOLS, {});
+    const limited = await postMcp(LIST_TOOLS, bearer(token), { ...testEnv, RATE_LIMIT_API: { limit: async () => ({ success: false }) } });
+
+    for (const [response, status, code] of [
+      [foreign, 403, "FORBIDDEN"],
+      [unauthorized, 401, "UNAUTHORIZED"],
+      [limited, 429, "RATE_LIMITED"],
+    ] as const) {
+      const body = await response.json<{ error: { code: string; message: string } }>();
+      expect(response.status).toBe(status);
+      expect(body.error.code).toBe(code);
+      expect(body.error.message).toMatch(ENGLISH);
+    }
+  });
+
+  it("stay Thai for the browser's own endpoints", async () => {
+    const response = await app.request("https://cairn.test/api/me", {}, testEnv);
+
+    expect(response.status).toBe(401);
+    expect((await response.json<{ error: { message: string } }>()).error.message).toBe("กรุณาเข้าสู่ระบบก่อน");
+  });
+});
+
 describe("rate limits", () => {
   let keys: string[];
   beforeEach(() => {

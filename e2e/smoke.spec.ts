@@ -3,7 +3,7 @@ import { E2E_OWNER_EMAIL, E2E_PASSWORD } from "./test-user";
 
 // `bun run test:e2e` migrates the local D1 and seeds the owner (e2e/global-setup.ts).
 
-test("sign in, see the board placeholder, then sign out", async ({ page }) => {
+test("sign in, see the board, then sign out", async ({ page }) => {
   // Nothing can reach Turnstile or Resend.
   await page.context().route(/^(?!http:\/\/localhost:5199\/)/, (route) => route.abort());
 
@@ -15,7 +15,7 @@ test("sign in, see the board placeholder, then sign out", async ({ page }) => {
   await page.getByRole("button", { name: "เข้าสู่ระบบ", exact: true }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1, name: "บอร์ดยังไม่พร้อมใช้งาน" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "บอร์ด" })).toBeVisible();
 
   await page.getByRole("button", { name: "ออกจากระบบ" }).click();
   await expect(page).toHaveURL(/\/login$/);

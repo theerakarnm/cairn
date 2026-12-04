@@ -42,6 +42,18 @@ describe("issueWriterToken", () => {
     expect((await coordinator.call("get_project", { project_id: projectId })).isError).toBe(false);
   });
 
+  it("warns about a coordinator token with no projects, and only then", async () => {
+    const { slug } = await projectWithSlug();
+
+    const unbound = await issueWriterToken(testSqlRunner, { name: unique("example-unbound"), role: "coordinator", projectSlugs: [] });
+    const bound = await issueWriterToken(testSqlRunner, { name: unique("example-bound"), role: "coordinator", projectSlugs: [slug] });
+    const other = await issueWriterToken(testSqlRunner, { name: unique("example-ba"), role: "ba", projectSlugs: [] });
+
+    expect(unbound.warning).toContain("`bind`");
+    expect(bound.warning).toBeNull();
+    expect(other.warning).toBeNull();
+  });
+
   it("fails loudly on an unknown project slug and leaves no token behind", async () => {
     const { slug } = await projectWithSlug();
     const name = unique("example-half");

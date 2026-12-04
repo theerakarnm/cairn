@@ -28,7 +28,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout eyebrow={t("auth.login.eyebrow")} title={t("pages.login.title")} subtitle={t("auth.login.subtitle")}>
+    <AuthLayout title={t("pages.login.title")} subtitle={t("auth.login.subtitle")}>
       <form onSubmit={handleSubmit}>
         <EmailField id="email" label={t("auth.emailLabel")} className="mb-5" />
         <PasswordField

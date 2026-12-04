@@ -5,6 +5,7 @@ import { apiErrorMessage } from "../api/error-message";
 import { signOut } from "../auth/auth-api";
 import { FormError } from "../auth/FormError";
 import { meQuery } from "../auth/use-me";
+import { BoardContent } from "../board/BoardContent";
 import { SegmentedChoice } from "../components/SegmentedChoice";
 import { Wordmark } from "../components/Wordmark";
 import { useTheme } from "../theme/ThemeProvider";
@@ -44,8 +45,8 @@ export default function BoardPage() {
             <FormError>{apiErrorMessage(t, signOutMutation.error)}</FormError>
           </div>
         )}
-        <h1 className="mt-3 mb-1.5 text-[clamp(32px,7vw,48px)] leading-[1.25] font-extrabold">{t("board.emptyTitle")}</h1>
-        <p className="muted m-0 max-w-[520px] text-base">{t("board.emptyBody")}</p>
+        <h1 className="m-0 mb-8 text-[clamp(32px,7vw,48px)] leading-[1.25] font-extrabold">{t("board.title")}</h1>
+        <BoardContent />
       </main>
     </div>
   );

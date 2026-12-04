@@ -3,6 +3,7 @@ import { authRoutes } from "./auth/auth-routes";
 import { handleError, handleNotFound } from "./errors";
 import { requestId } from "./middleware/request-id";
 import { securityHeaders } from "./middleware/security-headers";
+import { boardRoutes } from "./routes/board";
 import { configRoutes } from "./routes/config";
 import { healthRoutes } from "./routes/health";
 import { mcpRoutes } from "./routes/mcp";
@@ -17,6 +18,7 @@ export const app = new Hono<AppEnv>()
   .route("/api/health", healthRoutes)
   .route("/api/config", configRoutes)
   .route("/api/auth", authRoutes)
+  .route("/api/board", boardRoutes)
   .route("/api/mcp", mcpRoutes)
   .route("/api/me", meRoutes)
   .route("/api/push", pushRoutes);

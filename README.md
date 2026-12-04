@@ -4,11 +4,11 @@ Cairn is a single-owner, read-only board for every project.
 Only the owner signs in.
 The UI is Thai only.
 
-> **Status: shell plus the MCP write path.**
+> **Status: shell, the MCP write path and the board.**
 > Sign-in, password reset, theme and push plumbing work.
 > Bots can write the board data through the MCP server at `/api/mcp`, see [docs/MCP.md](docs/MCP.md).
-> The board shows a placeholder page.
-> The board read API, the board UI and flag push are planned for later lanes.
+> The owner reads the board at `/`.
+> Flag push is planned for a later lane.
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Rules for coding agents: [AGENTS.md](AGENTS.md).

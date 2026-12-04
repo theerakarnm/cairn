@@ -28,7 +28,6 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout
-      eyebrow={t("auth.recoveryEyebrow")}
       title={t("pages.forgotPassword.title")}
       subtitle={requestReset.isSuccess ? undefined : t("auth.forgotPassword.subtitle")}
     >

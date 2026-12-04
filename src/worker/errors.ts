@@ -21,7 +21,11 @@ const ERRORS: Record<ErrorCode, { status: ContentfulStatusCode; message: string 
 
 /** Throw this from any route to answer with the shared error shape. */
 export class ApiError extends Error {
-  constructor(readonly code: ErrorCode) {
+  /** `responseMessage` replaces the Thai text for callers that are not a browser, such as bots. */
+  constructor(
+    readonly code: ErrorCode,
+    readonly responseMessage?: string,
+  ) {
     super(code);
   }
 }
@@ -29,8 +33,9 @@ export class ApiError extends Error {
 /** Logged instead of the raw path when no route matched: the path itself may hold a token. */
 const UNMATCHED_ROUTE = "<unmatched>";
 
-function errorResponse(c: Context<AppEnv>, code: ErrorCode, route: string, detail?: string) {
-  const { status, message } = ERRORS[code];
+function errorResponse(c: Context<AppEnv>, code: ErrorCode, route: string, detail?: string, messageOverride?: string) {
+  const { status, message: defaultMessage } = ERRORS[code];
+  const message = messageOverride ?? defaultMessage;
   logError({
     level: status >= 500 ? "error" : "warn",
     requestId: c.get("requestId"),
@@ -53,7 +58,8 @@ function errorCodeFor(error: Error): ErrorCode {
 export function handleError(error: Error, c: Context<AppEnv>) {
   // The pattern of the route that threw, e.g. "/api/push/subscribe", never the ids in the real path.
   const detail = error instanceof OwnerEmailConfigError ? error.message : undefined;
-  return errorResponse(c, errorCodeFor(error), routePath(c), detail);
+  const messageOverride = error instanceof ApiError ? error.responseMessage : undefined;
+  return errorResponse(c, errorCodeFor(error), routePath(c), detail, messageOverride);
 }
 
 export function handleNotFound(c: Context<AppEnv>) {

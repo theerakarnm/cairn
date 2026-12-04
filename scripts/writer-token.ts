@@ -28,7 +28,8 @@ async function main(args: readonly string[]) {
   const run = d1Runner(target);
 
   if (command.action === "issue") {
-    const { token } = await issueWriterToken(run, command);
+    const { token, warning } = await issueWriterToken(run, command);
+    if (warning) console.error(warning);
     // Printed only now, after the insert succeeded. It is not stored anywhere, so copy it.
     console.log(`Token for ${command.name} (shown once):\n${token}`);
   } else if (command.action === "bind") {

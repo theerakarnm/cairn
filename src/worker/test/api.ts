@@ -2,7 +2,7 @@ import { app } from "../app";
 import { testEnv } from "./test-browser";
 import { emailOf, sessionCookieOf } from "./users";
 
-type Method = "GET" | "DELETE" | "POST";
+type Method = "GET" | "DELETE" | "POST" | "PUT" | "PATCH";
 
 /**
  * Calls the real app as `userId`, with the session cookie createTestUser made for them.
@@ -24,6 +24,8 @@ export function apiAs(userId: string) {
     get: (path: string) => send("GET", path),
     delete: (path: string, body?: unknown) => send("DELETE", path, body),
     post: (path: string, body?: unknown) => send("POST", path, body),
+    put: (path: string, body?: unknown) => send("PUT", path, body),
+    patch: (path: string, body?: unknown) => send("PATCH", path, body),
   };
 }
 

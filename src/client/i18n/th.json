@@ -48,13 +48,11 @@
     "showPasswordLabel": "แสดงรหัสผ่าน",
     "hidePasswordLabel": "ซ่อนรหัสผ่าน",
     "panel": {
-      "plate": "เพลต 03 - ม่วง",
       "number": "01",
       "headline": "ทุกโปรเจกต์ บอร์ดเดียว",
       "caption": "อ่านอย่างเดียว บอทเป็นคนอัปเดต"
     },
     "login": {
-      "eyebrow": "04 - วิธีเข้า",
       "subtitle": "กลับมาดูบอร์ดของคุณ",
       "forgotPassword": "ลืมรหัสผ่าน?",
       "submit": "เข้าสู่ระบบ"
@@ -76,8 +74,7 @@
       "logIn": "เข้าสู่ระบบ",
       "invalidLink": "ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว",
       "requestNewLink": "ขอลิงก์ใหม่"
-    },
-    "recoveryEyebrow": "04 - วิธีเข้า"
+    }
   },
   "notifications": {
     "genericBody": "มีการแจ้งเตือนใหม่"
@@ -85,7 +82,41 @@
   "board": {
     "themeLegend": "ธีม",
     "signOut": "ออกจากระบบ",
-    "emptyTitle": "บอร์ดยังไม่พร้อมใช้งาน",
-    "emptyBody": "เรากำลังสร้างบอร์ด กลับมาดูใหม่เร็ว ๆ นี้"
+    "title": "บอร์ด",
+    "loading": "กำลังโหลดบอร์ด...",
+    "retry": "ลองอีกครั้ง",
+    "empty": "ยังไม่มีโปรเจกต์บนบอร์ด",
+    "noOpenWork": "ไม่มีงานค้าง",
+    "flag": "รอคุณ",
+    "columnTitle": "{{title}} ({{count}})",
+    "cardMeta": "{{first}} - {{second}}",
+    "flaggedTitle": "รอคุณ ({{count}})",
+    "reason": "เหตุผล: {{reason}}",
+    "flagChat": "เปิดแชตเพื่อตอบ",
+    "flagChatLabel": "เปิดแชตเพื่อตอบ: {{title}}",
+    "chat": "เปิดแชต",
+    "chatLabel": "เปิดแชต: {{title}}",
+    "pr": "ดู PR",
+    "prLabel": "ดู PR: {{title}}",
+    "lane": "เลน {{name}}",
+    "columns": {
+      "queue": "คิว",
+      "spec": "สเปก",
+      "inProgress": "กำลังทำ",
+      "prOpen": "เปิด PR"
+    },
+    "status": {
+      "queue": "อยู่ในคิว",
+      "spec": "อยู่ในสเปก",
+      "hasLanes": "แตกเป็นเลนแล้ว",
+      "in_progress": "กำลังทำ",
+      "pr_open": "เปิด PR แล้ว",
+      "done": "เสร็จแล้ว",
+      "cancelled": "ยกเลิกแล้ว"
+    },
+    "doneTitle": "เสร็จแล้ว ({{count}})",
+    "cancelled": "ยกเลิก",
+    "finishedAt": "เสร็จเมื่อ {{date}}",
+    "cancelledAt": "ยกเลิกเมื่อ {{date}}"
   }
 }
