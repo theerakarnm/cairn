@@ -4,8 +4,7 @@ Cairn is one Cloudflare Worker.
 Hono serves the API under `/api/*`.
 The React and Vite client is served as static assets by the same Worker.
 
-The shell, the MCP write path, the board read API and the board UI exist today.
-Flag push is planned for a later lane.
+The shell, the MCP write path, the board read API, the board UI and flag push exist today.
 
 ## Stack
 - Worker and Hono (`src/worker`)
@@ -85,15 +84,15 @@ It sits behind `requireSession`, so a writer token or a session of a former owne
 `readBoardRows` (`src/worker/db/board.ts`) runs one `db.batch`, which is one consistent snapshot, and filters every query with `inScope`.
 The owner route passes the scope `{ kind: "all" }`.
 It never selects spec text.
-`shapeBoard` (`src/worker/board/shape-board.ts`) is a pure function from those rows to `{ projects, flagged, done }`:
+`shapeBoard` (`src/worker/board/shape-board.ts`) is a pure function from those rows to `{ projects, flagged, done, doneTotal }`:
 
 - Every project is a row, ordered by name then id, even when it is empty.
 - A backlog item with lanes leaves its column and becomes the group label of its tasks. It stays on the board only while it is flagged.
 - Every flagged backlog item and task is pinned in `flagged`, and also stays in its column.
-- Done and cancelled tasks go to `done`, newest finish first.
+- Done and cancelled tasks go to `done`, newest finish first. Only the newest 50 are listed, and `doneTotal` counts them all. A flagged done task stays pinned in `flagged` even when it is older.
 - Equal times are ordered by id, newest id first, so the order does not depend on row order.
 
-The board read and the done list are not paginated yet, and the done list grows without limit.
+The board read still loads every task, so it grows with the done tasks.
 
 ## Board client
 `src/client/board/` renders the board.
@@ -102,17 +101,31 @@ A failed refresh keeps the board on screen with the error above it.
 A 401 invalidates the `me` query, so the route guard moves to Login.
 Chat and PR links render only for https URLs without a user name or password, because the text comes from bots.
 Finish times show in Bangkok time.
+The done heading shows `doneTotal`, and a line says so when only the latest are listed.
 
-## Push plumbing
+## Push
 - `GET /api/push/public-key` returns the VAPID public key.
 - `POST /api/push/subscribe` saves or updates a browser subscription. An endpoint belongs to one browser, so it is updated in place.
 - `DELETE /api/push/subscribe` removes the owner's subscription for an endpoint.
-- `src/worker/push/send-push.ts` encrypts a payload (aes128gcm) and posts it to the push service with a VAPID header. Nothing calls it yet.
+- `src/worker/push/send-push.ts` encrypts a payload (aes128gcm) and posts it to the push service with a VAPID header. It posts with a 10 second timeout.
 - The client side is `use-browser-push` and `push-message`, and `sw.ts` shows the notification and opens the app path.
+- The board page header has a control (`PushChoice`) to turn push on or off for this device. It shows only a reason where push cannot work.
 - `scripts/generate-vapid-keys.ts` makes a key pair.
 
-Sending flag pushes is planned.
-`raise_flag` already answers `raised` exactly once per flag, so a push lane can send one push per `raised`.
+`raise_flag` answers `raised` exactly once per flag, because it is one conditional update.
+Only that outcome sends a push, for a backlog item or a task and for any writer role.
+`already_raised`, `not_found` and `clear_flag` send nothing.
+The tool does not wait for the push: it hands the send to `waitUntil` and answers at once.
+`src/worker/push/notify-flag.ts` sends to the subscriptions of the user whose email is `OWNER_EMAIL` (case-insensitive), never to a previous owner's.
+The title is "รอคุณ: <card title>", the body is the flag reason cut to 200 code points, and the url is `/`.
+Devices are sent in parallel, and one failing device does not stop the others.
+A 404 or 410 from the push service deletes that subscription row.
+Any other failure keeps the row and is logged with a fixed line and the status, never the endpoint, reason or title.
+There is no retry: a failed push is only logged, and the flag is already saved.
+Missing VAPID settings are logged once, and the flag is still raised.
+Signing out does not unsubscribe the device, so the owner keeps getting pushes there until push is turned off.
+
+Follow-up: allow only known push hosts before sending, because the endpoint comes from the browser.
 
 ## CI
 `.github/workflows/ci.yml` runs on pull requests into `develop` or `feature/**`, and on pushes to `develop`.
