@@ -14,7 +14,7 @@ clientsClaim();
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
-// Every push shows a notification; every push shows a notification.
+// Every push shows a notification: a push that shows nothing makes Chrome show its own notice.
 self.addEventListener("push", (event) => {
   const message = readPushMessage(event.data?.text());
   event.waitUntil(

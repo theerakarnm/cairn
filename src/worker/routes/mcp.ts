@@ -28,7 +28,7 @@ export const mcpRoutes = new Hono<WriterEnv>()
 
   .post("/", async (c) => {
     const parsedBody = await readSingleMessage(c.req.raw);
-    const handler = createMcpHandler(() => createWriterServer(c.env, c.var.writer, c.get("requestId")), {
+    const handler = createMcpHandler(() => createWriterServer(c.env, c.var.writer, c.get("requestId"), (work) => c.executionCtx.waitUntil(work)), {
       maxSubscriptions: 0,
       // The SDK's error can hold board text, so only a fixed line is logged.
       onerror: () =>

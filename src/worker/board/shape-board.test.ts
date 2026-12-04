@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BoardRows } from "../db/board";
-import { shapeBoard } from "./shape-board";
+import { DONE_LIMIT, shapeBoard } from "./shape-board";
 
 type ProjectRow = BoardRows["projects"][number];
 type ItemRow = BoardRows["backlogItems"][number];
@@ -234,5 +234,17 @@ describe("done", () => {
       chatUrl: "https://chat.example.com/t2",
       prUrl: null,
     });
+  });
+});
+
+describe("done cap", () => {
+  it("lists the newest 50, counts them all, and still pins an old flagged one", () => {
+    const tasks = Array.from({ length: DONE_LIMIT + 1 }, (_, index) => task(`t${index}`, "l1", { status: "done", finishedAt: index + 1, ...(index === 0 ? flag(5) : {}) }));
+    const board = shapeBoard(rows({ backlogItems: [item("a")], lanes: [lane("l1", "a")], tasks }));
+
+    expect(board.done).toHaveLength(DONE_LIMIT);
+    expect(board.doneTotal).toBe(DONE_LIMIT + 1);
+    expect(board.done.map((entry) => entry.id)).not.toContain("t0");
+    expect(board.flagged.map((card) => card.id)).toEqual(["t0"]);
   });
 });

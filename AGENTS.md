@@ -6,8 +6,9 @@ Instructions for any AI coding agent working in this repo.
 ## What this is
 Cairn is a single-owner, read-only board for every project.
 See [README.md](README.md) for setup and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works.
-The MCP server, the board tables, the board read API (`/api/board`) and the board UI are built. Flag push is planned, not built.
-Do not describe them as existing.
+The MCP server, the board tables, the board read API (`/api/board`) and the board UI are built.
+The flag push (one web push to the owner per newly raised flag) is built too.
+Do not describe anything as existing that is not built.
 
 ## Rules
 - Single owner: one account, set by `OWNER_EMAIL`. There is no sign-up route and there must never be one.

@@ -40,6 +40,7 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 - `open_pr` moves a task from `in_progress` to `pr_open`. Repeating it with the same URL changes nothing. A new URL replaces the URL.
 - `finish_task` and `cancel_task` work from `in_progress` or `pr_open`. Repeating the same ending changes nothing. Switching between done and cancelled is a `conflict`.
 - `raise_flag` answers `raised` or `already_raised`. An existing flag and its reason are never overwritten.
+- Only `raised` sends the owner a web push. The tool answers without waiting for it, and a failed push never changes the answer.
 - Finishing or cancelling a task does not clear its flag.
 - `get_project` lists backlog items without spec text, lanes, and the tasks that are open or flagged. `get_backlog_item` includes the spec text.
 - Refusals are tool errors with a stable code: `not_found`, `conflict` or `internal_error`.

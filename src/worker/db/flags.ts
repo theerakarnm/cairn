@@ -10,7 +10,7 @@ const FLAGGABLE = {
   task: { table: sql`tasks`, projectId: tasks.projectId },
 };
 
-export type RaiseFlagResult = { outcome: "raised" } | { outcome: "already_raised" } | { outcome: "not_found" };
+export type RaiseFlagResult = { outcome: "raised"; title: string } | { outcome: "already_raised" } | { outcome: "not_found" };
 
 /**
  * Raises the flag only while none is up, in one conditional statement. A caller that gets "raised"
@@ -18,12 +18,12 @@ export type RaiseFlagResult = { outcome: "raised" } | { outcome: "already_raised
  */
 export async function raiseFlag(db: Db, scope: Scope, target: FlagTarget, flag: { reason: string; chatUrl: string }): Promise<RaiseFlagResult> {
   const { table, projectId } = FLAGGABLE[target.kind];
-  const raised = await db.all<{ id: string }>(sql`
+  const raised = await db.all<{ title: string }>(sql`
     UPDATE ${table}
     SET flag_reason = ${flag.reason}, flag_chat_url = ${flag.chatUrl}, flag_raised_at = ${Date.now()}
     WHERE id = ${target.id} AND ${inScope(scope, projectId)} AND flag_raised_at IS NULL
-    RETURNING id`);
-  if (raised.length === 1) return { outcome: "raised" };
+    RETURNING title`);
+  if (raised[0]) return { outcome: "raised", title: raised[0].title };
   return (await exists(db, scope, target)) ? { outcome: "already_raised" } : { outcome: "not_found" };
 }
 
