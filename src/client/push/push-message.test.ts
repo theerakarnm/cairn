@@ -18,13 +18,13 @@ describe("readPushMessage", () => {
   const generic = { title: "Cairn", body: "มีการแจ้งเตือนใหม่", url: "/", tag: undefined };
 
   it("reads title, body, url and tag", () => {
-    const text = JSON.stringify({ title: "ส่งรายงาน", body: "งาน · วันนี้", url: "/task/t1", tag: "task-t1" });
+    const text = JSON.stringify({ title: "ส่งรายงาน", body: "งาน · วันนี้", url: "/board/1", tag: "board-1" });
 
     expect(readPushMessage(text)).toEqual({
       title: "ส่งรายงาน",
       body: "งาน · วันนี้",
-      url: "/task/t1",
-      tag: "task-t1",
+      url: "/board/1",
+      tag: "board-1",
     });
   });
 
@@ -45,7 +45,7 @@ describe("readPushMessage", () => {
     ["text that is not JSON", "hello"],
     ["JSON that is not an object", '"text"'],
     ["null", "null"],
-    ["no title", JSON.stringify({ body: "b", url: "/task/t1" })],
+    ["no title", JSON.stringify({ body: "b", url: "/board/1" })],
     ["an empty title", JSON.stringify({ title: "", body: "b" })],
   ])("shows a generic notification for %s", (_case, text) => {
     expect(readPushMessage(text)).toEqual(generic);
@@ -79,10 +79,10 @@ describe("openAppPath", () => {
     const tab = appTab(async () => ({}));
     const openWindow = vi.fn(async () => null);
 
-    await openAppPath([tab], origin, "/task/t1", openWindow);
+    await openAppPath([tab], origin, "/board/1", openWindow);
 
     expect(tab.focus).toHaveBeenCalled();
-    expect(tab.navigate).toHaveBeenCalledWith("/task/t1");
+    expect(tab.navigate).toHaveBeenCalledWith("/board/1");
     expect(openWindow).not.toHaveBeenCalled();
   });
 
@@ -100,9 +100,9 @@ describe("openAppPath", () => {
   ])("opens a new window when %s", async (_case, navigateResult) => {
     const openWindow = vi.fn(async () => null);
 
-    await openAppPath([appTab(navigateResult)], origin, "/task/t1", openWindow);
+    await openAppPath([appTab(navigateResult)], origin, "/board/1", openWindow);
 
-    expect(openWindow).toHaveBeenCalledWith("/task/t1");
+    expect(openWindow).toHaveBeenCalledWith("/board/1");
   });
 
   it("opens a new window when the tab cannot be focused", async () => {
@@ -110,8 +110,8 @@ describe("openAppPath", () => {
     tab.focus.mockRejectedValue(new Error("not allowed"));
     const openWindow = vi.fn(async () => null);
 
-    await openAppPath([tab], origin, "/task/t1", openWindow);
+    await openAppPath([tab], origin, "/board/1", openWindow);
 
-    expect(openWindow).toHaveBeenCalledWith("/task/t1");
+    expect(openWindow).toHaveBeenCalledWith("/board/1");
   });
 });
