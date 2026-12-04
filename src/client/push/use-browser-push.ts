@@ -77,6 +77,7 @@ export function useBrowserPush(onFailed: (turningOn: boolean) => void) {
     support,
     // While a change is on its way the switch already shows the wanted state.
     on: change.isPending ? change.variables : (subscribed.data ?? false),
+    changing: change.isPending,
     denied: support === "ready" && Notification.permission === "denied",
     turn: change.mutate,
   };

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import th from "../i18n/th.json";
 import { answerBoard } from "../test/board";
-import { answer, apiError, lastJsonSentTo } from "../test/fake-api";
+import { answer, apiError, lastJsonSentTo, requestsTo } from "../test/fake-api";
 import { ENDPOINT, fakeBrowser, KEYS, PUBLIC_KEY, removeFakeBrowser } from "../test/fake-browser";
 import { openPage } from "../test/render-app";
 
@@ -41,6 +41,29 @@ describe("push choice on the board page", () => {
     fireEvent.click(screen.getByRole("radio", { name: th.board.pushOff }));
 
     expect(await lastJsonSentTo("DELETE /api/push/subscribe")).toEqual({ endpoint: ENDPOINT });
+  });
+
+  it("ignores a new choice while a change is still running", async () => {
+    answerPush();
+    let release = () => {};
+    const serverAnswers = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    answer("POST /api/push/subscribe", async () => {
+      await serverAnswers;
+      return new Response(null, { status: 204 });
+    });
+    fakeBrowser({ permission: "granted" });
+    await openPage("/");
+
+    fireEvent.click(await choice(th.board.pushOn));
+    await waitFor(() => expect((screen.getByRole("radio", { name: th.board.pushOn }) as HTMLInputElement).checked).toBe(true));
+    fireEvent.click(screen.getByRole("radio", { name: th.board.pushOff }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(requestsTo("DELETE /api/push/subscribe")).toHaveLength(0);
+    expect((screen.getByRole("radio", { name: th.board.pushOn }) as HTMLInputElement).checked).toBe(true);
+    release();
   });
 
   it("shows the reason instead of a control on a device that cannot get push", async () => {

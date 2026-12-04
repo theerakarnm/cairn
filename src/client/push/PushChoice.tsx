@@ -28,6 +28,8 @@ export function PushChoice({ onFailure }: { onFailure: (turningOn: boolean | nul
           ]}
           value={push.on ? "on" : "off"}
           onChange={(value) => {
+            // Not `disabled`: that would drop keyboard focus. The controlled group keeps showing the wanted state.
+            if (push.changing) return;
             onFailure(null);
             push.turn(value === "on");
           }}
