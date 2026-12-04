@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 /**
- * "jotlist" logo with the blue and orange print offset from the Login mockup.
+ * "cairn" logo with the blue and orange print offset from the Login mockup.
  * `onDark` is the footer version: paper ink on night stock, a bit larger,
  * without blending (multiply would hide the offset on a dark background).
  */

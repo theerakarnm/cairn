@@ -8,7 +8,7 @@ async function fetchMe() {
   return readJson(response);
 }
 
-/** The signed-in user and their settings, or `null` when nobody is signed in. */
+/** The signed-in user, or `null` when nobody is signed in. */
 export type Me = NonNullable<Awaited<ReturnType<typeof fetchMe>>>;
 
 export const meQuery = queryOptions({ queryKey: ["me"], queryFn: fetchMe });

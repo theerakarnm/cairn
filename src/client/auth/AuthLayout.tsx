@@ -9,7 +9,7 @@ type AuthLayoutProps = {
   children: ReactNode;
 };
 
-/** Login / Signup layout: the form column on the left, the violet plate on the right (desktop only). */
+/** Login and password recovery layout: the form column on the left, the violet plate on the right (desktop only). */
 export function AuthLayout({ eyebrow, title, subtitle, children }: AuthLayoutProps) {
   return (
     <div className="flex min-h-dvh bg-bg text-fg">
@@ -31,7 +31,7 @@ export function AuthLayout({ eyebrow, title, subtitle, children }: AuthLayoutPro
   );
 }
 
-/** Decoration from the Login and Signup mockups: "06 - งานวันนี้ แค่นี้พอ" on violet with a halftone dot. */
+/** Decoration on the Login and password recovery screens: the panel copy on violet with a halftone dot. */
 function VioletPlate() {
   const { t } = useTranslation();
 
@@ -42,19 +42,6 @@ function VioletPlate() {
       <div className="display relative mt-[10vh] text-[clamp(160px,20vw,280px)] leading-[0.85]">{t("auth.panel.number")}</div>
       <div className="relative mt-4 text-[clamp(28px,3vw,44px)] leading-[1.3] font-extrabold">{t("auth.panel.headline")}</div>
       <div className="mono relative mt-2.5">{t("auth.panel.caption")}</div>
-    </div>
-  );
-}
-
-/** "or / หรือ" between the LINE button and the email form. */
-export function OrDivider() {
-  const { t } = useTranslation();
-
-  return (
-    <div className="my-[22px] flex items-center gap-3.5">
-      <span className="flex-1 border-t-[1.5px] border-rule" />
-      <span className="mono muted">{t("auth.or")}</span>
-      <span className="flex-1 border-t-[1.5px] border-rule" />
     </div>
   );
 }

@@ -19,13 +19,7 @@ function turnstileHeader(token: string) {
   return { "x-turnstile-token": token };
 }
 
-/** Creates an unverified account and sends the verification email. The display name comes from the email; the browser's time zone goes along. */
-export function signUpWithEmail(email: string, password: string, turnstileToken: string) {
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return postAuth("sign-up/email", { name: "", email, password }, { ...turnstileHeader(turnstileToken), "x-timezone": timezone });
-}
-
-/** Emails a reset link when an account has this email. Answers the same either way, so it reveals nothing. */
+/** Emails a reset link when this is the owner's email. Answers the same either way, so it reveals nothing. */
 export function requestPasswordReset(email: string, turnstileToken: string) {
   return postAuth("request-password-reset", { email }, turnstileHeader(turnstileToken));
 }
@@ -35,12 +29,6 @@ export function resetPassword(token: string, newPassword: string) {
   return postAuth("reset-password", { token, newPassword });
 }
 
-/** Settings → Account. Other devices are signed out; this one stays signed in. */
-export function changePassword(currentPassword: string, newPassword: string) {
-  return postAuth("change-password", { currentPassword, newPassword, revokeOtherSessions: true });
-}
-
-/** Asks Better Auth where LINE's sign-in page is; LINE sends the user back to `callbackURL`. */
-export function startLineSignIn(callbackURL: string) {
-  return postAuth<{ url: string }>("sign-in/social", { provider: "line", callbackURL, errorCallbackURL: "/login" });
+export function signOut() {
+  return postAuth("sign-out", {});
 }

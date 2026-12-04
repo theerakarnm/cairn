@@ -17,10 +17,10 @@ export default defineConfig({
       filename: "sw.ts",
       injectRegister: "script-defer",
       manifest: {
-        name: "JotList",
-        short_name: "JotList",
+        name: "Cairn",
+        short_name: "Cairn",
         lang: "th",
-        start_url: "/app/today",
+        start_url: "/",
         scope: "/",
         display: "standalone",
         theme_color: paper,

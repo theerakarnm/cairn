@@ -1,11 +1,11 @@
 import { app, notifications } from "../i18n/th.json";
 
-/** The JSON the server sends with every push (src/worker/push, cron reminders and digests). */
+/** The JSON the server sends with every push (src/worker/push). */
 export type PushMessage = { title: string; body: string; url: string; tag: string | undefined };
 
-const START_URL = "/today";
+const START_URL = "/";
 
-/** Only a path inside this app is opened from a notification; anything else goes to Today. */
+/** Only a path inside this app is opened from a notification; anything else goes to the board. */
 export function safeAppPath(url: unknown): string {
   if (typeof url !== "string" || !/^\/(?![/\\])/.test(url)) return START_URL;
   return url;
@@ -41,9 +41,9 @@ export function readPushMessage(text: string | undefined): PushMessage {
   return message ?? { title: app.name, body: notifications.genericBody, url: START_URL, tag: undefined };
 }
 
-/** An open tab of the signed-in app (under /app), to reuse instead of opening a new window. */
+/** An open tab of this app, to reuse instead of opening a new window. */
 export function pickClientToFocus<Client extends { url: string }>(clients: readonly Client[], origin: string) {
-  return clients.find((client) => client.url.startsWith(`${origin}/app`));
+  return clients.find((client) => client.url.startsWith(`${origin}/`));
 }
 
 /** The parts of a WindowClient that opening a path needs. */

@@ -6,7 +6,7 @@ import { app } from "../app";
 
 describe("GET /api/health", () => {
   it("reports ok, the app version and a working database", async () => {
-    const response = await exports.default.fetch("https://jotlist.test/api/health");
+    const response = await exports.default.fetch("https://cairn.test/api/health");
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true, version: packageJson.version, db: "ok" });

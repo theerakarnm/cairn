@@ -2,11 +2,11 @@ import { toBase64Url } from "../push/base64url";
 import { importP256PublicKey } from "../push/keys";
 
 /** Every endpoint the fake push service hands out starts with this. */
-export const FAKE_PUSH_ORIGIN = "https://push.test";
+const FAKE_PUSH_ORIGIN = "https://push.test";
 
 export type FakeSubscription = { endpoint: string; keys: { p256dh: string; auth: string } };
 
-export type ReceivedPush = { endpoint: string; headers: Headers; payload: unknown };
+type ReceivedPush = { endpoint: string; headers: Headers; payload: unknown };
 
 type Browser = { privateKey: CryptoKey; publicKey: Uint8Array; auth: Uint8Array };
 

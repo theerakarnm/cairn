@@ -1,10 +1,10 @@
-# Checks every pull request into develop (and every push to develop).
-# No secrets and no deploy here; see deploy.yml for production.
+# Checks pull requests into develop or feature branches, and every push to develop.
+# No secrets and no deploy here.
 name: CI
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, 'feature/**']
   push:
     branches: [develop]
 

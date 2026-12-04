@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FakeInternet, fakeInternet } from "../test/fake-internet";
-import { signUpVerifiedUser } from "../test/sign-up-user";
+import { signInAsOwner } from "../test/owner-user";
 import { testBrowser, testEnv } from "../test/test-browser";
 
 let internet: FakeInternet;
@@ -45,7 +45,7 @@ describe("auth rate limit (20 requests/min per IP)", () => {
 
 describe("API rate limit (120 requests/min per user)", () => {
   it("answers 429 RATE_LIMITED when the user is over the limit", async () => {
-    const browser = await signUpVerifiedUser(internet);
+    const browser = await signInAsOwner(internet);
     const overLimit = testBrowser({ bindings: { ...testEnv, RATE_LIMIT_API: fakeRateLimit(false) } });
     for (const [name, value] of browser.cookies) overLimit.cookies.set(name, value);
 
@@ -56,7 +56,7 @@ describe("API rate limit (120 requests/min per user)", () => {
   });
 
   it("counts requests by user id and lets them through under the limit", async () => {
-    const browser = await signUpVerifiedUser(internet);
+    const browser = await signInAsOwner(internet);
     const limiter = fakeRateLimit(true);
     const counted = testBrowser({ bindings: { ...testEnv, RATE_LIMIT_API: limiter } });
     for (const [name, value] of browser.cookies) counted.cookies.set(name, value);
@@ -68,13 +68,13 @@ describe("API rate limit (120 requests/min per user)", () => {
     expect(limiter.limit).toHaveBeenCalledWith({ key: user.id });
   });
 
-  it("counts a data route request once", async () => {
-    const browser = await signUpVerifiedUser(internet);
+  it("counts a route behind the session once", async () => {
+    const browser = await signInAsOwner(internet);
     const limiter = fakeRateLimit(true);
     const counted = testBrowser({ bindings: { ...testEnv, RATE_LIMIT_API: limiter } });
     for (const [name, value] of browser.cookies) counted.cookies.set(name, value);
 
-    const response = await counted.request("/api/tasks/reschedule-overdue", { method: "POST" });
+    const response = await counted.request("/api/push/public-key");
 
     expect(response.status).toBe(200);
     expect(limiter.limit).toHaveBeenCalledTimes(1);

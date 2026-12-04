@@ -2,41 +2,41 @@ import { describe, expect, it, vi } from "vitest";
 import { openAppPath, pickClientToFocus, readPushMessage, safeAppPath } from "./push-message";
 
 describe("safeAppPath", () => {
-  it.each(["/task/abc", "/today", "/app/today?task=1"])("accepts %s", (path) => {
+  it.each(["/", "/anything", "/some/page?x=1"])("accepts %s", (path) => {
     expect(safeAppPath(path)).toBe(path);
   });
 
   it.each(["https://evil.example/x", "//evil.example/x", "/\\evil.example", "today", "", undefined, 5])(
-    "turns %s into the Today page",
+    "turns %s into the board",
     (path) => {
-      expect(safeAppPath(path)).toBe("/today");
+      expect(safeAppPath(path)).toBe("/");
     },
   );
 });
 
 describe("readPushMessage", () => {
-  const generic = { title: "JotList", body: "มีการแจ้งเตือนใหม่", url: "/today", tag: undefined };
+  const generic = { title: "Cairn", body: "มีการแจ้งเตือนใหม่", url: "/", tag: undefined };
 
   it("reads title, body, url and tag", () => {
-    const text = JSON.stringify({ title: "ส่งรายงาน", body: "งาน · วันนี้", url: "/task/t1", tag: "task-t1" });
+    const text = JSON.stringify({ title: "ส่งรายงาน", body: "งาน · วันนี้", url: "/board/1", tag: "board-1" });
 
     expect(readPushMessage(text)).toEqual({
       title: "ส่งรายงาน",
       body: "งาน · วันนี้",
-      url: "/task/t1",
-      tag: "task-t1",
+      url: "/board/1",
+      tag: "board-1",
     });
   });
 
-  it("falls back to Today for a missing or foreign url", () => {
-    expect(readPushMessage(JSON.stringify({ title: "a", body: "b", url: "https://evil.example" })).url).toBe("/today");
-    expect(readPushMessage(JSON.stringify({ title: "a", body: "b" })).url).toBe("/today");
+  it("falls back to the board for a missing or foreign url", () => {
+    expect(readPushMessage(JSON.stringify({ title: "a", body: "b", url: "https://evil.example" })).url).toBe("/");
+    expect(readPushMessage(JSON.stringify({ title: "a", body: "b" })).url).toBe("/");
   });
 
   it("keeps a message with a title but no body or tag", () => {
     const message = readPushMessage(JSON.stringify({ title: "a" }));
 
-    expect(message).toEqual({ title: "a", body: "", url: "/today", tag: undefined });
+    expect(message).toEqual({ title: "a", body: "", url: "/", tag: undefined });
   });
 
   it.each([
@@ -45,7 +45,7 @@ describe("readPushMessage", () => {
     ["text that is not JSON", "hello"],
     ["JSON that is not an object", '"text"'],
     ["null", "null"],
-    ["no title", JSON.stringify({ body: "b", url: "/task/t1" })],
+    ["no title", JSON.stringify({ body: "b", url: "/board/1" })],
     ["an empty title", JSON.stringify({ title: "", body: "b" })],
   ])("shows a generic notification for %s", (_case, text) => {
     expect(readPushMessage(text)).toEqual(generic);
@@ -53,45 +53,45 @@ describe("readPushMessage", () => {
 });
 
 describe("pickClientToFocus", () => {
-  const origin = "https://jotlist.example";
+  const origin = "https://cairn.example";
   const tab = (path: string) => ({ url: origin + path });
 
-  it("picks an open app tab", () => {
-    const app = tab("/app/inbox");
+  it("picks an open tab of this app", () => {
+    const open = tab("/login");
 
-    expect(pickClientToFocus([tab("/"), app], origin)).toBe(app);
+    expect(pickClientToFocus([{ url: "https://other.example/" }, open], origin)).toBe(open);
   });
 
-  it("returns undefined when no app tab is open", () => {
-    expect(pickClientToFocus([tab("/login"), { url: "https://other.example/app" }], origin)).toBeUndefined();
+  it("returns undefined when no tab of this app is open", () => {
+    expect(pickClientToFocus([{ url: "https://other.example/app" }], origin)).toBeUndefined();
     expect(pickClientToFocus([], origin)).toBeUndefined();
   });
 });
 
 describe("openAppPath", () => {
-  const origin = "https://jotlist.example";
+  const origin = "https://cairn.example";
 
   function appTab(navigateResult: () => Promise<unknown>) {
-    return { url: `${origin}/app/inbox`, focus: vi.fn(async () => ({})), navigate: vi.fn(navigateResult) };
+    return { url: `${origin}/`, focus: vi.fn(async () => ({})), navigate: vi.fn(navigateResult) };
   }
 
   it("focuses an open app tab and navigates it to the path", async () => {
     const tab = appTab(async () => ({}));
     const openWindow = vi.fn(async () => null);
 
-    await openAppPath([tab], origin, "/task/t1", openWindow);
+    await openAppPath([tab], origin, "/board/1", openWindow);
 
     expect(tab.focus).toHaveBeenCalled();
-    expect(tab.navigate).toHaveBeenCalledWith("/task/t1");
+    expect(tab.navigate).toHaveBeenCalledWith("/board/1");
     expect(openWindow).not.toHaveBeenCalled();
   });
 
-  it("opens a new window when no app tab is open", async () => {
+  it("opens a new window when no tab of this app is open", async () => {
     const openWindow = vi.fn(async () => null);
 
-    await openAppPath([{ url: `${origin}/login`, focus: vi.fn(), navigate: vi.fn() }], origin, "/today", openWindow);
+    await openAppPath([], origin, "/", openWindow);
 
-    expect(openWindow).toHaveBeenCalledWith("/today");
+    expect(openWindow).toHaveBeenCalledWith("/");
   });
 
   it.each([
@@ -100,9 +100,9 @@ describe("openAppPath", () => {
   ])("opens a new window when %s", async (_case, navigateResult) => {
     const openWindow = vi.fn(async () => null);
 
-    await openAppPath([appTab(navigateResult)], origin, "/task/t1", openWindow);
+    await openAppPath([appTab(navigateResult)], origin, "/board/1", openWindow);
 
-    expect(openWindow).toHaveBeenCalledWith("/task/t1");
+    expect(openWindow).toHaveBeenCalledWith("/board/1");
   });
 
   it("opens a new window when the tab cannot be focused", async () => {
@@ -110,8 +110,8 @@ describe("openAppPath", () => {
     tab.focus.mockRejectedValue(new Error("not allowed"));
     const openWindow = vi.fn(async () => null);
 
-    await openAppPath([tab], origin, "/task/t1", openWindow);
+    await openAppPath([tab], origin, "/board/1", openWindow);
 
-    expect(openWindow).toHaveBeenCalledWith("/task/t1");
+    expect(openWindow).toHaveBeenCalledWith("/board/1");
   });
 });

@@ -1,10 +1,10 @@
 import { env } from "cloudflare:test";
 import { app } from "../app";
 
-export const TEST_ORIGIN = "https://jotlist.test";
+export const TEST_ORIGIN = "https://cairn.test";
 
 /** A rate limiter that always lets the request through. */
-export const unlimited: RateLimit = { limit: async () => ({ success: true }) };
+const unlimited: RateLimit = { limit: async () => ({ success: true }) };
 
 /**
  * The test env: a fake Resend key, so auth emails go to the fake internet

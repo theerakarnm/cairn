@@ -14,7 +14,7 @@ clientsClaim();
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
-// A reminder or digest arrives as a push; every push shows a notification.
+// Every push shows a notification; every push shows a notification.
 self.addEventListener("push", (event) => {
   const message = readPushMessage(event.data?.text());
   event.waitUntil(
@@ -27,7 +27,7 @@ self.addEventListener("push", (event) => {
   );
 });
 
-// A tap opens the task (or Today): in an open app tab if there is one, else in a new window.
+// A tap opens the board: in an open app tab if there is one, else in a new window.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const path = safeAppPath(event.notification.data?.url);

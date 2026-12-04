@@ -5,7 +5,7 @@ import type { AppEnv } from "../types";
 import { clientIp } from "./client-ip";
 
 /** The client sends the Turnstile widget's token in this header. */
-export const TURNSTILE_TOKEN_HEADER = "x-turnstile-token";
+const TURNSTILE_TOKEN_HEADER = "x-turnstile-token";
 
 /** Lets the request through only with a Turnstile token that Cloudflare accepts. */
 export const requireTurnstile = createMiddleware<AppEnv>(async (c, next) => {
