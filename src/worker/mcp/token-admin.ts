@@ -47,7 +47,10 @@ async function bindProjects(run: SqlRunner, name: string, slugs: readonly string
     WHERE writer_tokens.name = '${name}' AND writer_tokens.revoked_at IS NULL AND projects.slug IN (${inList(slugs)})`);
 }
 
-/** Adds an active token and returns the plain token. It is not stored anywhere and cannot be read again. */
+// A coordinator with no projects is valid, because `bind` adds them later, but it is almost always a slip.
+const UNBOUND_WARNING = "Warning: this coordinator token is not bound to any project, so it can do nothing until you run `bind`.";
+
+/** Adds an active token and returns the plain token (it is not stored anywhere and cannot be read again), plus a warning to show the operator, if any. */
 export async function issueWriterToken(run: SqlRunner, input: { name: string; role: string; projectSlugs: readonly string[] }) {
   checkName(input.name);
   const role = checkRole(input.role);
@@ -71,7 +74,8 @@ export async function issueWriterToken(run: SqlRunner, input: { name: string; ro
       throw error;
     }
   }
-  return { token };
+  const warning = role === "coordinator" && slugs.length === 0 ? UNBOUND_WARNING : null;
+  return { token, warning };
 }
 
 /** Gives an active coordinator token access to more projects. Slugs it already has are ignored. */
