@@ -9,7 +9,7 @@ type AuthLayoutProps = {
   children: ReactNode;
 };
 
-/** Login / Signup layout: the form column on the left, the violet plate on the right (desktop only). */
+/** Login and password recovery layout: the form column on the left, the violet plate on the right (desktop only). */
 export function AuthLayout({ eyebrow, title, subtitle, children }: AuthLayoutProps) {
   return (
     <div className="flex min-h-dvh bg-bg text-fg">
@@ -31,7 +31,7 @@ export function AuthLayout({ eyebrow, title, subtitle, children }: AuthLayoutPro
   );
 }
 
-/** Decoration from the Login and Signup mockups: "06 - งานวันนี้ แค่นี้พอ" on violet with a halftone dot. */
+/** Decoration on the Login and password recovery screens: the panel copy on violet with a halftone dot. */
 function VioletPlate() {
   const { t } = useTranslation();
 
