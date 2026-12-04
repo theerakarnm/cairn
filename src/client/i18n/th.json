@@ -48,13 +48,11 @@
     "showPasswordLabel": "แสดงรหัสผ่าน",
     "hidePasswordLabel": "ซ่อนรหัสผ่าน",
     "panel": {
-      "plate": "เพลต 03 - ม่วง",
       "number": "01",
       "headline": "ทุกโปรเจกต์ บอร์ดเดียว",
       "caption": "อ่านอย่างเดียว บอทเป็นคนอัปเดต"
     },
     "login": {
-      "eyebrow": "04 - วิธีเข้า",
       "subtitle": "กลับมาดูบอร์ดของคุณ",
       "forgotPassword": "ลืมรหัสผ่าน?",
       "submit": "เข้าสู่ระบบ"
@@ -76,8 +74,7 @@
       "logIn": "เข้าสู่ระบบ",
       "invalidLink": "ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว",
       "requestNewLink": "ขอลิงก์ใหม่"
-    },
-    "recoveryEyebrow": "04 - วิธีเข้า"
+    }
   },
   "notifications": {
     "genericBody": "มีการแจ้งเตือนใหม่"

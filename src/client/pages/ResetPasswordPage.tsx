@@ -26,7 +26,6 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthLayout
-      eyebrow={t("auth.recoveryEyebrow")}
       title={t("pages.resetPassword.title")}
       subtitle={t("auth.resetPassword.subtitle")}
     >
