@@ -404,3 +404,81 @@ describe("input limits", () => {
     expect(taskIn(await projectOf(world.frontDesk, world.projectA), world.taskA)).toMatchObject({ status: "in_progress", pr_url: null });
   });
 });
+
+describe("chat and PR links", () => {
+  const THREAD_UUID = "11111111-2222-4333-8444-555555555555";
+  const BOT_UUID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  const THREAD = `openmausbot://thread/${THREAD_UUID}?bot=${BOT_UUID}`;
+
+  it("saves a thread chat link on a backlog item, a task and a flag, trimmed and otherwise unchanged", async () => {
+    const world = await buildWorld();
+    const padded = `  ${THREAD}  `;
+
+    const item = await idOf(world.frontDesk.call("create_backlog_item", { project_id: world.projectA, title: "Thread item", chat_url: padded }));
+    expect((await world.frontDesk.call("get_backlog_item", { backlog_item_id: item })).data).toMatchObject({ chat_url: THREAD });
+
+    const task = await idOf(world.coordinatorA.call("create_task", { lane_id: world.laneA, title: "Thread task", chat_url: padded }));
+    expect(taskIn(await projectOf(world.frontDesk, world.projectA), task)).toMatchObject({ chat_url: THREAD });
+
+    expect(
+      (await world.ba.call("raise_flag", { target: { kind: "task", id: task }, reason: "Look", chat_url: padded })).data,
+    ).toEqual({ outcome: "raised" });
+    expect(taskIn(await projectOf(world.frontDesk, world.projectA), task)).toMatchObject({ flag: { chat_url: THREAD } });
+  });
+
+  const UPPER_THREAD = "openmausbot://thread/11111111-2222-4333-8444-555555555555?bot=AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE";
+
+  it("accepts a thread link whose hex is uppercase", async () => {
+    const world = await buildWorld();
+
+    const id = await idOf(world.frontDesk.call("create_backlog_item", { project_id: world.projectA, title: "Upper", chat_url: UPPER_THREAD }));
+
+    expect((await world.frontDesk.call("get_backlog_item", { backlog_item_id: id })).data).toMatchObject({ chat_url: UPPER_THREAD });
+  });
+
+  const BAD_LINKS: readonly (readonly [string, string])[] = [
+    ["a plain http link", "http://chat.example.com/1"],
+    ["a javascript link", "javascript:alert(1)"],
+    ["a link that is not a URL", "chat"],
+    ["a link over 2048 characters", `https://chat.example.com/${"x".repeat(2048)}`],
+    ["an https link with a user name", "https://user@chat.example.com/1"],
+    ["an https link with a password", "https://:secret@chat.example.com/1"],
+    ["the pair scheme", "openmausbot://pair"],
+    ["a thread link with no bot", `openmausbot://thread/${THREAD_UUID}`],
+    ["a thread link with an empty bot", `openmausbot://thread/${THREAD_UUID}?bot=`],
+    ["a thread link whose thread id is not a UUID", `openmausbot://thread/not-a-uuid?bot=${BOT_UUID}`],
+    ["a thread link whose bot id is not a UUID", `openmausbot://thread/${THREAD_UUID}?bot=not-a-uuid`],
+    ["a thread link with a port", `openmausbot://thread:443/${THREAD_UUID}?bot=${BOT_UUID}`],
+    ["a thread link with a hash", `${THREAD}#x`],
+    ["a thread link with a user name", `openmausbot://user@thread/${THREAD_UUID}?bot=${BOT_UUID}`],
+    ["a thread link with a password", `openmausbot://:secret@thread/${THREAD_UUID}?bot=${BOT_UUID}`],
+    ["a thread link with an extra query parameter", `${THREAD}&extra=1`],
+    ["a thread link with a trailing slash", `openmausbot://thread/${THREAD_UUID}/?bot=${BOT_UUID}`],
+    ["a thread link whose host is uppercase", `openmausbot://THREAD/${THREAD_UUID}?bot=${BOT_UUID}`],
+  ];
+
+  it.each(BAD_LINKS)("refuses %s everywhere a link is written, changing nothing", async (_label, link) => {
+    const world = await buildWorld();
+    const before = await projectOf(world.frontDesk, world.projectA);
+
+    const attempts = [
+      world.frontDesk.call("create_backlog_item", { project_id: world.projectA, title: "Bad", chat_url: link }),
+      world.coordinatorA.call("create_task", { lane_id: world.laneA, title: "Bad", chat_url: link }),
+      world.ba.call("raise_flag", { target: { kind: "task", id: world.taskA }, reason: "Bad", chat_url: link }),
+      world.coordinatorA.call("open_pr", { task_id: world.taskA, pr_url: link }),
+    ];
+    for (const attempt of await Promise.all(attempts)) {
+      expect((await attempt).isError).toBe(true);
+    }
+
+    expect(await projectOf(world.frontDesk, world.projectA)).toEqual(before);
+  });
+
+  it("refuses the valid thread link as a PR link", async () => {
+    const world = await buildWorld();
+
+    expect((await world.coordinatorA.call("open_pr", { task_id: world.taskA, pr_url: THREAD })).isError).toBe(true);
+
+    expect(taskIn(await projectOf(world.frontDesk, world.projectA), world.taskA)).toMatchObject({ status: "in_progress", pr_url: null });
+  });
+});

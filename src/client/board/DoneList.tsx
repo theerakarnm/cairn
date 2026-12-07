@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { DoneEntry } from "../../worker/board/shape-board";
+import { ChatLink } from "./ChatLink";
 import { ExternalLink } from "./ExternalLink";
 import { formatFinishedAt } from "./format-date";
 
@@ -25,9 +26,9 @@ export function DoneList({ entries, total }: { entries: readonly DoneEntry[]; to
             </p>
             <p className="muted m-0 text-sm">{t(entry.status === "cancelled" ? "board.cancelledAt" : "board.finishedAt", { date: formatFinishedAt(entry.finishedAt) })}</p>
             <div className="flex flex-wrap gap-x-4">
-              <ExternalLink url={entry.chatUrl} label={t("board.chatLabel", { title: entry.title })}>
+              <ChatLink url={entry.chatUrl} label={t("board.chatLabel", { title: entry.title })}>
                 {t("board.chat")}
-              </ExternalLink>
+              </ChatLink>
               {entry.prUrl !== null && (
                 <ExternalLink url={entry.prUrl} label={t("board.prLabel", { title: entry.title })}>
                   {t("board.pr")}

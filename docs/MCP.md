@@ -44,7 +44,7 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 - Finishing or cancelling a task does not clear its flag.
 - `get_project` lists backlog items without spec text, lanes, and the tasks that are open or flagged. `get_backlog_item` includes the spec text.
 - Refusals are tool errors with a stable code: `not_found`, `conflict` or `internal_error`.
-- Limits: names 100, titles 200, flag reasons 500, specs 20000 characters. URLs must be https and at most 2048 characters. Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 64 characters. Unknown arguments are refused.
+- Limits: names 100, titles 200, flag reasons 500, specs 20000 characters. Chat links are https URLs (with no user name or password) or `openmausbot://thread/<thread uuid>?bot=<bot uuid>`, and PR links are https URLs (with no user name or password). Both are at most 2048 characters. Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 64 characters. Unknown arguments are refused.
 
 ## Token setup
 Tokens are made with `scripts/writer-token.ts`.

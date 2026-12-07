@@ -99,7 +99,9 @@ The board read still loads every task, so it grows with the done tasks.
 `useBoard` polls every 30 seconds while the tab is visible and refetches on focus.
 A failed refresh keeps the board on screen with the error above it.
 A 401 invalidates the `me` query, so the route guard moves to Login.
-Chat and PR links render only for https URLs without a user name or password, because the text comes from bots.
+Chat links render for https URLs without a user name or password, or for an OpenMausBot thread link (`openmausbot://thread/<thread uuid>?bot=<bot uuid>`), because the text comes from bots.
+A thread link renders in place, without a new tab; other links that fail these rules render nothing.
+PR links render only for https URLs without a user name or password.
 Finish times show in Bangkok time.
 The done heading shows `doneTotal`, and a line says so when only the latest are listed.
 

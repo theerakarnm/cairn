@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LINK_CLASS } from "./link-class";
 import { isSafeHttpsUrl } from "./safe-url";
 
 type ExternalLinkProps = { url: string; label: string; children: ReactNode };
@@ -7,7 +8,7 @@ type ExternalLinkProps = { url: string; label: string; children: ReactNode };
 export function ExternalLink({ url, label, children }: ExternalLinkProps) {
   if (!isSafeHttpsUrl(url)) return null;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="inline-flex min-h-11 items-center text-sm">
+    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className={LINK_CLASS}>
       {children}
     </a>
   );
