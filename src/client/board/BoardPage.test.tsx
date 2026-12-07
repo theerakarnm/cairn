@@ -255,6 +255,10 @@ describe("done list cap", () => {
 });
 
 describe("links", () => {
+  const THREAD_UUID = "11111111-2222-4333-8444-555555555555";
+  const BOT_UUID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  const THREAD = `openmausbot://thread/${THREAD_UUID}?bot=${BOT_UUID}`;
+
   async function chatLinkOf(url: string) {
     answerBoard({ projects: [projectRow("p1", { name: "Alpha", queue: [backlogCard("q1", { title: "Only card", chatUrl: url })] })] });
     await openPage("/");
@@ -262,12 +266,61 @@ describe("links", () => {
     return within(section).queryByRole("link");
   }
 
-  it.each(["http://chat.example.com/1", "javascript:alert(1)", "https://user:pw@chat.example.com/1", "https://user@chat.example.com/1", "not a url", ""])(
-    "renders no link for %j",
-    async (url) => {
-      expect(await chatLinkOf(url)).toBeNull();
-    },
-  );
+  it.each([
+    "http://chat.example.com/1",
+    "javascript:alert(1)",
+    "https://user:pw@chat.example.com/1",
+    "https://user@chat.example.com/1",
+    "not a url",
+    `https://chat.example.com/${"x".repeat(2048)}`,
+    "",
+    "openmausbot://pair",
+    `openmausbot://thread:443/${THREAD_UUID}?bot=${BOT_UUID}`,
+    `openmausbot://user@thread/${THREAD_UUID}?bot=${BOT_UUID}`,
+    `openmausbot://:secret@thread/${THREAD_UUID}?bot=${BOT_UUID}`,
+    `openmausbot://thread/${THREAD_UUID}`,
+    `openmausbot://thread/${THREAD_UUID}?bot=`,
+    `openmausbot://thread/not-a-uuid?bot=${BOT_UUID}`,
+    `openmausbot://thread/${THREAD_UUID}?bot=not-a-uuid`,
+    `${THREAD}&extra=1`,
+    `${THREAD}#x`,
+    `openmausbot://thread/${THREAD_UUID}/?bot=${BOT_UUID}`,
+    `openmausbot://THREAD/${THREAD_UUID}?bot=${BOT_UUID}`,
+  ])("renders no link for %j", async (url) => {
+    expect(await chatLinkOf(url)).toBeNull();
+  });
+
+  it("renders a thread chat link in place on a queue card, a task card, a done entry and a flag", async () => {
+    answerBoard({
+      projects: [
+        projectRow("p1", {
+          name: "Alpha",
+          queue: [backlogCard("q1", { title: "Queued", chatUrl: THREAD })],
+          inProgress: [taskCard("t1", { title: "Tasked", chatUrl: THREAD })],
+        }),
+      ],
+      flagged: [flaggedTask("t1", { title: "Tasked", chatUrl: THREAD, flagChatUrl: THREAD })],
+      done: [doneEntry("d1", { title: "Folded", chatUrl: THREAD })],
+    });
+    await openPage("/");
+    const section = await screen.findByRole("region", { name: "Alpha" });
+    const pinned = await screen.findByRole("region", { name: th.board.flaggedTitle.replace("{{count}}", "1") });
+    const details = (await screen.findByText(th.board.doneTitle.replace("{{count}}", "1"))).closest("details") as HTMLElement;
+
+    const links = [
+      within(section).getByRole("link", { name: th.board.chatLabel.replace("{{title}}", "Queued") }),
+      within(section).getByRole("link", { name: th.board.chatLabel.replace("{{title}}", "Tasked") }),
+      within(details).getByRole("link", { name: th.board.chatLabel.replace("{{title}}", "Folded"), hidden: true }),
+      within(pinned).getByRole("link", { name: th.board.flagChatLabel.replace("{{title}}", "Tasked") }),
+    ];
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe(THREAD);
+      expect(link.hasAttribute("target")).toBe(false);
+      expect(link.hasAttribute("rel")).toBe(false);
+    }
+    expect(links[0]?.getAttribute("aria-label")).toBe(th.board.chatLabel.replace("{{title}}", "Queued"));
+    expect(links[3]?.getAttribute("aria-label")).toBe(th.board.flagChatLabel.replace("{{title}}", "Tasked"));
+  });
 
   it("opens a safe https link in a new tab without leaking the opener, named after its card", async () => {
     const link = await chatLinkOf("https://chat.example.com/1");
@@ -276,6 +329,14 @@ describe("links", () => {
     expect(link?.getAttribute("target")).toBe("_blank");
     expect(link?.getAttribute("rel")).toBe("noopener noreferrer");
     expect(link?.getAttribute("aria-label")).toBe(th.board.chatLabel.replace("{{title}}", "Only card"));
+  });
+
+  it("renders no PR link for a thread link", async () => {
+    answerBoard({ projects: [projectRow("p1", { name: "Alpha", prOpen: [taskCard("t1", { title: "Review", prUrl: THREAD })] })] });
+    await openPage("/");
+    const section = await screen.findByRole("region", { name: "Alpha" });
+
+    expect(within(section).queryByRole("link", { name: th.board.prLabel.replace("{{title}}", "Review") })).toBeNull();
   });
 });
 

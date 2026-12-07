@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { FlaggedCard } from "../../worker/board/shape-board";
-import { ExternalLink } from "./ExternalLink";
+import { ChatLink } from "./ExternalLink";
 import { FlagBadge } from "./FlagBadge";
 
 function whereIs(card: FlaggedCard) {
@@ -33,12 +33,12 @@ export function FlaggedSection({ cards }: { cards: readonly FlaggedCard[] }) {
             {laneNamesOf(card).length > 0 && <p className="muted wrap-anywhere m-0 text-sm">{laneNamesOf(card).map((name) => t("board.lane", { name })).join(", ")}</p>}
             <p className="wrap-anywhere m-0 mt-1 text-sm">{t("board.reason", { reason: card.reason })}</p>
             <div className="flex flex-wrap gap-x-4">
-              <ExternalLink url={card.flagChatUrl} label={t("board.flagChatLabel", { title: card.title })}>
+              <ChatLink url={card.flagChatUrl} label={t("board.flagChatLabel", { title: card.title })}>
                 {t("board.flagChat")}
-              </ExternalLink>
-              <ExternalLink url={card.chatUrl} label={t("board.chatLabel", { title: card.title })}>
+              </ChatLink>
+              <ChatLink url={card.chatUrl} label={t("board.chatLabel", { title: card.title })}>
                 {t("board.chat")}
-              </ExternalLink>
+              </ChatLink>
             </div>
           </li>
         ))}

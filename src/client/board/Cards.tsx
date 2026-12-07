@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { BacklogCard, TaskCard } from "../../worker/board/shape-board";
-import { ExternalLink } from "./ExternalLink";
+import { ChatLink, ExternalLink } from "./ExternalLink";
 import { FlagBadge } from "./FlagBadge";
 
 const CARD = "min-w-0 border border-rule p-3";
@@ -11,9 +11,9 @@ export function BacklogCardView({ card }: { card: BacklogCard }) {
     <li className={CARD}>
       {card.isFlagged && <FlagBadge />}
       <p className="wrap-anywhere m-0 font-semibold">{card.title}</p>
-      <ExternalLink url={card.chatUrl} label={t("board.chatLabel", { title: card.title })}>
+      <ChatLink url={card.chatUrl} label={t("board.chatLabel", { title: card.title })}>
         {t("board.chat")}
-      </ExternalLink>
+      </ChatLink>
     </li>
   );
 }
@@ -27,9 +27,9 @@ export function TaskCardView({ card }: { card: TaskCard }) {
       <p className="wrap-anywhere m-0 font-semibold">{card.title}</p>
       <p className="muted wrap-anywhere m-0 text-sm">{t("board.lane", { name: card.laneName })}</p>
       <div className="flex flex-wrap gap-x-4">
-        <ExternalLink url={card.chatUrl} label={t("board.chatLabel", { title: card.title })}>
+        <ChatLink url={card.chatUrl} label={t("board.chatLabel", { title: card.title })}>
           {t("board.chat")}
-        </ExternalLink>
+        </ChatLink>
         {card.prUrl !== null && (
           <ExternalLink url={card.prUrl} label={t("board.prLabel", { title: card.title })}>
             {t("board.pr")}
