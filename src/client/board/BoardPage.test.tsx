@@ -263,7 +263,7 @@ describe("links", () => {
     answerBoard({ projects: [projectRow("p1", { name: "Alpha", queue: [backlogCard("q1", { title: "Only card", chatUrl: url })] })] });
     await openPage("/");
     const section = await screen.findByRole("region", { name: "Alpha" });
-    return within(section).queryByRole("link");
+    return within(section).queryByRole("link", { name: th.board.chatLabel.replace("{{title}}", "Only card") });
   }
 
   it.each([
@@ -337,6 +337,100 @@ describe("links", () => {
     const section = await screen.findByRole("region", { name: "Alpha" });
 
     expect(within(section).queryByRole("link", { name: th.board.prLabel.replace("{{title}}", "Review") })).toBeNull();
+  });
+});
+
+describe("card detail links", () => {
+  /** Every anchor must be top-level: a link inside a link is invalid HTML. */
+  function hasNoNestedAnchors(container: HTMLElement) {
+    return [...container.querySelectorAll("a")].every((link) => link.closest("a") === link);
+  }
+
+  it("points a queue card's and a spec card's title at the item detail, beside the chat link", async () => {
+    answerBoard({
+      projects: [
+        projectRow("p1", {
+          name: "Alpha",
+          queue: [backlogCard("q1", { title: "Queued" })],
+          spec: [backlogCard("s1", { title: "Specced" })],
+        }),
+      ],
+    });
+    await openPage("/");
+    const section = await screen.findByRole("region", { name: "Alpha" });
+
+    expect(within(section).getByRole("link", { name: "Queued" }).getAttribute("href")).toBe("/items/q1");
+    expect(within(section).getByRole("link", { name: "Specced" }).getAttribute("href")).toBe("/items/s1");
+    expect(within(section).getByRole("link", { name: th.board.chatLabel.replace("{{title}}", "Queued") }).getAttribute("href")).toBe(
+      "https://chat.example.com/q1",
+    );
+    expect(hasNoNestedAnchors(section)).toBe(true);
+  });
+
+  it("points a task card's title at the task detail, and keeps the PR link as its own control", async () => {
+    const prUrl = "https://github.com/example/r/pull/2";
+    answerBoard({
+      projects: [
+        projectRow("p1", {
+          name: "Alpha",
+          inProgress: [taskCard("t1", { title: "Build it" })],
+          prOpen: [taskCard("t2", { title: "Review", prUrl })],
+        }),
+      ],
+    });
+    await openPage("/");
+    const section = await screen.findByRole("region", { name: "Alpha" });
+
+    expect(within(section).getByRole("link", { name: "Build it" }).getAttribute("href")).toBe("/tasks/t1");
+    expect(within(section).getByRole("link", { name: "Review" }).getAttribute("href")).toBe("/tasks/t2");
+    expect(within(section).getByRole("link", { name: th.board.prLabel.replace("{{title}}", "Review") }).getAttribute("href")).toBe(prUrl);
+    expect(hasNoNestedAnchors(section)).toBe(true);
+  });
+
+  it("points a done row's title at the task detail", async () => {
+    answerBoard({ projects: [projectRow("p1")], done: [doneEntry("d1", { title: "Folded one" })] });
+    await openPage("/");
+    const details = (await screen.findByText(th.board.doneTitle.replace("{{count}}", "1"))).closest("details") as HTMLElement;
+
+    expect(within(details).getByRole("link", { name: "Folded one", hidden: true }).getAttribute("href")).toBe("/tasks/d1");
+    expect(hasNoNestedAnchors(details)).toBe(true);
+  });
+
+  it("points a pinned card's title at the item or task detail", async () => {
+    answerBoard({
+      projects: [projectRow("p1", { name: "Alpha", inProgress: [taskCard("t1", { title: "Pinned task", isFlagged: true })] })],
+      flagged: [
+        flaggedTask("t1", { title: "Pinned task" }),
+        {
+          kind: "backlog_item",
+          id: "b1",
+          title: "Pinned item",
+          projectName: "Alpha",
+          status: "queue",
+          hasLanes: false,
+          laneNames: [],
+          reason: "Need budget",
+          chatUrl: "https://chat.example.com/item-b1",
+          flagChatUrl: "https://chat.example.com/desk-b1",
+        },
+      ],
+    });
+    await openPage("/");
+    const pinned = await screen.findByRole("region", { name: th.board.flaggedTitle.replace("{{count}}", "2") });
+
+    expect(within(pinned).getByRole("link", { name: "Pinned task" }).getAttribute("href")).toBe("/tasks/t1");
+    expect(within(pinned).getByRole("link", { name: "Pinned item" }).getAttribute("href")).toBe("/items/b1");
+    expect(hasNoNestedAnchors(pinned)).toBe(true);
+  });
+
+  it("opens the detail when the card title is used, so the title is the keyboard control", async () => {
+    answerBoard({ projects: [projectRow("p1", { name: "Alpha", queue: [backlogCard("q1", { title: "Queued" })] })] });
+    const router = await openPage("/");
+    const section = await screen.findByRole("region", { name: "Alpha" });
+
+    fireEvent.click(within(section).getByRole("link", { name: "Queued" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/items/q1"));
   });
 });
 

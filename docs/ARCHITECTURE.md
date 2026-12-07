@@ -4,7 +4,7 @@ Cairn is one Cloudflare Worker.
 Hono serves the API under `/api/*`.
 The React and Vite client is served as static assets by the same Worker.
 
-The shell, the MCP write path, the board read API, the board UI and flag push exist today.
+The shell, the MCP write path, the board read API, the board UI, the read-only card detail and flag push exist today.
 
 ## Stack
 - Worker and Hono (`src/worker`)
@@ -35,6 +35,8 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/auth/*` | Better Auth, rate limited by IP |
 | `/api/me` | signed-in owner |
 | `/api/board` | signed-in owner, `GET` only |
+| `/api/items/:id` | signed-in owner, `GET` only, one backlog item with its spec |
+| `/api/tasks/:id` | signed-in owner, `GET` only, one task with its parent item's spec |
 | `/api/push/*` | signed-in owner |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
 
@@ -93,6 +95,17 @@ It never selects spec text.
 - Equal times are ordered by id, newest id first, so the order does not depend on row order.
 
 The board read still loads every task, so it grows with the done tasks.
+
+## Card detail
+`GET /api/items/:id` and `GET /api/tasks/:id` are the owner's read of one card, behind `requireSession`.
+`readItemDetail` and `readTaskDetail` (`src/worker/db/card-detail.ts`) select only the fields the page shows and filter by `inScope`.
+An id that is not a uuid v7, an id that is not stored, or an id of the other kind answers the same `NOT_FOUND` 404, so the route never turns a bad id into a 500.
+The board list is unchanged and still never selects spec text.
+The browser opens `/items/:id` and `/tasks/:id` under `SignedInOnly`.
+The card title in every board list is the link to that address; the chat and pull-request links stay separate controls beside it.
+The detail page shows the spec text as plain React text with its line breaks intact, and shows created, moved and finished times in Bangkok time.
+An empty spec says there is no spec yet.
+A 404 renders the not-found page without changing the address; a 401 invalidates `me`, so the sign-in guard takes over.
 
 ## Board client
 `src/client/board/` renders the board.

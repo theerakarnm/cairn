@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type { DoneEntry } from "../../worker/board/shape-board";
 import { ChatLink, ExternalLink } from "./ExternalLink";
 import { formatFinishedAt } from "./format-date";
@@ -17,7 +18,7 @@ export function DoneList({ entries, total }: { entries: readonly DoneEntry[]; to
         {entries.map((entry) => (
           <li key={entry.id} className="min-w-0 border border-rule p-3">
             <p className="wrap-anywhere m-0 font-semibold">
-              {entry.title}{" "}
+              <Link to={`/tasks/${entry.id}`}>{entry.title}</Link>{" "}
               {entry.status === "cancelled" && <span className="mono inline-block border border-rule px-2">{t("board.cancelled")}</span>}
             </p>
             <p className="muted wrap-anywhere m-0 text-sm">

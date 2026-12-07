@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type { FlaggedCard } from "../../worker/board/shape-board";
 import { ChatLink } from "./ExternalLink";
 import { FlagBadge } from "./FlagBadge";
@@ -26,7 +27,9 @@ export function FlaggedSection({ cards }: { cards: readonly FlaggedCard[] }) {
         {cards.map((card) => (
           <li key={`pinned-${card.kind}-${card.id}`} className="min-w-0 border border-rule p-3">
             <FlagBadge />
-            <p className="wrap-anywhere m-0 font-semibold">{card.title}</p>
+            <p className="wrap-anywhere m-0 font-semibold">
+              <Link to={card.kind === "task" ? `/tasks/${card.id}` : `/items/${card.id}`}>{card.title}</Link>
+            </p>
             <p className="muted wrap-anywhere m-0 text-sm">
               {t("board.cardMeta", { first: card.projectName, second: t(whereIs(card)) })}
             </p>

@@ -128,5 +128,18 @@
     "cancelled": "ยกเลิก",
     "finishedAt": "เสร็จเมื่อ {{date}}",
     "cancelledAt": "ยกเลิกเมื่อ {{date}}"
+  },
+  "card": {
+    "title": "การ์ด",
+    "back": "กลับบอร์ด",
+    "loading": "กำลังโหลดการ์ด...",
+    "project": "โปรเจกต์: {{name}}",
+    "status": "สถานะ: {{status}}",
+    "lanes": "เลน: {{names}}",
+    "parent": "งานแม่:",
+    "spec": "สเปก",
+    "noSpec": "ยังไม่มีสเปก",
+    "created": "สร้างเมื่อ {{date}}",
+    "moved": "ย้ายเมื่อ {{date}}"
   }
 }
