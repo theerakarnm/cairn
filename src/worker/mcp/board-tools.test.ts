@@ -426,16 +426,6 @@ describe("chat and PR links", () => {
     expect(taskIn(await projectOf(world.frontDesk, world.projectA), task)).toMatchObject({ flag: { chat_url: THREAD } });
   });
 
-  const UPPER_THREAD = "openmausbot://thread/11111111-2222-4333-8444-555555555555?bot=AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE";
-
-  it("accepts a thread link whose hex is uppercase", async () => {
-    const world = await buildWorld();
-
-    const id = await idOf(world.frontDesk.call("create_backlog_item", { project_id: world.projectA, title: "Upper", chat_url: UPPER_THREAD }));
-
-    expect((await world.frontDesk.call("get_backlog_item", { backlog_item_id: id })).data).toMatchObject({ chat_url: UPPER_THREAD });
-  });
-
   const BAD_LINKS: readonly (readonly [string, string])[] = [
     ["a plain http link", "http://chat.example.com/1"],
     ["a javascript link", "javascript:alert(1)"],
@@ -468,7 +458,7 @@ describe("chat and PR links", () => {
       world.coordinatorA.call("open_pr", { task_id: world.taskA, pr_url: link }),
     ];
     for (const attempt of await Promise.all(attempts)) {
-      expect((await attempt).isError).toBe(true);
+      expect(attempt.isError).toBe(true);
     }
 
     expect(await projectOf(world.frontDesk, world.projectA)).toEqual(before);

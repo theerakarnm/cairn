@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { BacklogCard, TaskCard } from "../../worker/board/shape-board";
-import { ChatLink } from "./ChatLink";
-import { ExternalLink } from "./ExternalLink";
+import { ChatLink, ExternalLink } from "./ExternalLink";
 import { FlagBadge } from "./FlagBadge";
 
 const CARD = "min-w-0 border border-rule p-3";

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { FlaggedCard } from "../../worker/board/shape-board";
-import { ChatLink } from "./ChatLink";
+import { ChatLink } from "./ExternalLink";
 import { FlagBadge } from "./FlagBadge";
 
 function whereIs(card: FlaggedCard) {

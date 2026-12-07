@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { DoneEntry } from "../../worker/board/shape-board";
-import { ChatLink } from "./ChatLink";
-import { ExternalLink } from "./ExternalLink";
+import { ChatLink, ExternalLink } from "./ExternalLink";
 import { formatFinishedAt } from "./format-date";
 
 /** Finished and cancelled tasks, newest first, folded away until asked for. */

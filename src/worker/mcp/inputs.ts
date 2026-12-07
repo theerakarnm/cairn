@@ -1,28 +1,12 @@
 import { z } from "zod";
-import { isThreadLink } from "../../shared/chat-link";
+import { isHttpsLink, isThreadLink, MAX_LINK_LENGTH } from "../../shared/links";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const id = z.string().trim().min(1).max(64);
 
-const isPlainHttps = (value: string) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && url.username === "" && url.password === "";
-  } catch {
-    return false;
-  }
-};
-
-const httpsUrl = z
-  .string()
-  .trim()
-  .max(2048)
-  .refine(isPlainHttps);
-const chatUrl = z
-  .string()
-  .trim()
-  .max(2048)
-  .refine((value) => isPlainHttps(value) || isThreadLink(value));
+const link = z.string().trim().max(MAX_LINK_LENGTH);
+const httpsUrl = link.refine(isHttpsLink);
+const chatUrl = link.refine((value) => isHttpsLink(value) || isThreadLink(value));
 
 const target = z.strictObject({ kind: z.enum(["backlog_item", "task"]), id });
 
