@@ -65,6 +65,9 @@ Board tables (`src/worker/db/schema.ts`):
 - `writer_tokens`: `name`, `role` (`front_desk`, `ba`, `coordinator`, `engineer`), `token_hash` (unique), `created_at`, `revoked_at`. One active token per name.
 - `writer_token_projects`: the projects a coordinator or engineer token is bound to.
 
+Migration `0003_serious_mach_iv.sql` rebuilds `writer_tokens` to widen the role check to include `engineer`.
+It copies every row, drops the old table, and renames the new one, so the owner must review it before a remote apply.
+
 The flag fields are `flag_reason`, `flag_chat_url` and `flag_raised_at`.
 They are all null or all set.
 `CHECK` constraints keep column, status and role values valid, and keep `finished_at` set exactly when a task is done or cancelled.
@@ -77,6 +80,11 @@ Ids are uuidv7.
 Every board query takes a `Scope`.
 A coordinator's or engineer's project allow-list is part of each SQL statement, so a check and its write are atomic.
 Task moves are a table in `src/worker/db/task-moves.ts`.
+`src/worker/db/lane-runs.ts` holds the machine-wide run lock.
+A claim writes the runner row and the lane state in one `db.batch`, so both move or neither does.
+The lease is 30 minutes.
+`checkpoint` renews it, and a checkpoint with `end_run`, a pause, or a close releases it.
+A usage block on the runner row refuses every claim until its time.
 Details and operator steps: [MCP.md](MCP.md).
 
 ## Board read
