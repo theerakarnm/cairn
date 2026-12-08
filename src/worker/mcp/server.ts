@@ -7,7 +7,7 @@ import { TOOLS, type ToolContext } from "./tools";
 /** One server per request, holding only the tools this writer's role may call. Any other tool is unknown to it. */
 export function createWriterServer(env: Env, writer: Writer, requestId: string, defer: ToolContext["defer"]) {
   const server = new McpServer({ name: "cairn", version: "1.0.0" });
-  const context = { env, db: createDb(env.DB), scope: scopeOf(writer), requestId, defer };
+  const context = { env, db: createDb(env.DB), scope: scopeOf(writer), holder: writer.name, requestId, defer };
   for (const name of TOOL_NAMES) {
     if (mayCall(writer.role, name)) TOOLS[name](server, name, context);
   }

@@ -18,6 +18,7 @@ describe("D1 migrations", () => {
       "lanes",
       "projects",
       "push_subscriptions",
+      "runner",
       "session",
       "tasks",
       "user",
@@ -39,6 +40,7 @@ describe("D1 migrations", () => {
         "backlog_items_project_idx",
         "lanes_backlog_item_idx",
         "lanes_project_idx",
+        "lanes_project_slug_unique",
         "tasks_lane_idx",
         "tasks_project_idx",
         "writer_token_projects_project_idx",
@@ -80,6 +82,16 @@ describe("board table constraints", () => {
     await expect(insertTask(seeded, "done", null).run()).rejects.toThrow();
     await expect(insertTask(seeded, "in_progress", now).run()).rejects.toThrow();
     await expect(insertTask(seeded, "cancelled", now).run()).resolves.toBeDefined();
+  });
+
+  it("accepts a lane inserted with only the original columns, leaving the worktree fields null", async () => {
+    const { lane } = await seedLane();
+
+    const row = await env.DB.prepare("SELECT slug, repo, state, attempts, worktree_deleted_at FROM lanes WHERE id = ?1")
+      .bind(lane)
+      .first<{ slug: string | null; repo: string | null; state: string | null; attempts: number | null; worktree_deleted_at: number | null }>();
+
+    expect(row).toEqual({ slug: null, repo: null, state: null, attempts: null, worktree_deleted_at: null });
   });
 
   it("refuse a flag with only some of its fields", async () => {

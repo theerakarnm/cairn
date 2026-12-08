@@ -4,24 +4,46 @@ import { isHttpsLink, isThreadLink, MAX_LINK_LENGTH } from "../../shared/links";
 const text = (max: number) => z.string().trim().min(1).max(max);
 const id = z.string().trim().min(1).max(64);
 
+// One path segment, so a slug or repo name cannot leave ~/wt.
+const pathSegment = z
+  .string()
+  .max(64)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+const branch = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .refine((value) => !value.includes("..") && !value.includes(" ") && !value.startsWith("/") && !value.endsWith("/"));
+const count = z.number().int().min(0);
+const notes = z.string().max(4000);
+const commitSha = z.string().regex(/^[0-9a-f]{7,64}$/i);
+
 const link = z.string().trim().max(MAX_LINK_LENGTH);
 const httpsUrl = link.refine(isHttpsLink);
 const chatUrl = link.refine((value) => isHttpsLink(value) || isThreadLink(value));
 
 const target = z.strictObject({ kind: z.enum(["backlog_item", "task"]), id });
 
+const wip = { commit_sha: commitSha, notes, dirty_files: count, unpushed_commits: count };
+
 /** Tool arguments by tool name. Unknown arguments are refused. */
 export const TOOL_INPUTS = {
-  create_project: z.strictObject({
-    name: text(100),
-    slug: z
-      .string()
-      .max(64)
-      .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
-  }),
+  create_project: z.strictObject({ name: text(100), slug: pathSegment }),
   create_backlog_item: z.strictObject({ project_id: id, title: text(200), chat_url: chatUrl }),
   write_spec: z.strictObject({ backlog_item_id: id, spec: text(20000) }),
-  create_lane: z.strictObject({ backlog_item_id: id, name: text(100) }),
+  create_lane: z.strictObject({ backlog_item_id: id, name: text(100), slug: pathSegment, repo: pathSegment, branch: branch.optional() }),
+  claim_lane: z.strictObject({ lane_id: id, model: text(64), effort: text(32) }),
+  checkpoint: z.strictObject({ lane_id: id, ...wip, end_run: z.boolean().optional() }),
+  pause_for_limit: z.strictObject({ lane_id: id, ...wip, resume_after: z.iso.datetime({ offset: true }).optional() }),
+  close_lane: z.strictObject({
+    lane_id: id,
+    outcome: z.enum(["merged", "dropped"]),
+    pr_url: httpsUrl.optional(),
+    dirty_files: count,
+    unpushed_commits: count,
+  }),
+  worktree_deleted: z.strictObject({ lane_id: id }),
   create_task: z.strictObject({ lane_id: id, title: text(200), chat_url: chatUrl }),
   open_pr: z.strictObject({ task_id: id, pr_url: httpsUrl }),
   finish_task: z.strictObject({ task_id: id }),

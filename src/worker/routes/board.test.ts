@@ -36,7 +36,7 @@ async function seedProject() {
   await (await bot("ba")).call("write_spec", { backlog_item_id: specced, spec: SPEC_TEXT });
   const worked = await idOf(frontDesk.call("create_backlog_item", { project_id: projectId, title: "Worked idea", chat_url: CHAT }));
   const coordinator = await bot("coordinator", [slug]);
-  const laneId = await idOf(coordinator.call("create_lane", { backlog_item_id: worked, name: "api" }));
+  const laneId = await idOf(coordinator.call("create_lane", { backlog_item_id: worked, name: "api", slug: "api", repo: "example" }));
   const taskId = await idOf(coordinator.call("create_task", { lane_id: laneId, title: "Build it", chat_url: CHAT }));
   return { frontDesk, coordinator, projectId, name, queued, specced, taskId };
 }

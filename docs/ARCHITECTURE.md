@@ -59,10 +59,15 @@ Board tables (`src/worker/db/schema.ts`):
 
 - `projects`: `id`, `name`, `slug` (unique), `created_at`.
 - `backlog_items`: `project_id`, `title`, `spec`, `column` (`queue` or `spec`), `chat_url`, the flag fields, `moved_at`, `created_at`.
-- `lanes`: `backlog_item_id`, `project_id` (copied from the backlog item), `name`, `created_at`.
+- `lanes`: `backlog_item_id`, `project_id` (copied from the backlog item), `name`, `created_at`, and the nullable worktree fields `slug` (unique per project when set), `repo`, `branch`, `worktree_path`, `state` (`new`, `running`, `paused_usage_limit`, `idle`, `merged`, `dropped`, or null on an old row), `state_at`, `last_wip_sha`, `last_wip_at`, `dirty_files`, `unpushed_commits`, `notes`, `model`, `effort`, `attempts`, `pr_url`, `worktree_deleted_at`.
+- `runner`: one row with `id = 1`, holding the machine-wide run lock: `lane_id`, `holder`, `lease_expires_at`, `blocked_until`, `blocked_reason`.
 - `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`.
-- `writer_tokens`: `name`, `role` (`front_desk`, `ba`, `coordinator`), `token_hash` (unique), `created_at`, `revoked_at`. One active token per name.
-- `writer_token_projects`: the projects a coordinator token is bound to.
+- `writer_tokens`: `name`, `role` (`front_desk`, `ba`, `coordinator`, `engineer`), `token_hash` (unique), `created_at`, `revoked_at`. One active token per name.
+- `writer_token_projects`: the projects a coordinator or engineer token is bound to.
+
+Migration `0003_serious_mach_iv.sql` rebuilds `writer_tokens` to widen the role check to include `engineer`.
+D1 ignores `PRAGMA foreign_keys=OFF`, so the migration also rebuilds `writer_token_projects`: it copies the bindings aside, drops both tables, recreates them and restores the rows.
+It was hand-edited after generation for that reason, and its local apply was checked with a binding row present.
 
 The flag fields are `flag_reason`, `flag_chat_url` and `flag_raised_at`.
 They are all null or all set.
@@ -74,8 +79,13 @@ Ids are uuidv7.
 `requireWriter` runs first: origin check, per-IP rate limit, bearer token lookup by SHA-256 hash, per-writer rate limit.
 `src/worker/mcp/permissions.ts` is the one table of which role may call which tool; a server only registers the tools its role may call.
 Every board query takes a `Scope`.
-A coordinator's project allow-list is part of each SQL statement, so a check and its write are atomic.
+A coordinator's or engineer's project allow-list is part of each SQL statement, so a check and its write are atomic.
 Task moves are a table in `src/worker/db/task-moves.ts`.
+`src/worker/db/lane-runs.ts` holds the machine-wide run lock.
+A claim writes the runner row and the lane state in one `db.batch`, so both move or neither does.
+The lease is 30 minutes.
+`checkpoint` renews it, and a checkpoint with `end_run`, a pause, or a close releases it.
+A usage block on the runner row refuses every claim until its time.
 Details and operator steps: [MCP.md](MCP.md).
 
 ## Board read
