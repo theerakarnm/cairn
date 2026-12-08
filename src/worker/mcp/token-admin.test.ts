@@ -42,15 +42,33 @@ describe("issueWriterToken", () => {
     expect((await coordinator.call("get_project", { project_id: projectId })).isError).toBe(false);
   });
 
-  it("warns about a coordinator token with no projects, and only then", async () => {
+  it("binds an engineer to the projects it is issued with, and to no others", async () => {
+    const { frontDesk, slug, projectId } = await projectWithSlug();
+    const otherSlug = unique("example-other");
+    const otherProjectId = String((await frontDesk.call("create_project", { name: "Other", slug: otherSlug })).data.id);
+
+    const engineer = await connectMcp(await issueToken(unique("example-engineer"), "engineer", [slug]));
+
+    expect((await engineer.call("get_project", { project_id: projectId })).isError).toBe(false);
+    expect((await engineer.call("get_project", { project_id: otherProjectId })).data).toEqual({
+      error: { code: "not_found", message: "project not found" },
+    });
+    expect((await engineer.call("list_projects")).data).toEqual({ projects: [{ id: projectId, name: "Example", slug, created_at: expect.any(Number) }] });
+  });
+
+  it("warns about a coordinator or engineer token with no projects, and only then", async () => {
     const { slug } = await projectWithSlug();
 
     const unbound = await issueWriterToken(testSqlRunner, { name: unique("example-unbound"), role: "coordinator", projectSlugs: [] });
     const bound = await issueWriterToken(testSqlRunner, { name: unique("example-bound"), role: "coordinator", projectSlugs: [slug] });
+    const unboundEngineer = await issueWriterToken(testSqlRunner, { name: unique("example-unbound-engineer"), role: "engineer", projectSlugs: [] });
+    const boundEngineer = await issueWriterToken(testSqlRunner, { name: unique("example-bound-engineer"), role: "engineer", projectSlugs: [slug] });
     const other = await issueWriterToken(testSqlRunner, { name: unique("example-ba"), role: "ba", projectSlugs: [] });
 
     expect(unbound.warning).toContain("`bind`");
     expect(bound.warning).toBeNull();
+    expect(unboundEngineer.warning).toContain("`bind`");
+    expect(boundEngineer.warning).toBeNull();
     expect(other.warning).toBeNull();
   });
 
@@ -93,6 +111,7 @@ describe("issueWriterToken", () => {
     ["an empty name", { name: "", role: "ba", projectSlugs: [] }],
     ["an unknown role", { name: "example-role", role: "owner", projectSlugs: [] }],
     ["projects on a role that cannot have them", { name: "example-fd", role: "front_desk", projectSlugs: ["example-project"] }],
+    ["projects on a ba", { name: "example-ba-bound", role: "ba", projectSlugs: ["example-project"] }],
     ["a slug with a quote", { name: "example-slug", role: "coordinator", projectSlugs: ["a'b"] }],
   ])("refuses %s", async (_label, input) => {
     await expect(issueWriterToken(testSqlRunner, input)).rejects.toBeInstanceOf(TokenAdminError);
@@ -112,7 +131,18 @@ describe("bindWriterToken", () => {
     expect((await coordinator.call("get_project", { project_id: projectId })).isError).toBe(false);
   });
 
-  it("fails loudly for an unknown slug, an unknown token and a token that is not a coordinator", async () => {
+  it("grants an engineer access to another project", async () => {
+    const { slug, projectId } = await projectWithSlug();
+    const name = unique("example-engineer");
+    const engineer = await connectMcp((await issueWriterToken(testSqlRunner, { name, role: "engineer", projectSlugs: [] })).token);
+    expect((await engineer.call("get_project", { project_id: projectId })).isError).toBe(true);
+
+    await bindWriterToken(testSqlRunner, { name, projectSlugs: [slug] });
+
+    expect((await engineer.call("get_project", { project_id: projectId })).isError).toBe(false);
+  });
+
+  it("fails loudly for an unknown slug, an unknown token and a role that cannot be bound", async () => {
     const { slug } = await projectWithSlug();
     const coordinator = unique("example-coordinator");
     await issueWriterToken(testSqlRunner, { name: coordinator, role: "coordinator", projectSlugs: [] });
@@ -121,7 +151,7 @@ describe("bindWriterToken", () => {
 
     await expect(bindWriterToken(testSqlRunner, { name: coordinator, projectSlugs: ["no-such-project"] })).rejects.toThrow("Unknown project slug");
     await expect(bindWriterToken(testSqlRunner, { name: "example-nobody", projectSlugs: [slug] })).rejects.toThrow("No active token");
-    await expect(bindWriterToken(testSqlRunner, { name: frontDesk, projectSlugs: [slug] })).rejects.toThrow("Only a coordinator");
+    await expect(bindWriterToken(testSqlRunner, { name: frontDesk, projectSlugs: [slug] })).rejects.toThrow("Only a coordinator or engineer");
   });
 });
 

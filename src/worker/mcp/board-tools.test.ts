@@ -9,7 +9,7 @@ function unique(prefix: string) {
   return `${prefix}-${counter}`;
 }
 
-async function bot(role: "front_desk" | "ba" | "coordinator", projectSlugs: string[] = []) {
+async function bot(role: "front_desk" | "ba" | "coordinator" | "engineer", projectSlugs: string[] = []) {
   return connectMcp(await issueToken(unique(`example-${role}`), role, projectSlugs));
 }
 
@@ -40,7 +40,7 @@ async function buildWorld() {
   const laneB = await idOf(coordinatorB.call("create_lane", { backlog_item_id: itemB, name: "Lane B" }));
   const taskA = await idOf(coordinatorA.call("create_task", { lane_id: laneA, title: "Task A", chat_url: CHAT }));
   const taskB = await idOf(coordinatorB.call("create_task", { lane_id: laneB, title: "Task B", chat_url: CHAT }));
-  return { frontDesk, ba: await bot("ba"), coordinatorA, projectA, projectB, itemA, itemB, laneA, laneB, taskA, taskB };
+  return { frontDesk, ba: await bot("ba"), coordinatorA, engineer: await bot("engineer", [slugA]), projectA, projectB, itemA, itemB, laneA, laneB, taskA, taskB };
 }
 
 async function projectOf(bot: Bot, projectId: string) {
@@ -76,6 +76,7 @@ describe("tools per role", () => {
       "open_pr",
       "raise_flag",
     ]);
+    expect(await (await bot("engineer")).toolNames()).toEqual(["get_backlog_item", "get_project", "list_projects"]);
   });
 
   it("treats a tool outside the role as unknown, and changes nothing", async () => {
@@ -89,6 +90,8 @@ describe("tools per role", () => {
       [world.ba, "create_lane", { backlog_item_id: world.itemA, name: "Nope" }],
       [world.frontDesk, "create_task", { lane_id: world.laneA, title: "Nope", chat_url: CHAT }],
       [world.frontDesk, "finish_task", { task_id: world.taskA }],
+      [world.engineer, "create_lane", { backlog_item_id: world.itemA, name: "Nope" }],
+      [world.engineer, "finish_task", { task_id: world.taskA }],
     ] as const;
     for (const [caller, name, args] of forbidden) {
       await expect(caller.call(name, args)).rejects.toThrow(`Tool ${name} not found`);

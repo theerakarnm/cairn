@@ -1,5 +1,5 @@
 import { v7 as uuidv7 } from "uuid";
-import { WRITER_ROLES, type WriterRole } from "../../shared/writer-roles";
+import { isBoundRole, WRITER_ROLES, type WriterRole } from "../../shared/writer-roles";
 import { generateToken, hashToken } from "./token";
 
 /** Runs one SQL statement and returns its rows. A write reports what it changed with `RETURNING`, because wrangler does not give a row count. */
@@ -47,15 +47,17 @@ async function bindProjects(run: SqlRunner, name: string, slugs: readonly string
     WHERE writer_tokens.name = '${name}' AND writer_tokens.revoked_at IS NULL AND projects.slug IN (${inList(slugs)})`);
 }
 
-// A coordinator with no projects is valid, because `bind` adds them later, but it is almost always a slip.
-const UNBOUND_WARNING = "Warning: this coordinator token is not bound to any project, so it can do nothing until you run `bind`.";
+// A bindable token with no projects is valid, because `bind` adds them later, but it is almost always a slip.
+function unboundWarning(role: WriterRole) {
+  return `Warning: this ${role} token is not bound to any project, so it can do nothing until you run \`bind\`.`;
+}
 
 /** Adds an active token and returns the plain token (it is not stored anywhere and cannot be read again), plus a warning to show the operator, if any. */
 export async function issueWriterToken(run: SqlRunner, input: { name: string; role: string; projectSlugs: readonly string[] }) {
   checkName(input.name);
   const role = checkRole(input.role);
   const slugs = checkSlugs(input.projectSlugs);
-  if (slugs.length > 0 && role !== "coordinator") throw new TokenAdminError("Only a coordinator token can be bound to projects.");
+  if (slugs.length > 0 && !isBoundRole(role)) throw new TokenAdminError("Only a coordinator or engineer token can be bound to projects.");
   await requireKnownProjects(run, slugs);
 
   const token = generateToken();
@@ -74,11 +76,11 @@ export async function issueWriterToken(run: SqlRunner, input: { name: string; ro
       throw error;
     }
   }
-  const warning = role === "coordinator" && slugs.length === 0 ? UNBOUND_WARNING : null;
+  const warning = isBoundRole(role) && slugs.length === 0 ? unboundWarning(role) : null;
   return { token, warning };
 }
 
-/** Gives an active coordinator token access to more projects. Slugs it already has are ignored. */
+/** Gives an active coordinator or engineer token access to more projects. Slugs it already has are ignored. */
 export async function bindWriterToken(run: SqlRunner, input: { name: string; projectSlugs: readonly string[] }) {
   checkName(input.name);
   const slugs = checkSlugs(input.projectSlugs);
@@ -86,7 +88,8 @@ export async function bindWriterToken(run: SqlRunner, input: { name: string; pro
 
   const rows = await run(`SELECT role FROM writer_tokens WHERE name = '${input.name}' AND revoked_at IS NULL`);
   if (rows.length === 0) throw new TokenAdminError(`No active token named "${input.name}".`);
-  if (rows[0]?.role !== "coordinator") throw new TokenAdminError("Only a coordinator token can be bound to projects.");
+  const role = rows[0]?.role;
+  if (typeof role !== "string" || !isBoundRole(role)) throw new TokenAdminError("Only a coordinator or engineer token can be bound to projects.");
   await requireKnownProjects(run, slugs);
   await bindProjects(run, input.name, slugs);
 }

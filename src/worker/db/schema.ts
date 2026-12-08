@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { WRITER_ROLES } from "../../shared/writer-roles";
 import { user } from "./auth-schema";
+import { LANE_STATES } from "./lane-states";
 import { TASK_STATUSES } from "./task-moves";
 
 export * from "./auth-schema";
@@ -70,8 +71,45 @@ export const lanes = sqliteTable(
       .references(() => projects.id),
     name: text("name").notNull(),
     createdAt: integer("created_at", { mode: "number" }).notNull(),
+    // Worktree facts, nullable so a lane created before this change stays valid.
+    slug: text("slug"),
+    repo: text("repo"),
+    branch: text("branch"),
+    worktreePath: text("worktree_path"),
+    state: text("state", { enum: LANE_STATES }),
+    stateAt: integer("state_at", { mode: "number" }),
+    lastWipSha: text("last_wip_sha"),
+    lastWipAt: integer("last_wip_at", { mode: "number" }),
+    dirtyFiles: integer("dirty_files", { mode: "number" }),
+    unpushedCommits: integer("unpushed_commits", { mode: "number" }),
+    notes: text("notes"),
+    model: text("model"),
+    effort: text("effort"),
+    attempts: integer("attempts", { mode: "number" }),
+    prUrl: text("pr_url"),
+    worktreeDeletedAt: integer("worktree_deleted_at", { mode: "number" }),
   },
-  (table) => [index("lanes_backlog_item_idx").on(table.backlogItemId), index("lanes_project_idx").on(table.projectId)],
+  (table) => [
+    index("lanes_backlog_item_idx").on(table.backlogItemId),
+    index("lanes_project_idx").on(table.projectId),
+    uniqueIndex("lanes_project_slug_unique")
+      .on(table.projectId, table.slug)
+      .where(sql`${table.slug} IS NOT NULL`),
+  ],
+);
+
+// One row, id = 1, is the machine-wide run lock. It is created by the first upsert.
+export const runner = sqliteTable(
+  "runner",
+  {
+    id: integer("id").primaryKey(),
+    laneId: text("lane_id"),
+    holder: text("holder"),
+    leaseExpiresAt: integer("lease_expires_at", { mode: "number" }),
+    blockedUntil: integer("blocked_until", { mode: "number" }),
+    blockedReason: text("blocked_reason"),
+  },
+  (table) => [check("runner_single_row_check", sql`${table.id} = 1`)],
 );
 
 export const tasks = sqliteTable(
@@ -121,7 +159,7 @@ export const writerTokens = sqliteTable(
   },
   (table) => [
     uniqueIndex("writer_tokens_active_name_unique").on(table.name).where(sql`${table.revokedAt} IS NULL`),
-    check("writer_tokens_role_check", sql`${table.role} IN ('front_desk', 'ba', 'coordinator')`),
+    check("writer_tokens_role_check", sql`${table.role} IN (${sql.raw(WRITER_ROLES.map((role) => `'${role}'`).join(", "))})`),
   ],
 );
 

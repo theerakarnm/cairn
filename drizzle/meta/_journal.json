@@ -15,6 +15,20 @@
       "when": 1796373437002,
       "tag": "0001_hard_centennial",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796723371158,
+      "tag": "0002_rapid_lockjaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796723387770,
+      "tag": "0003_serious_mach_iv",
+      "breakpoints": true
     }
   ]
 }

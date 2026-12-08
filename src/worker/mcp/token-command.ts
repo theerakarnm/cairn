@@ -1,7 +1,7 @@
 import { TokenAdminError } from "./token-admin";
 
 export const USAGE = `Usage:
-  bun run writer-token -- issue <name> <front_desk|ba|coordinator> [project-slug ...] [--local|--remote]
+  bun run writer-token -- issue <name> <front_desk|ba|coordinator|engineer> [project-slug ...] [--local|--remote]
   bun run writer-token -- bind <name> <project-slug> [project-slug ...] [--local|--remote]
   bun run writer-token -- revoke <name> [--local|--remote]
 The local database is the default. --remote writes to production.`;

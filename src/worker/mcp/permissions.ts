@@ -13,9 +13,9 @@ export const TOOL_ROLES = {
   cancel_task: ["coordinator"],
   raise_flag: ["front_desk", "ba", "coordinator"],
   clear_flag: ["front_desk"],
-  list_projects: ["front_desk", "ba", "coordinator"],
-  get_project: ["front_desk", "ba", "coordinator"],
-  get_backlog_item: ["front_desk", "ba", "coordinator"],
+  list_projects: ["front_desk", "ba", "coordinator", "engineer"],
+  get_project: ["front_desk", "ba", "coordinator", "engineer"],
+  get_backlog_item: ["front_desk", "ba", "coordinator", "engineer"],
 } as const satisfies Record<string, readonly WriterRole[]>;
 
 export type ToolName = keyof typeof TOOL_ROLES;
