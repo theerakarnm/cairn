@@ -42,7 +42,7 @@ async function cards(bindings: Env = testEnv) {
   const project = await idOf(frontDesk.call("create_project", { name: "Example", slug }));
   const item = await idOf(frontDesk.call("create_backlog_item", { project_id: project, title: "Item title", chat_url: CHAT }));
   const coordinator = await bot("coordinator", bindings, [slug]);
-  const lane = await idOf(coordinator.call("create_lane", { backlog_item_id: item, name: "Lane" }));
+  const lane = await idOf(coordinator.call("create_lane", { backlog_item_id: item, name: "Lane", slug: "lane", repo: "example" }));
   const task = await idOf(coordinator.call("create_task", { lane_id: lane, title: "Task title", chat_url: CHAT }));
   return { frontDesk, coordinator, ba: await bot("ba", bindings), item, task };
 }

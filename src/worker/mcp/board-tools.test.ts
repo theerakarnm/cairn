@@ -36,8 +36,8 @@ async function buildWorld() {
 
   const coordinatorA = await bot("coordinator", [slugA]);
   const coordinatorB = await bot("coordinator", [slugB]);
-  const laneA = await idOf(coordinatorA.call("create_lane", { backlog_item_id: itemA, name: "Lane A" }));
-  const laneB = await idOf(coordinatorB.call("create_lane", { backlog_item_id: itemB, name: "Lane B" }));
+  const laneA = await idOf(coordinatorA.call("create_lane", { backlog_item_id: itemA, name: "Lane A", slug: "lane-a", repo: "example" }));
+  const laneB = await idOf(coordinatorB.call("create_lane", { backlog_item_id: itemB, name: "Lane B", slug: "lane-b", repo: "example" }));
   const taskA = await idOf(coordinatorA.call("create_task", { lane_id: laneA, title: "Task A", chat_url: CHAT }));
   const taskB = await idOf(coordinatorB.call("create_task", { lane_id: laneB, title: "Task B", chat_url: CHAT }));
   return { frontDesk, ba: await bot("ba"), coordinatorA, engineer: await bot("engineer", [slugA]), projectA, projectB, itemA, itemB, laneA, laneB, taskA, taskB };
@@ -67,6 +67,7 @@ describe("tools per role", () => {
     expect(await (await bot("ba")).toolNames()).toEqual(["get_backlog_item", "get_project", "list_projects", "raise_flag", "write_spec"]);
     expect(await (await bot("coordinator")).toolNames()).toEqual([
       "cancel_task",
+      "close_lane",
       "create_lane",
       "create_task",
       "finish_task",
@@ -76,7 +77,16 @@ describe("tools per role", () => {
       "open_pr",
       "raise_flag",
     ]);
-    expect(await (await bot("engineer")).toolNames()).toEqual(["get_backlog_item", "get_project", "list_projects"]);
+    expect(await (await bot("engineer")).toolNames()).toEqual([
+      "checkpoint",
+      "claim_lane",
+      "close_lane",
+      "get_backlog_item",
+      "get_project",
+      "list_projects",
+      "pause_for_limit",
+      "worktree_deleted",
+    ]);
   });
 
   it("treats a tool outside the role as unknown, and changes nothing", async () => {
@@ -87,10 +97,10 @@ describe("tools per role", () => {
       [world.coordinatorA, "create_backlog_item", { project_id: world.projectA, title: "Nope", chat_url: CHAT }],
       [world.coordinatorA, "clear_flag", { target: { kind: "task", id: world.taskA } }],
       [world.ba, "clear_flag", { target: { kind: "task", id: world.taskA } }],
-      [world.ba, "create_lane", { backlog_item_id: world.itemA, name: "Nope" }],
+      [world.ba, "create_lane", { backlog_item_id: world.itemA, name: "Nope", slug: "nope", repo: "example" }],
       [world.frontDesk, "create_task", { lane_id: world.laneA, title: "Nope", chat_url: CHAT }],
       [world.frontDesk, "finish_task", { task_id: world.taskA }],
-      [world.engineer, "create_lane", { backlog_item_id: world.itemA, name: "Nope" }],
+      [world.engineer, "create_lane", { backlog_item_id: world.itemA, name: "Nope", slug: "nope", repo: "example" }],
       [world.engineer, "finish_task", { task_id: world.taskA }],
     ] as const;
     for (const [caller, name, args] of forbidden) {
@@ -230,7 +240,9 @@ describe("coordinator writes", () => {
     const world = await buildWorld();
     const queued = await idOf(world.frontDesk.call("create_backlog_item", { project_id: world.projectA, title: "Queued", chat_url: CHAT }));
 
-    expect((await world.coordinatorA.call("create_lane", { backlog_item_id: queued, name: "Early lane" })).isError).toBe(false);
+    expect(
+      (await world.coordinatorA.call("create_lane", { backlog_item_id: queued, name: "Early lane", slug: "early-lane", repo: "example" })).isError,
+    ).toBe(false);
   });
 });
 
@@ -247,7 +259,7 @@ describe("project scope", () => {
     const attempts = [
       coordinator.call("get_project", { project_id: world.projectB }),
       coordinator.call("get_backlog_item", { backlog_item_id: world.itemB }),
-      coordinator.call("create_lane", { backlog_item_id: world.itemB, name: "Intruder" }),
+      coordinator.call("create_lane", { backlog_item_id: world.itemB, name: "Intruder", slug: "intruder", repo: "example" }),
       coordinator.call("create_task", { lane_id: world.laneB, title: "Intruder", chat_url: CHAT }),
       coordinator.call("open_pr", { task_id: world.taskB, pr_url: PR }),
       coordinator.call("finish_task", { task_id: world.taskB }),
@@ -281,7 +293,7 @@ describe("project scope", () => {
 
     expect((await empty.call("list_projects")).data).toEqual({ projects: [] });
     expect((await empty.call("get_project", { project_id: world.projectA })).isError).toBe(true);
-    expect((await empty.call("create_lane", { backlog_item_id: world.itemA, name: "x" })).isError).toBe(true);
+    expect((await empty.call("create_lane", { backlog_item_id: world.itemA, name: "x", slug: "x", repo: "example" })).isError).toBe(true);
     expect((await empty.call("finish_task", { task_id: world.taskA })).isError).toBe(true);
     expect(taskIn(await projectOf(world.frontDesk, world.projectA), world.taskA)).toMatchObject({ status: "in_progress" });
   });

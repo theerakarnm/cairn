@@ -7,6 +7,11 @@ export const TOOL_ROLES = {
   // The front desk writes specs until a BA bot exists.
   write_spec: ["ba", "front_desk"],
   create_lane: ["coordinator"],
+  claim_lane: ["engineer"],
+  checkpoint: ["engineer"],
+  pause_for_limit: ["engineer"],
+  close_lane: ["coordinator", "engineer"],
+  worktree_deleted: ["engineer"],
   create_task: ["coordinator"],
   open_pr: ["coordinator"],
   finish_task: ["coordinator"],
