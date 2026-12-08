@@ -66,7 +66,8 @@ Board tables (`src/worker/db/schema.ts`):
 - `writer_token_projects`: the projects a coordinator or engineer token is bound to.
 
 Migration `0003_serious_mach_iv.sql` rebuilds `writer_tokens` to widen the role check to include `engineer`.
-It copies every row, drops the old table, and renames the new one, so the owner must review it before a remote apply.
+D1 ignores `PRAGMA foreign_keys=OFF`, so the migration also rebuilds `writer_token_projects`: it copies the bindings aside, drops both tables, recreates them and restores the rows.
+It was hand-edited after generation for that reason, and its local apply was checked with a binding row present.
 
 The flag fields are `flag_reason`, `flag_chat_url` and `flag_raised_at`.
 They are all null or all set.
