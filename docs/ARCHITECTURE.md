@@ -117,6 +117,17 @@ Chat links render for https URLs without a user name or password, or for an Open
 A thread link renders in place, without a new tab; other links that fail these rules render nothing.
 PR links render only for https URLs without a user name or password.
 Finish times show in Bangkok time.
+Both pages share one layout (`AppShell`), and its header links between `/` and `/lanes`.
+A task card shows its worktree path and how long ago its last checkpoint was, when the lane has them.
+The age uses a clock (`useNow`) that ticks once a minute.
+A link such as `/#board-flagged` scrolls the board to the waiting section.
+
+## Lanes client
+`src/client/lanes/` renders `/lanes`, for the signed-in owner only, behind the same guard as the board.
+`useLanes` polls `GET /api/lanes` like `useBoard`, with the same error and 401 handling.
+The page shows, in order, the run lock banner, a link to the waiting section on the board, and the paused, deletable and stale lists.
+Each list has a count in its heading and a line when it is empty.
+All times show in Bangkok time.
 The done heading shows `doneTotal`, and a line says so when only the latest are listed.
 
 ## Push

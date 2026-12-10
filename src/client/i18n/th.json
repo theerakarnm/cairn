@@ -127,6 +127,52 @@
     "doneLatestOnly": "แสดงเฉพาะ {{count}} รายการล่าสุด",
     "cancelled": "ยกเลิก",
     "finishedAt": "เสร็จเมื่อ {{date}}",
-    "cancelledAt": "ยกเลิกเมื่อ {{date}}"
+    "cancelledAt": "ยกเลิกเมื่อ {{date}}",
+    "lanesLink": "เลนและเครื่องรัน",
+    "worktreePath": "พาธ: {{path}}",
+    "checkpointAge": {
+      "now": "เช็กพอยต์ล่าสุดเมื่อครู่",
+      "minutes": "เช็กพอยต์ล่าสุด {{n}} นาทีที่แล้ว",
+      "hours": "เช็กพอยต์ล่าสุด {{n}} ชั่วโมงที่แล้ว",
+      "days": "เช็กพอยต์ล่าสุด {{n}} วันที่แล้ว"
+    }
+  },
+  "lanes": {
+    "title": "เลน",
+    "boardLink": "กลับไปบอร์ด",
+    "loading": "กำลังโหลดเลน...",
+    "retry": "ลองอีกครั้ง",
+    "banner": {
+      "free": "ไม่มีงานใดถือล็อกการรันอยู่",
+      "blocked": "การรันถูกบล็อกทั้งระบบ จะรันต่อได้หลัง {{time}}",
+      "running": "กำลังรัน: เลน {{lane}}",
+      "project": "โปรเจกต์: {{name}}",
+      "repo": "รีโป: {{repo}}",
+      "path": "พาธ: {{path}}",
+      "leaseEnds": "ล็อกหมดอายุ {{time}}"
+    },
+    "waitingLink": "ดูรายการที่รอคุณบนบอร์ด",
+    "noRepo": "ไม่ระบุรีโป",
+    "pausedTitle": "หยุดเพราะถึงลิมิต ({{count}})",
+    "pausedEmpty": "ไม่มีเลนที่หยุดเพราะถึงลิมิต",
+    "checkpointAt": "เช็กพอยต์ล่าสุด {{time}}",
+    "noCheckpoint": "ยังไม่มีเช็กพอยต์",
+    "resumeAt": "รันต่อได้หลัง {{time}}",
+    "resumeUnknown": "ยังไม่ทราบเวลารันต่อ",
+    "deletableTitle": "ลบได้ ({{count}})",
+    "deletableEmpty": "ไม่มีเลนที่ลบได้",
+    "outcome": {
+      "merged": "รวมแล้ว",
+      "dropped": "ทิ้งแล้ว"
+    },
+    "closedAt": "ปิดเมื่อ {{time}}",
+    "staleTitle": "ค้างนาน ({{count}})",
+    "staleEmpty": "ไม่มีเลนที่ค้างนาน",
+    "reason": {
+      "run_expired": "การรันหมดอายุโดยไม่จบ",
+      "unpushed_old": "มีคอมมิตที่ยังไม่ push มานานแล้ว"
+    },
+    "unpushed": "คอมมิตที่ยังไม่ push: {{count}}",
+    "noPath": "ไม่มีพาธ"
   }
 }

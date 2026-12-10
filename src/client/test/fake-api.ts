@@ -112,6 +112,7 @@ export function installFakeApi() {
   signedInAs(testMe());
   answer("GET /api/config", { turnstileSiteKey: TEST_TURNSTILE_SITE_KEY });
   answer("GET /api/board", { projects: [], flagged: [], done: [], doneTotal: 0 });
+  answer("GET /api/lanes", { banner: { kind: "free" }, paused: [], deletable: [], stale: [] });
 
   vi.stubGlobal(
     "fetch",
