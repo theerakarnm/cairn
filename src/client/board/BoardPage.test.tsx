@@ -408,6 +408,6 @@ describe("lanes link and task card lines", () => {
     await openPage("/#board-flagged");
 
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
-    expect(scrollIntoView.mock.instances[0]).toBe(document.getElementById("board-flagged"));
+    expect(scrollIntoView.mock.instances[0]).toBe(document.getElementById("board-flagged")?.closest("section"));
   });
 });

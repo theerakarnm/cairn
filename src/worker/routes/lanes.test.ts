@@ -22,8 +22,7 @@ async function idOf(outcome: Promise<{ data: Record<string, unknown> }>) {
   return id;
 }
 
-/** A lane paused without a resume time, so the shared run lock stays free for other tests. */
-async function seedPausedLane() {
+async function seedClaimedLane() {
   const frontDesk = await connectMcp(await issueToken(unique("example-front_desk"), "front_desk"));
   const slug = unique("example-lanes");
   const projectId = await idOf(frontDesk.call("create_project", { name: `Lanes ${slug}`, slug }));
@@ -32,8 +31,14 @@ async function seedPausedLane() {
   const laneId = await idOf(coordinator.call("create_lane", { backlog_item_id: itemId, name: "api", slug: "api", repo: "example" }));
   const engineer = await connectMcp(await issueToken(unique("example-engineer"), "engineer", [slug]));
   await engineer.call("claim_lane", { lane_id: laneId, model: "example-model", effort: "high" });
+  return { engineer, laneId, projectName: `Lanes ${slug}` };
+}
+
+/** A lane paused without a resume time, so the shared run lock stays free for other tests. */
+async function seedPausedLane() {
+  const { engineer, laneId, projectName } = await seedClaimedLane();
   await engineer.call("pause_for_limit", { lane_id: laneId, commit_sha: "abc1234", notes: `${NOTE_FIRST}\n${NOTE_SECOND}`, dirty_files: 1, unpushed_commits: 2 });
-  return { laneId, projectName: `Lanes ${slug}` };
+  return { laneId, projectName };
 }
 
 function lanesRequest(headers: Record<string, string>) {
@@ -68,6 +73,19 @@ describe("GET /api/lanes", () => {
     expect(Object.keys(page).sort()).toEqual(["banner", "deletable", "paused", "stale"]);
     expect(page.paused.find((entry) => entry.laneId === laneId)).toMatchObject({ laneName: "api", projectName, repo: "example", firstNoteLine: NOTE_FIRST, resumeAfter: null });
     expect(page.stale.map((entry) => entry.laneId)).not.toContain(laneId);
+  });
+
+  it("lists a merged, clean lane as deletable until its worktree is recorded as deleted", async () => {
+    const { engineer, laneId } = await seedClaimedLane();
+    await engineer.call("checkpoint", { lane_id: laneId, commit_sha: "abc1234", notes: "clean", dirty_files: 0, unpushed_commits: 0, end_run: true });
+    await engineer.call("close_lane", { lane_id: laneId, outcome: "merged", dirty_files: 0, unpushed_commits: 0 });
+    const owner = apiAs(await createTestUser());
+    const idsIn = async (part: "deletable" | "stale" | "paused") => ((await (await owner.get("/api/lanes")).json()) as LanesPage)[part].map((entry) => entry.laneId);
+
+    expect(await idsIn("deletable")).toContain(laneId);
+
+    expect((await engineer.call("worktree_deleted", { lane_id: laneId })).data).toEqual({ outcome: "deleted" });
+    for (const part of ["deletable", "stale", "paused"] as const) expect(await idsIn(part)).not.toContain(laneId);
   });
 
   it.each(["post", "put", "patch", "delete"] as const)("answers 404 to %s, because the lanes page has no write path", async (method) => {
