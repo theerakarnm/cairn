@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import th from "../i18n/th.json";
 import { answerBoard, backlogCard, doneEntry, flaggedTask, projectRow, taskCard } from "../test/board";
 import { answer, apiError, requestsTo, signedOut } from "../test/fake-api";
@@ -354,5 +354,60 @@ describe("signed-out state", () => {
 
     await waitFor(() => expect(screen.queryByRole("heading", { level: 2, name: "Alpha" })).toBeNull());
     await screen.findByRole("heading", { level: 1, name: th.pages.login.title });
+  });
+});
+
+describe("lanes link and task card lines", () => {
+  const AT = 1_700_000_000_000;
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("links the board header to the lanes page", async () => {
+    answerBoard({});
+    await openPage("/");
+
+    expect(screen.getByRole("link", { name: th.board.lanesLink }).getAttribute("href")).toBe("/lanes");
+  });
+
+  it("shows the worktree path and the checkpoint age, and keeps the title, chat and PR links", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(AT + 5 * 3_600_000);
+    answerBoard({
+      projects: [
+        projectRow("p1", {
+          name: "Alpha",
+          inProgress: [taskCard("t1", { title: "Tasked", worktreePath: "/work/example/t1", checkpointAt: AT, prUrl: "https://pr.example.com/1" })],
+        }),
+      ],
+    });
+    await openPage("/");
+
+    const card = within(await screen.findByRole("region", { name: "Alpha" })).getByRole("listitem");
+    expect(within(card).getByText("Tasked")).toBeTruthy();
+    expect(within(card).getByText(th.board.worktreePath.replace("{{path}}", "/work/example/t1"))).toBeTruthy();
+    expect(within(card).getByText(th.board.checkpointAge.hours.replace("{{n}}", "5"))).toBeTruthy();
+    expect(within(card).getByRole("link", { name: th.board.chatLabel.replace("{{title}}", "Tasked") })).toBeTruthy();
+    expect(within(card).getByRole("link", { name: th.board.prLabel.replace("{{title}}", "Tasked") })).toBeTruthy();
+  });
+
+  it("shows no path or age line when the lane has no worktree", async () => {
+    answerBoard({ projects: [projectRow("p1", { name: "Alpha", inProgress: [taskCard("t1")] })] });
+    await openPage("/");
+
+    const card = within(await screen.findByRole("region", { name: "Alpha" })).getByRole("listitem");
+    expect(card.textContent).not.toContain(th.board.worktreePath.replace("{{path}}", ""));
+    expect(card.textContent).not.toContain("เช็กพอยต์");
+  });
+
+  it("scrolls the waiting section into view when the address has its hash", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    answerBoard({ projects: [projectRow("p1")], flagged: [flaggedTask("t1")] });
+    await openPage("/#board-flagged");
+
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(scrollIntoView.mock.instances[0]).toBe(document.getElementById("board-flagged")?.closest("section"));
   });
 });

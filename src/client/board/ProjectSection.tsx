@@ -21,7 +21,7 @@ function isEmpty({ queue, spec, inProgress, prOpen }: ProjectRow) {
 }
 
 /** One project: its four columns, or a single line when it has no open work. */
-export function ProjectSection({ project }: { project: ProjectRow }) {
+export function ProjectSection({ project, now }: { project: ProjectRow; now: number }) {
   const { t } = useTranslation();
   const headingId = `project-${project.id}`;
 
@@ -46,12 +46,12 @@ export function ProjectSection({ project }: { project: ProjectRow }) {
           </Column>
           <Column title={t("board.columns.inProgress")} count={project.inProgress.length}>
             {project.inProgress.map((card) => (
-              <TaskCardView key={card.id} card={card} />
+              <TaskCardView key={card.id} card={card} now={now} />
             ))}
           </Column>
           <Column title={t("board.columns.prOpen")} count={project.prOpen.length}>
             {project.prOpen.map((card) => (
-              <TaskCardView key={card.id} card={card} />
+              <TaskCardView key={card.id} card={card} now={now} />
             ))}
           </Column>
         </div>

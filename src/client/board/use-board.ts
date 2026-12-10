@@ -16,7 +16,7 @@ const boardQuery = queryOptions({
   refetchIntervalInBackground: false,
 });
 
-function isUnauthorized(error: unknown) {
+export function isUnauthorized(error: unknown) {
   return error instanceof ApiRequestError && error.status === 401;
 }
 

@@ -18,7 +18,7 @@ export function FlaggedSection({ cards }: { cards: readonly FlaggedCard[] }) {
   if (cards.length === 0) return null;
 
   return (
-    <section aria-labelledby="board-flagged" className="mb-10 border-2 border-rule p-4">
+    <section aria-labelledby="board-flagged" className="mb-10 scroll-mt-6 border-2 border-rule p-4">
       <h2 id="board-flagged" className="m-0 mb-4 text-2xl font-extrabold">
         {t("board.flaggedTitle", { count: cards.length })}
       </h2>

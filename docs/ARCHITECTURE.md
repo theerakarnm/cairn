@@ -35,6 +35,7 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/auth/*` | Better Auth, rate limited by IP |
 | `/api/me` | signed-in owner |
 | `/api/board` | signed-in owner, `GET` only |
+| `/api/lanes` | signed-in owner, `GET` only |
 | `/api/push/*` | signed-in owner |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
 
@@ -90,6 +91,9 @@ Details and operator steps: [MCP.md](MCP.md).
 
 ## Board read
 `GET /api/board` is the only read of the board and has no write method.
+`GET /api/lanes` is the read behind the lanes page, also with no write method.
+It sits behind `requireSession`, so a writer token gets 401 and no notes leave the worker.
+`readLaneRows` (`src/worker/db/board.ts`) reads the lanes with a worktree and the one run lock in one `db.batch`, and the pure `shapeLanes(rows, now)` returns the banner and the paused, deletable and stale lists.
 It sits behind `requireSession`, so a writer token or a session of a former owner gets 401.
 `readBoardRows` (`src/worker/db/board.ts`) runs one `db.batch`, which is one consistent snapshot, and filters every query with `inScope`.
 The owner route passes the scope `{ kind: "all" }`.
@@ -113,6 +117,17 @@ Chat links render for https URLs without a user name or password, or for an Open
 A thread link renders in place, without a new tab; other links that fail these rules render nothing.
 PR links render only for https URLs without a user name or password.
 Finish times show in Bangkok time.
+Both pages share one layout (`AppShell`), and its header links between `/` and `/lanes`.
+A task card shows its worktree path and how long ago its last checkpoint was, when the lane has them.
+The age uses a clock (`useNow`) that ticks once a minute.
+A link such as `/#board-flagged` scrolls the board to the waiting section.
+
+## Lanes client
+`src/client/lanes/` renders `/lanes`, for the signed-in owner only, behind the same guard as the board.
+`useLanes` polls `GET /api/lanes` like `useBoard`, with the same error and 401 handling.
+The page shows, in order, the run lock banner, a link to the waiting section on the board, and the paused, deletable and stale lists.
+Each list has a count in its heading and a line when it is empty.
+All times show in Bangkok time.
 The done heading shows `doneTotal`, and a line says so when only the latest are listed.
 
 ## Push
