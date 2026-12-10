@@ -35,6 +35,7 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/auth/*` | Better Auth, rate limited by IP |
 | `/api/me` | signed-in owner |
 | `/api/board` | signed-in owner, `GET` only |
+| `/api/lanes` | signed-in owner, `GET` only |
 | `/api/push/*` | signed-in owner |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
 
@@ -90,6 +91,9 @@ Details and operator steps: [MCP.md](MCP.md).
 
 ## Board read
 `GET /api/board` is the only read of the board and has no write method.
+`GET /api/lanes` is the read behind the lanes page, also with no write method.
+It sits behind `requireSession`, so a writer token gets 401 and no notes leave the worker.
+`readLaneRows` (`src/worker/db/board.ts`) reads the lanes with a worktree and the one run lock in one `db.batch`, and the pure `shapeLanes(rows, now)` returns the banner and the paused, deletable and stale lists.
 It sits behind `requireSession`, so a writer token or a session of a former owner gets 401.
 `readBoardRows` (`src/worker/db/board.ts`) runs one `db.batch`, which is one consistent snapshot, and filters every query with `inScope`.
 The owner route passes the scope `{ kind: "all" }`.

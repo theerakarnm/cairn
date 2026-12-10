@@ -22,7 +22,7 @@ const item = (id: string, over: Partial<ItemRow> = {}): ItemRow => ({
   ...over,
 });
 
-const lane = (id: string, backlogItemId: string, name = `lane-${id}`): LaneRow => ({ id, backlogItemId, name });
+const lane = (id: string, backlogItemId: string, name = `lane-${id}`, over: Partial<LaneRow> = {}): LaneRow => ({ id, backlogItemId, name, worktreePath: null, lastWipAt: null, ...over });
 
 const task = (id: string, laneId: string, over: Partial<TaskRow> = {}): TaskRow => ({
   id,
@@ -101,11 +101,19 @@ describe("task columns", () => {
 
     const { inProgress, prOpen } = firstProject(board);
     expect(inProgress).toEqual([
-      { id: "t2", title: "Task t2", backlogTitle: "Group A", laneName: "ui", chatUrl: "https://chat.example.com/t2", prUrl: null, isFlagged: false },
-      { id: "t1", title: "Task t1", backlogTitle: "Group A", laneName: "api", chatUrl: "https://chat.example.com/t1", prUrl: null, isFlagged: false },
+      { id: "t2", title: "Task t2", backlogTitle: "Group A", laneName: "ui", chatUrl: "https://chat.example.com/t2", prUrl: null, isFlagged: false, worktreePath: null, checkpointAt: null },
+      { id: "t1", title: "Task t1", backlogTitle: "Group A", laneName: "api", chatUrl: "https://chat.example.com/t1", prUrl: null, isFlagged: false, worktreePath: null, checkpointAt: null },
     ]);
     expect(prOpen.map((card) => [card.id, card.backlogTitle])).toEqual([["t3", "Group B"]]);
     expect(prOpen[0]?.prUrl).toBe("https://github.com/example/r/pull/1");
+  });
+
+  it("carries the worktree path and last checkpoint time of the task's lane", () => {
+    const board = shapeBoard(
+      rows({ backlogItems: [item("a")], lanes: [lane("l1", "a", "api", { worktreePath: "~/wt/example/api", lastWipAt: 77 })], tasks: [task("t1", "l1")] }),
+    );
+
+    expect(firstProject(board).inProgress[0]).toMatchObject({ worktreePath: "~/wt/example/api", checkpointAt: 77 });
   });
 
   it("puts the most recently moved task on top across backlog items, ties by id desc", () => {

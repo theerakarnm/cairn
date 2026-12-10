@@ -17,6 +17,8 @@ export const taskCard = (id: string, over: Partial<TaskCard> = {}): TaskCard => 
   chatUrl: `https://chat.example.com/${id}`,
   prUrl: null,
   isFlagged: false,
+  worktreePath: null,
+  checkpointAt: null,
   ...over,
 });
 

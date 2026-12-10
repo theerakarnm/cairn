@@ -38,7 +38,7 @@ async function seedProject() {
   const coordinator = await bot("coordinator", [slug]);
   const laneId = await idOf(coordinator.call("create_lane", { backlog_item_id: worked, name: "api", slug: "api", repo: "example" }));
   const taskId = await idOf(coordinator.call("create_task", { lane_id: laneId, title: "Build it", chat_url: CHAT }));
-  return { frontDesk, coordinator, projectId, name, queued, specced, taskId };
+  return { frontDesk, coordinator, slug, projectId, name, queued, specced, laneId, taskId };
 }
 
 async function ownerBoard() {
@@ -81,6 +81,19 @@ describe("GET /api/board", () => {
     expect(project?.queue.map((card) => card.id)).toEqual([queued]);
     expect(project?.spec.map((card) => card.id)).toEqual([specced]);
     expect(project?.inProgress).toMatchObject([{ id: taskId, backlogTitle: "Worked idea", laneName: "api" }]);
+  });
+
+  it("shows where each in-progress lane lives and when it last checkpointed", async () => {
+    const { projectId, slug, laneId, taskId } = await seedProject();
+    const inProgress = async () => (await ownerBoard()).projects.find((entry) => entry.id === projectId)?.inProgress;
+
+    expect(await inProgress()).toMatchObject([{ id: taskId, worktreePath: "~/wt/example/api", checkpointAt: null }]);
+
+    const engineer = await connectMcp(await issueToken(unique("example-engineer"), "engineer", [slug]));
+    await engineer.call("checkpoint", { lane_id: laneId, commit_sha: "abc1234", notes: "Saved work", dirty_files: 0, unpushed_commits: 0 });
+
+    const [card] = (await inProgress()) ?? [];
+    expect(card?.checkpointAt).toEqual(expect.any(Number));
   });
 
   it("shows flagged cards and finished tasks", async () => {

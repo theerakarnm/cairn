@@ -3,9 +3,10 @@ import type { TaskStatus } from "../db/task-moves";
 
 type ItemRow = BoardRows["backlogItems"][number];
 type TaskRow = BoardRows["tasks"][number];
+type LaneRow = BoardRows["lanes"][number];
 
 export type BacklogCard = { id: string; title: string; chatUrl: string; isFlagged: boolean };
-export type TaskCard = { id: string; title: string; backlogTitle: string; laneName: string; chatUrl: string; prUrl: string | null; isFlagged: boolean };
+export type TaskCard = { id: string; title: string; backlogTitle: string; laneName: string; chatUrl: string; prUrl: string | null; isFlagged: boolean; worktreePath: string | null; checkpointAt: number | null };
 
 export type ProjectRow = {
   id: string;
@@ -70,17 +71,19 @@ function columnOf(status: TaskStatus): OpenColumn {
   }
 }
 
-function taskCards(placed: readonly { task: TaskRow; backlogItem: ItemRow; laneName: string }[]): TaskCard[] {
+function taskCards(placed: readonly { task: TaskRow; backlogItem: ItemRow; lane: LaneRow }[]): TaskCard[] {
   return [...placed]
     .sort((a, b) => newestFirst({ id: a.task.id, at: a.task.movedAt }, { id: b.task.id, at: b.task.movedAt }))
-    .map(({ task, backlogItem, laneName }) => ({
+    .map(({ task, backlogItem, lane }) => ({
       id: task.id,
       title: task.title,
       backlogTitle: backlogItem.title,
-      laneName,
+      laneName: lane.name,
       chatUrl: task.chatUrl,
       prUrl: task.prUrl,
       isFlagged: task.flagRaisedAt !== null,
+      worktreePath: lane.worktreePath,
+      checkpointAt: lane.lastWipAt,
     }));
 }
 
@@ -94,7 +97,7 @@ function backlogCards(items: readonly ItemRow[], column: ItemRow["column"], hasL
 type Ctx = {
   laneNamesByItem: Map<string, string[]>;
   projectNames: Map<string, string>;
-  lanes: Map<string, BoardRows["lanes"][number]>;
+  lanes: Map<string, LaneRow>;
   items: Map<string, ItemRow>;
 };
 
@@ -140,11 +143,11 @@ function doneEntries(rows: BoardRows, ctx: Ctx): DoneEntry[] {
 
 function projectRow(project: BoardRows["projects"][number], rows: BoardRows, ctx: Ctx, hasLanes: ReadonlySet<string>): ProjectRow {
   const items = rows.backlogItems.filter((entry) => entry.projectId === project.id);
-  const placed: Record<OpenColumn, { task: TaskRow; backlogItem: ItemRow; laneName: string }[]> = { inProgress: [], prOpen: [], ended: [] };
+  const placed: Record<OpenColumn, { task: TaskRow; backlogItem: ItemRow; lane: LaneRow }[]> = { inProgress: [], prOpen: [], ended: [] };
   for (const task of rows.tasks) {
     if (task.projectId !== project.id) continue;
     const lane = required(ctx.lanes.get(task.laneId), "a lane");
-    placed[columnOf(task.status)].push({ task, backlogItem: required(ctx.items.get(lane.backlogItemId), "a backlog item"), laneName: lane.name });
+    placed[columnOf(task.status)].push({ task, backlogItem: required(ctx.items.get(lane.backlogItemId), "a backlog item"), lane });
   }
   return {
     id: project.id,
