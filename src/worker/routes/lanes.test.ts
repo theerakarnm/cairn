@@ -33,7 +33,7 @@ async function seedPausedLane() {
   const engineer = await connectMcp(await issueToken(unique("example-engineer"), "engineer", [slug]));
   await engineer.call("claim_lane", { lane_id: laneId, model: "example-model", effort: "high" });
   await engineer.call("pause_for_limit", { lane_id: laneId, commit_sha: "abc1234", notes: `${NOTE_FIRST}\n${NOTE_SECOND}`, dirty_files: 1, unpushed_commits: 2 });
-  return { laneId };
+  return { laneId, projectName: `Lanes ${slug}` };
 }
 
 function lanesRequest(headers: Record<string, string>) {
@@ -57,7 +57,7 @@ describe("GET /api/lanes", () => {
   });
 
   it("gives the owner the four parts, with the first note line of a paused lane and no more", async () => {
-    const { laneId } = await seedPausedLane();
+    const { laneId, projectName } = await seedPausedLane();
 
     const response = await apiAs(await createTestUser()).get("/api/lanes");
 
@@ -66,7 +66,7 @@ describe("GET /api/lanes", () => {
     expect(text).not.toContain(NOTE_SECOND);
     const page: LanesPage = JSON.parse(text);
     expect(Object.keys(page).sort()).toEqual(["banner", "deletable", "paused", "stale"]);
-    expect(page.paused.find((entry) => entry.laneId === laneId)).toMatchObject({ laneName: "api", repo: "example", firstNoteLine: NOTE_FIRST, resumeAfter: null });
+    expect(page.paused.find((entry) => entry.laneId === laneId)).toMatchObject({ laneName: "api", projectName, repo: "example", firstNoteLine: NOTE_FIRST, resumeAfter: null });
     expect(page.stale.map((entry) => entry.laneId)).not.toContain(laneId);
   });
 
