@@ -41,6 +41,11 @@ export type Board = { projects: ProjectRow[]; flagged: FlaggedCard[]; done: Done
 
 type Ranked = { id: string; at: number };
 
+/** A backlog item or task waits on the owner while its flag is up. Every page that shows "waiting" asks this. */
+export function isFlagged(row: { flagRaisedAt: number | null }) {
+  return row.flagRaisedAt !== null;
+}
+
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Newest first; equal times fall back to the id, so the order never depends on row order. */
@@ -81,7 +86,7 @@ function taskCards(placed: readonly { task: TaskRow; backlogItem: ItemRow; lane:
       laneName: lane.name,
       chatUrl: task.chatUrl,
       prUrl: task.prUrl,
-      isFlagged: task.flagRaisedAt !== null,
+      isFlagged: isFlagged(task),
       worktreePath: lane.worktreePath,
       checkpointAt: lane.lastWipAt,
     }));
@@ -91,7 +96,7 @@ function backlogCards(items: readonly ItemRow[], column: ItemRow["column"], hasL
   return items
     .filter((entry) => entry.column === column && !hasLanes.has(entry.id))
     .sort((a, b) => newestFirst({ id: a.id, at: a.movedAt }, { id: b.id, at: b.movedAt }))
-    .map((entry) => ({ id: entry.id, title: entry.title, chatUrl: entry.chatUrl, isFlagged: entry.flagRaisedAt !== null }));
+    .map((entry) => ({ id: entry.id, title: entry.title, chatUrl: entry.chatUrl, isFlagged: isFlagged(entry) }));
 }
 
 type Ctx = {

@@ -27,6 +27,9 @@ const target = z.strictObject({ kind: z.enum(["backlog_item", "task"]), id });
 
 const wip = { commit_sha: commitSha, notes, dirty_files: count, unpushed_commits: count };
 
+/** How many lanes one list_lanes call returns: the default and the most a bot may ask for. */
+export const LIST_LANES_LIMIT = { default: 50, max: 200 } as const;
+
 /** Tool arguments by tool name. Unknown arguments are refused. */
 export const TOOL_INPUTS = {
   create_project: z.strictObject({ name: text(100), slug: pathSegment }),
@@ -53,4 +56,7 @@ export const TOOL_INPUTS = {
   list_projects: z.strictObject({}),
   get_project: z.strictObject({ project_id: id }),
   get_backlog_item: z.strictObject({ backlog_item_id: id }),
+  list_lanes: z.strictObject({ project_id: id, limit: z.number().int().min(1).max(LIST_LANES_LIMIT.max).default(LIST_LANES_LIMIT.default) }),
+  get_lane: z.strictObject({ lane_id: id }),
+  get_task: z.strictObject({ task_id: id }),
 } as const;

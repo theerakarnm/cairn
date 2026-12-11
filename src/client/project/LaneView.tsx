@@ -1,0 +1,145 @@
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import type { LanePage, LanePageTask } from "../../worker/board/shape-project";
+import { ExternalLink } from "../board/ExternalLink";
+import { formatFinishedAt } from "../board/format-date";
+import { useNow } from "../board/use-now";
+import { agoText, LaneKeyLabel, LaneStateBadge, ProgressBar, TaskStatusBadge, WaitingPill } from "./Badges";
+
+type Lane = LanePage["lane"];
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </>
+  );
+}
+
+function counted(tasks: readonly LanePageTask[]) {
+  const kept = tasks.filter((task) => task.status !== "cancelled");
+  return { done: kept.filter((task) => task.status === "done").length, total: kept.length };
+}
+
+function Head({ lane, tasks }: { lane: Lane; tasks: readonly LanePageTask[] }) {
+  const { t } = useTranslation();
+  const { done, total } = counted(tasks);
+  return (
+    <div className="em-lane-head">
+      <div className="em-row">
+        <LaneKeyLabel lane={lane} />
+        {lane.isWaiting && <WaitingPill />}
+        <LaneStateBadge state={lane.state} />
+      </div>
+      <h1 className="em-heading-l">{lane.name}</h1>
+      <div className="em-progress-row">
+        <ProgressBar done={done} total={total} />
+        <span className="em-caption em-muted">{t("lanePage.progress", { done, total })}</span>
+      </div>
+    </div>
+  );
+}
+
+function RunPanel({ lane }: { lane: Lane }) {
+  const { t } = useTranslation();
+  const now = useNow();
+  const unknown = t("lanePage.unknown");
+  return (
+    <section aria-labelledby="lane-run" className="em-panel">
+      <h2 id="lane-run" className="em-heading-s em-thai">
+        {t("lanePage.run")}
+      </h2>
+      <dl className="em-kv">
+        <Field label={t("lanePage.repo")}>{lane.repo === null ? unknown : <span className="em-data">{lane.repo}</span>}</Field>
+        <Field label={t("lanePage.branch")}>{lane.branch === null ? unknown : <span className="em-data">{lane.branch}</span>}</Field>
+        <Field label={t("lanePage.pr")}>
+          {lane.prUrl === null ? (
+            t("lanePage.none")
+          ) : (
+            <ExternalLink url={lane.prUrl} label={t("lanePage.prLabel", { name: lane.name })}>
+              {t("lanePage.prLink")}
+            </ExternalLink>
+          )}
+        </Field>
+        <Field label={t("lanePage.model")}>
+          {lane.model === null ? unknown : lane.effort === null ? lane.model : t("lanePage.modelValue", { model: lane.model, effort: lane.effort })}
+        </Field>
+        <Field label={t("lanePage.attempts")}>{t("lanePage.attemptsValue", { count: lane.attempts ?? 0 })}</Field>
+        <Field label={t("lanePage.checkpoint")}>
+          {lane.lastWipAt === null ? t("lanePage.none") : t("lanePage.checkpointValue", { time: formatFinishedAt(lane.lastWipAt), age: agoText(t, lane.lastWipAt, now) })}
+        </Field>
+      </dl>
+    </section>
+  );
+}
+
+function MachinePanel({ lane }: { lane: Lane }) {
+  const { t } = useTranslation();
+  const unknown = t("lanePage.unknown");
+  return (
+    <section aria-labelledby="lane-machine" className="em-panel em-panel--sunken">
+      <h2 id="lane-machine" className="em-heading-s em-thai">
+        {t("lanePage.machine")}
+      </h2>
+      <dl className="em-kv">
+        <Field label={t("lanePage.worktree")}>{lane.worktreePath === null ? unknown : <span className="em-data">{lane.worktreePath}</span>}</Field>
+        <Field label={t("lanePage.dirty")}>{lane.dirtyFiles === null ? unknown : t("lanePage.dirtyValue", { count: lane.dirtyFiles })}</Field>
+        <Field label={t("lanePage.unpushed")}>{lane.unpushedCommits === null ? unknown : t("lanePage.unpushedValue", { count: lane.unpushedCommits })}</Field>
+      </dl>
+      <div className="em-note">
+        <span className="em-caption em-subtle">{lane.lastWipAt === null ? t("lanePage.note") : t("lanePage.noteAt", { time: formatFinishedAt(lane.lastWipAt) })}</span>
+        <p className="em-note-text">{lane.notes ?? t("lanePage.noNote")}</p>
+      </div>
+    </section>
+  );
+}
+
+function TaskRow({ task }: { task: LanePageTask }) {
+  const { t } = useTranslation();
+  return (
+    <li className={`em-task-row ${task.isFlagged ? "em-task-row--waiting" : ""}`}>
+      <span className="em-task-title em-body-s">{task.title}</span>
+      <span className="em-task-checklist em-caption em-subtle">{t("lanePage.noChecklist")}</span>
+      <span className="em-task-badge">{task.isFlagged ? <WaitingPill /> : <TaskStatusBadge status={task.status} />}</span>
+    </li>
+  );
+}
+
+function Tasks({ tasks }: { tasks: readonly LanePageTask[] }) {
+  const { t } = useTranslation();
+  const done = tasks.filter((task) => task.status === "done").length;
+  return (
+    <section aria-labelledby="lane-tasks" className="em-stack">
+      <div className="em-section-head">
+        <h2 id="lane-tasks" className="em-heading-m em-thai em-grow">
+          {t("lanePage.tasks")}
+        </h2>
+        <span className="em-caption em-subtle">{t("lanePage.taskCount", { count: tasks.length, done })}</span>
+      </div>
+      {tasks.length === 0 ? (
+        <p className="em-caption em-muted">{t("lanePage.tasksEmpty")}</p>
+      ) : (
+        <ul className="em-card">
+          {tasks.map((task) => (
+            <TaskRow key={task.id} task={task} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** One lane: who and where it runs, what is on the machine, and its tasks. */
+export function LaneView({ page }: { page: LanePage }) {
+  return (
+    <>
+      <Head lane={page.lane} tasks={page.tasks} />
+      <div className="em-panels">
+        <RunPanel lane={page.lane} />
+        <MachinePanel lane={page.lane} />
+      </div>
+      <Tasks tasks={page.tasks} />
+    </>
+  );
+}

@@ -36,6 +36,7 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/me` | signed-in owner |
 | `/api/board` | signed-in owner, `GET` only |
 | `/api/lanes` | signed-in owner, `GET` only |
+| `/api/projects/:project`, `/api/projects/:project/lanes/:lane` | signed-in owner, `GET` only |
 | `/api/push/*` | signed-in owner |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
 
@@ -108,6 +109,20 @@ It never selects spec text.
 
 The board read still loads every task, so it grows with the done tasks.
 
+## Project and lane read
+`GET /api/projects/:project` and `GET /api/projects/:project/lanes/:lane` are the reads behind the project and lane pages, with no write method and behind `requireSession`.
+A project is named by its slug.
+A lane is named by its slug inside that project; only a lane with no slug is named by its id, and a slug match always wins.
+A lane of another project is never found through this project, and every miss answers 404 `NOT_FOUND`.
+`src/worker/db/project-page.ts` reads the rows (one `db.batch` for the project's items, lanes and tasks), never the spec text.
+The pure `shapeProjectPage` and `shapeLanePage` (`src/worker/board/shape-project.ts`) shape them:
+
+- A feature is a backlog item. It is done when it has at least one lane and every lane is merged or dropped. There is no column for it.
+- A lane is waiting when one of its tasks is flagged, by the board's own flag check (`isFlagged` in `shape-board.ts`). A feature is waiting when its item is flagged or one of its lanes is waiting.
+- The project's repos are its lanes' repos, once each, sorted, without the lanes that have none.
+- A lane whose backlog item is not in the rows goes to `unfiledLanes`, so it cannot drop off the page.
+- The counts are the board's columns for this project.
+
 ## Board client
 `src/client/board/` renders the board.
 `useBoard` polls every 30 seconds while the tab is visible and refetches on focus.
@@ -129,6 +144,15 @@ The page shows, in order, the run lock banner, a link to the waiting section on 
 Each list has a count in its heading and a line when it is empty.
 All times show in Bangkok time.
 The done heading shows `doneTotal`, and a line says so when only the latest are listed.
+
+## Project and lane client
+`src/client/project/` renders `/p/:project` and `/p/:project/l/:lane`, for the signed-in owner only.
+They poll like the board, and a 404 shows a not-found page.
+Links encode each path part with `encodeURIComponent`; a lane without a slug is linked by its id and labelled as having no identity.
+The project page has three views in the `tab` query: open features (rows open in place to show their lanes), every lane, and done features.
+Task rows show "ยังไม่มี checklist" until checklists exist.
+The pages use the Everymeet look from the redesign: `src/client/styles/everymeet.css` sets its tokens as `--em-*` on the `.em` wrapper only, so the app's own tokens stay as they are.
+A deep link reloads like any page: `run_worker_first` covers only `/api/*`, so the asset handler serves `index.html` (`src/shared/spa-fallback.test.ts` checks the config).
 
 ## Push
 - `GET /api/push/public-key` returns the VAPID public key.

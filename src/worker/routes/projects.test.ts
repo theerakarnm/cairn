@@ -1,0 +1,176 @@
+import { env } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import { app } from "../app";
+import type { LanePage, ProjectPage } from "../board/shape-project";
+import { apiAs, bodyOf } from "../test/api";
+import { connectMcp, issueToken } from "../test/mcp";
+import { testEnv } from "../test/test-browser";
+import { createTestUser } from "../test/users";
+
+let counter = 0;
+function unique(prefix: string) {
+  counter += 1;
+  return `${prefix}-${counter}`;
+}
+
+const CHAT = "https://chat.example.com/room/1";
+const SPEC_TEXT = "SPEC-TEXT-THAT-STAYS-OFF-THE-PROJECT-PAGE";
+
+async function idOf(outcome: Promise<{ data: Record<string, unknown> }>) {
+  const { id } = (await outcome).data;
+  if (typeof id !== "string") throw new Error("the tool did not return an id");
+  return id;
+}
+
+/** One project with a specced backlog item, a lane on it with one flagged task, and the bots that made them. Slugs are unique, because the test database is shared. */
+async function seedProject() {
+  const frontDesk = await connectMcp(await issueToken(unique("example-front_desk"), "front_desk"));
+  const slug = unique("example-project");
+  const projectId = await idOf(frontDesk.call("create_project", { name: `Project ${slug}`, slug }));
+  const itemId = await idOf(frontDesk.call("create_backlog_item", { project_id: projectId, title: "Detector hardening", chat_url: CHAT }));
+  await frontDesk.call("write_spec", { backlog_item_id: itemId, spec: SPEC_TEXT });
+  const coordinator = await connectMcp(await issueToken(unique("example-coordinator"), "coordinator", [slug]));
+  const laneId = await idOf(coordinator.call("create_lane", { backlog_item_id: itemId, name: "Merge branches", slug: "lane-a", repo: "example" }));
+  const taskId = await idOf(coordinator.call("create_task", { lane_id: laneId, title: "Set the secret", chat_url: CHAT }));
+  await coordinator.call("raise_flag", { target: { kind: "task", id: taskId }, reason: "Set the token", chat_url: CHAT });
+  return { coordinator, slug, projectId, itemId, laneId, taskId };
+}
+
+/** A lane made before lanes had slugs, as an old row would be. */
+async function insertLaneWithoutSlug(projectId: string, itemId: string, id: string = crypto.randomUUID()) {
+  await env.DB.prepare("INSERT INTO lanes (id, backlog_item_id, project_id, name, created_at) VALUES (?1, ?2, ?3, 'Old lane', ?4)")
+    .bind(id, itemId, projectId, 1_700_000_000_000)
+    .run();
+  return id;
+}
+
+async function ownerGet(path: string) {
+  return apiAs(await createTestUser()).get(path);
+}
+
+async function lanePage(projectSlug: string, laneKey: string) {
+  const response = await ownerGet(`/api/projects/${projectSlug}/lanes/${laneKey}`);
+  expect(response.status).toBe(200);
+  return bodyOf<LanePage>(response);
+}
+
+describe("GET /api/projects/:project", () => {
+  it("answers 401 without a session and to a writer token", async () => {
+    const { slug } = await seedProject();
+    const token = await issueToken(unique("example-front_desk"), "front_desk");
+
+    const headerSets: Record<string, string>[] = [{}, { Authorization: `Bearer ${token}` }];
+    for (const headers of headerSets) {
+      expect((await app.request(`https://cairn.test/api/projects/${slug}`, { headers }, testEnv)).status).toBe(401);
+    }
+  });
+
+  it("gives the owner the project with its features, lanes, repos and what waits on them", async () => {
+    const { slug, projectId, itemId, laneId, taskId } = await seedProject();
+
+    const response = await ownerGet(`/api/projects/${slug}`);
+
+    expect(response.status).toBe(200);
+    const page = await bodyOf<ProjectPage>(response);
+    expect(page.project).toEqual({ id: projectId, name: `Project ${slug}`, slug });
+    expect(page.repos).toEqual(["example"]);
+    expect(page.counts).toEqual({ queue: 0, spec: 0, inProgress: 1, prOpen: 0 });
+    expect(page.features).toEqual([
+      {
+        id: itemId,
+        title: "Detector hardening",
+        column: "spec",
+        isWaiting: true,
+        isDone: false,
+        closedLanes: 0,
+        lanes: [{ id: laneId, slug: "lane-a", name: "Merge branches", state: "new", isWaiting: true, tasksDone: 0, tasksTotal: 1 }],
+      },
+    ]);
+    expect(page.waiting).toEqual([{ kind: "task", id: taskId, title: "Set the secret", reason: "Set the token", lane: { id: laneId, slug: "lane-a" } }]);
+    expect(page.unfiledLanes).toEqual([]);
+  });
+
+  it("never sends spec text", async () => {
+    const { slug } = await seedProject();
+
+    expect(await (await ownerGet(`/api/projects/${slug}`)).text()).not.toContain(SPEC_TEXT);
+  });
+
+  it("answers 404 NOT_FOUND for an unknown project, and to a project id in place of its slug", async () => {
+    const { projectId } = await seedProject();
+
+    for (const key of ["no-such-project", projectId]) {
+      const response = await ownerGet(`/api/projects/${key}`);
+      expect(response.status).toBe(404);
+      expect((await bodyOf<{ error: { code: string } }>(response)).error.code).toBe("NOT_FOUND");
+    }
+  });
+
+  it.each(["post", "put", "patch", "delete"] as const)("answers 404 to %s, because the project page has no write path", async (method) => {
+    const { slug } = await seedProject();
+
+    expect((await apiAs(await createTestUser())[method](`/api/projects/${slug}`, {})).status).toBe(404);
+  });
+});
+
+describe("GET /api/projects/:project/lanes/:lane", () => {
+  it("gives the owner the lane by its slug, with its feature and tasks", async () => {
+    const { slug, itemId, laneId, taskId } = await seedProject();
+
+    const page = await lanePage(slug, "lane-a");
+
+    expect(page.project).toEqual({ name: `Project ${slug}`, slug });
+    expect(page.feature).toEqual({ id: itemId, title: "Detector hardening" });
+    expect(page.lane).toMatchObject({ id: laneId, slug: "lane-a", name: "Merge branches", repo: "example", branch: "lane-a", worktreePath: "~/wt/example/lane-a", isWaiting: true });
+    expect(page.tasks).toEqual([{ id: taskId, title: "Set the secret", status: "in_progress", prUrl: null, isFlagged: true }]);
+  });
+
+  it("finds a lane with no slug by its id", async () => {
+    const { slug, projectId, itemId } = await seedProject();
+    const oldLane = await insertLaneWithoutSlug(projectId, itemId);
+
+    expect((await lanePage(slug, oldLane)).lane).toMatchObject({ id: oldLane, slug: null, name: "Old lane", state: null });
+  });
+
+  it("does not find a lane with a slug by its id", async () => {
+    const { slug, laneId } = await seedProject();
+
+    expect((await ownerGet(`/api/projects/${slug}/lanes/${laneId}`)).status).toBe(404);
+  });
+
+  it("resolves a slug that looks like another lane's id to the lane with that slug", async () => {
+    const { coordinator, slug, projectId, itemId } = await seedProject();
+    const oldLane = await insertLaneWithoutSlug(projectId, itemId);
+    const slugged = await idOf(coordinator.call("create_lane", { backlog_item_id: itemId, name: "Slug lane", slug: oldLane, repo: "example" }));
+
+    expect((await lanePage(slug, oldLane)).lane).toMatchObject({ id: slugged, slug: oldLane, name: "Slug lane" });
+  });
+
+  it("answers 404 for a lane of another project, by slug or by id", async () => {
+    const projectA = await seedProject();
+    const projectB = await seedProject();
+    const oldLaneB = await insertLaneWithoutSlug(projectB.projectId, projectB.itemId);
+    const otherSlug = unique("lane-b");
+    await projectB.coordinator.call("create_lane", { backlog_item_id: projectB.itemId, name: "Only in B", slug: otherSlug, repo: "example" });
+
+    expect((await lanePage(projectB.slug, oldLaneB)).lane.id).toBe(oldLaneB);
+    for (const key of [oldLaneB, otherSlug]) {
+      const response = await ownerGet(`/api/projects/${projectA.slug}/lanes/${key}`);
+      expect(response.status).toBe(404);
+      expect((await bodyOf<{ error: { code: string } }>(response)).error.code).toBe("NOT_FOUND");
+    }
+  });
+
+  it("answers 404 for an unknown lane and for a lane under an unknown project", async () => {
+    const { slug } = await seedProject();
+
+    expect((await ownerGet(`/api/projects/${slug}/lanes/no-such-lane`)).status).toBe(404);
+    expect((await ownerGet("/api/projects/no-such-project/lanes/lane-a")).status).toBe(404);
+  });
+
+  it("answers 401 without a session", async () => {
+    const { slug } = await seedProject();
+
+    expect((await app.request(`https://cairn.test/api/projects/${slug}/lanes/lane-a`, {}, testEnv)).status).toBe(401);
+  });
+});

@@ -64,3 +64,12 @@ export async function moveTask(db: Db, scope: Scope, { taskId, move, prUrl }: Mo
   if (!current) return { outcome: "not_found" };
   return current.status === to ? { outcome: "unchanged" } : { outcome: "conflict", status: current.status };
 }
+
+/** One task. Its project is copied from its lane, so this is the lane's scope too. Null when out of scope. */
+export async function getTask(db: Db, scope: Scope, taskId: string) {
+  const [task] = await db
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.id, taskId), inScope(scope, tasks.projectId)));
+  return task ?? null;
+}

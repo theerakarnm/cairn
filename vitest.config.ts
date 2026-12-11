@@ -43,8 +43,8 @@ export default defineConfig({
         test: {
           name: "client",
           environment: "jsdom",
-          // CSS is ignored in tests by default; contrast.test.ts reads the design tokens.
-          css: { include: [/tokens\.css/] },
+          // CSS is ignored in tests by default; contrast.test.ts and everymeet.test.ts read the design tokens.
+          css: { include: [/tokens\.css/, /everymeet\.css/] },
           include: ["src/client/**/*.test.{ts,tsx}", "src/shared/**/*.test.ts"],
           setupFiles: ["src/client/test/setup.ts"],
         },
