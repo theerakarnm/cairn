@@ -6,6 +6,13 @@ export function formatFinishedAt(epochMs: number) {
   return dateTimeFormat.format(epochMs);
 }
 
+const timeFormat = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", timeStyle: "short" });
+
+/** The clock time alone, in Bangkok time. */
+export function formatClock(epochMs: number) {
+  return timeFormat.format(epochMs);
+}
+
 export type Age = { unit: "now" | "minutes" | "hours" | "days"; count: number };
 
 /** How long ago `epochMs` was, in the largest whole unit. A time in the future counts as now. */

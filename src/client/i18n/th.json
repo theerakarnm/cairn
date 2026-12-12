@@ -245,6 +245,7 @@
   "lanePage": {
     "notFound": "ไม่พบเลนนี้",
     "progress": "task เสร็จ {{done}}/{{total}}",
+    "checklistProgress": "checklist {{done}}/{{total}} จาก {{count}} task",
     "run": "การรัน",
     "repo": "รีโป",
     "branch": "Branch",
@@ -287,6 +288,9 @@
     "checklist": "Checklist",
     "checklistProgress": "{{done}}/{{total}}",
     "checklistEmpty": "ยังไม่มี checklist",
+    "ticked": "ติ๊กแล้ว",
+    "unticked": "ยังไม่ติ๊ก",
+    "tickedAt": "ติ๊ก {{time}}",
     "timeline": "เส้นเวลา",
     "notFinished": "ยังไม่เสร็จ",
     "event": {

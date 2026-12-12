@@ -168,6 +168,39 @@ describe("task page content", () => {
     expect(region(th.taskPage.checklist).getByText(th.taskPage.checklistEmpty)).toBeTruthy();
   });
 
+  it("lists the checklist in order with the time each item was ticked, and the progress", async () => {
+    answerTask(
+      taskPage({
+        checklist: [
+          { id: "c1", text: "Find the failing step", doneAt: AT },
+          { id: "c2", text: "Set the secret", doneAt: null },
+        ],
+      }),
+    );
+    await openPage("/p/khon/l/h-2/t/t1");
+    await screen.findByRole("region", { name: th.taskPage.checklist });
+
+    const panel = region(th.taskPage.checklist);
+    expect(panel.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      `Find the failing step${fill(th.taskPage.tickedAt, { time: "05:13" })}`,
+      `Set the secret${th.taskPage.unticked}`,
+    ]);
+    expect(panel.getByRole("img", { name: th.taskPage.ticked })).toBeTruthy();
+    expect(panel.getAllByRole("img", { name: th.taskPage.unticked })).toHaveLength(1);
+    expect(panel.getByText(fill(th.taskPage.checklistProgress, { done: 1, total: 2 }))).toBeTruthy();
+    expect(panel.queryByText(th.taskPage.checklistEmpty)).toBeNull();
+    expect(document.querySelector(".em-bar-fill--complete")).toBeNull();
+  });
+
+  it("marks the checklist bar complete when every item is ticked", async () => {
+    answerTask(taskPage({ checklist: [{ id: "c1", text: "Only step", doneAt: AT }] }));
+    await openPage("/p/khon/l/h-2/t/t1");
+    await screen.findByRole("region", { name: th.taskPage.checklist });
+
+    expect(region(th.taskPage.checklist).getByText(fill(th.taskPage.checklistProgress, { done: 1, total: 1 }))).toBeTruthy();
+    expect(document.querySelector(".em-checklist-head .em-bar-fill--complete")).not.toBeNull();
+  });
+
   it("lists the timeline in order, names a kind it does not know, and shows what is still to come", async () => {
     const timeline = [
       { kind: "created", at: AT },

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { TaskPage, TimelineEntry } from "../../worker/board/shape-project";
 import { ChatLink, ExternalLink } from "../board/ExternalLink";
-import { formatFinishedAt } from "../board/format-date";
+import { formatClock, formatFinishedAt } from "../board/format-date";
 import { ProgressBar, TaskStatusBadge, WaitingPill } from "./Badges";
 
 type Task = TaskPage["task"];
@@ -93,19 +93,44 @@ function Description({ description }: { description: string | null }) {
   );
 }
 
-// Lane C fills the checklist; until then every task shows the empty state.
-function Checklist() {
+function Tick() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M2.5 6.2l2.3 2.3 4.7-5" />
+    </svg>
+  );
+}
+
+function Checklist({ items }: { items: TaskPage["checklist"] }) {
   const { t } = useTranslation();
+  const done = items.filter((item) => item.doneAt !== null).length;
+  const total = items.length;
   return (
     <section aria-labelledby="task-checklist" className="em-panel em-panel--wide">
       <div className="em-checklist-head">
         <h2 id="task-checklist" className="em-heading-s em-thai">
           {t("taskPage.checklist")}
         </h2>
-        <ProgressBar done={0} total={0} />
-        <span className="em-data">{t("taskPage.checklistProgress", { done: 0, total: 0 })}</span>
+        <ProgressBar done={done} total={total} isComplete={total > 0 && done === total} />
+        <span className="em-data">{t("taskPage.checklistProgress", { done, total })}</span>
       </div>
-      <p className="em-caption em-muted">{t("taskPage.checklistEmpty")}</p>
+      {total === 0 ? (
+        <p className="em-caption em-muted">{t("taskPage.checklistEmpty")}</p>
+      ) : (
+        <ul className="em-checklist">
+          {items.map((item) => (
+            <li key={item.id} className="em-checklist-item">
+              <span className={`em-checkbox ${item.doneAt === null ? "" : "em-checkbox--ticked"}`} role="img" aria-label={t(item.doneAt === null ? "taskPage.unticked" : "taskPage.ticked")}>
+                {item.doneAt !== null && <Tick />}
+              </span>
+              <span className="em-body-s em-thai em-checklist-text">{item.text}</span>
+              <span className={`em-caption em-thai em-subtle ${item.doneAt === null ? "" : "em-data"}`}>
+                {item.doneAt === null ? t("taskPage.unticked") : t("taskPage.tickedAt", { time: formatClock(item.doneAt) })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -151,7 +176,7 @@ export function TaskView({ page }: { page: TaskPage }) {
       {task.flag !== null && <FlagNote flag={task.flag} />}
       <Description description={task.description} />
       <div className="em-panels">
-        <Checklist />
+        <Checklist items={page.checklist} />
         <Timeline entries={page.timeline} isOpen={task.status === "in_progress" || task.status === "pr_open"} />
       </div>
     </>

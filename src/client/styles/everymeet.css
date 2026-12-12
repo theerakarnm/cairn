@@ -660,6 +660,13 @@
 
   .em-task-checklist {
     width: 160px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .em-task-checklist > .em-bar {
+    flex: 1;
   }
 
   .em-task-badge {
@@ -741,6 +748,45 @@
 
   .em-checklist-head > .em-bar {
     flex: 1 1 160px;
+  }
+
+  .em-checklist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .em-checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 0;
+    border-top: 1px solid var(--em-line);
+  }
+
+  .em-checkbox {
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--em-line-control);
+    border-radius: 6px;
+  }
+
+  .em-checkbox--ticked {
+    border-color: var(--em-ink);
+    background: var(--em-ink);
+    color: var(--em-surface);
+  }
+
+  .em-checklist-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .em-timeline {
