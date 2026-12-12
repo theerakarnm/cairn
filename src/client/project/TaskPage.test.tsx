@@ -138,6 +138,17 @@ describe("task page content", () => {
     expect(screen.getByText("example/khon")).toBeTruthy();
   });
 
+  it("renders no javascript: link for a PR or chat URL that is not https", async () => {
+    answerTask(taskPage({}, { prUrl: "javascript:alert(1)", chatUrl: "javascript:alert(2)" }));
+    await openPage("/p/khon/l/h-2/t/t1");
+    await screen.findByRole("heading", { level: 1, name: "Set the CI secret" });
+
+    expect(document.querySelectorAll('a[href^="javascript"]').length).toBe(0);
+    expect(screen.queryByRole("link", { name: fill(th.taskPage.prLinkLabel, { title: "Set the CI secret" }) })).toBeNull();
+    expect(screen.queryByRole("link", { name: fill(th.taskPage.prButtonLabel, { title: "Set the CI secret" }) })).toBeNull();
+    expect(screen.queryByRole("link", { name: fill(th.taskPage.chatLabel, { title: "Set the CI secret" }) })).toBeNull();
+  });
+
   it("shows no PR links and no repo when there are none", async () => {
     answerTask(taskPage({ repo: null }));
     await openPage("/p/khon/l/h-2/t/t1");
