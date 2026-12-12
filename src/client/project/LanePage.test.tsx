@@ -43,9 +43,10 @@ describe("lane page states", () => {
   });
 
   it("shows the error and retries on the button", async () => {
-    answer("GET /api/projects/:project/lanes/:lane", apiError(500, "INTERNAL_ERROR"));
+    // A 5xx is retried three times with backoff (7s), past the test timeout; a 4xx is shown at once.
+    answer("GET /api/projects/:project/lanes/:lane", apiError(429, "RATE_LIMITED"));
     await openPage("/p/khon/l/h-2");
-    expect((await within(screen.getByRole("main")).findByRole("alert")).textContent).toContain(th.errors.api.INTERNAL_ERROR);
+    expect((await within(screen.getByRole("main")).findByRole("alert")).textContent).toContain(th.errors.api.RATE_LIMITED);
 
     answerLane(lanePage());
     fireEvent.click(screen.getByRole("button", { name: th.projectShell.retry }));
