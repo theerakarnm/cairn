@@ -747,7 +747,12 @@
   }
 
   .em-checklist-head > .em-bar {
-    flex: 1 1 160px;
+    flex: 1 1 48px;
+  }
+
+  .em-checklist-head > .em-data {
+    flex: none;
+    white-space: nowrap;
   }
 
   .em-checklist {
