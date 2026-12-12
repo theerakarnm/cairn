@@ -2,12 +2,17 @@ export const TASK_STATUSES = ["in_progress", "pr_open", "done", "cancelled"] as 
 
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
-/** Each move: the statuses it may start from, and where it ends. */
+// The table has no CHECK on kind, so a later kind needs no table rebuild; writers only use these.
+export const TASK_EVENT_KINDS = ["created", "pr_opened", "pr_updated", "finished", "cancelled", "updated"] as const;
+
+export type TaskEventKind = (typeof TASK_EVENT_KINDS)[number];
+
+/** Each move: the statuses it may start from, where it ends, and the event it writes. */
 export const TASK_MOVES = {
-  open_pr: { from: ["in_progress"], to: "pr_open" },
-  finish: { from: ["in_progress", "pr_open"], to: "done" },
-  cancel: { from: ["in_progress", "pr_open"], to: "cancelled" },
-} as const satisfies Record<string, { from: readonly TaskStatus[]; to: TaskStatus }>;
+  open_pr: { from: ["in_progress"], to: "pr_open", event: "pr_opened" },
+  finish: { from: ["in_progress", "pr_open"], to: "done", event: "finished" },
+  cancel: { from: ["in_progress", "pr_open"], to: "cancelled", event: "cancelled" },
+} as const satisfies Record<string, { from: readonly TaskStatus[]; to: TaskStatus; event: TaskEventKind }>;
 
 export type TaskMove = keyof typeof TASK_MOVES;
 

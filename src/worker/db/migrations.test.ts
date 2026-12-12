@@ -20,6 +20,7 @@ describe("D1 migrations", () => {
       "push_subscriptions",
       "runner",
       "session",
+      "task_events",
       "tasks",
       "user",
       "verification",
@@ -43,6 +44,7 @@ describe("D1 migrations", () => {
         "lanes_project_slug_unique",
         "tasks_lane_idx",
         "tasks_project_idx",
+        "task_events_task_at_idx",
         "writer_token_projects_project_idx",
         "writer_tokens_active_name_unique",
         "writer_tokens_token_hash_unique",
@@ -92,6 +94,30 @@ describe("board table constraints", () => {
       .first<{ slug: string | null; repo: string | null; state: string | null; attempts: number | null; worktree_deleted_at: number | null }>();
 
     expect(row).toEqual({ slug: null, repo: null, state: null, attempts: null, worktree_deleted_at: null });
+  });
+
+  it("accepts a task inserted with only the original columns, leaving its description null", async () => {
+    const seeded = await seedLane();
+    await insertTask(seeded, "in_progress", null).run();
+
+    const rows = await env.DB.prepare("SELECT description FROM tasks WHERE lane_id = ?1").bind(seeded.lane).all<{ description: string | null }>();
+
+    expect(rows.results).toEqual([{ description: null }]);
+  });
+
+  it("accepts any event kind and actor role, so new kinds need no table rebuild, but no event without its task", async () => {
+    const seeded = await seedLane();
+    await insertTask(seeded, "in_progress", null).run();
+    const task = await env.DB.prepare("SELECT id FROM tasks WHERE lane_id = ?1").bind(seeded.lane).first<{ id: string }>();
+    const insertEvent = (taskId: string) =>
+      env.DB.prepare("INSERT INTO task_events (id, task_id, kind, at, actor_role, note) VALUES (?1, ?2, 'a_later_kind', ?3, 'a_later_role', NULL)").bind(
+        crypto.randomUUID(),
+        taskId,
+        now,
+      );
+
+    await expect(insertEvent(task?.id ?? "").run()).resolves.toBeDefined();
+    await expect(insertEvent("missing").run()).rejects.toThrow();
   });
 
   it("refuse a flag with only some of its fields", async () => {

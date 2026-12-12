@@ -23,6 +23,14 @@ const link = z.string().trim().max(MAX_LINK_LENGTH);
 const httpsUrl = link.refine(isHttpsLink);
 const chatUrl = link.refine((value) => isHttpsLink(value) || isThreadLink(value));
 
+// A blank description clears it, the same as null.
+const description = z
+  .string()
+  .trim()
+  .max(10000)
+  .transform((value) => value || null)
+  .nullable();
+
 const target = z.strictObject({ kind: z.enum(["backlog_item", "task"]), id });
 
 const wip = { commit_sha: commitSha, notes, dirty_files: count, unpushed_commits: count };
@@ -47,7 +55,10 @@ export const TOOL_INPUTS = {
     unpushed_commits: count,
   }),
   worktree_deleted: z.strictObject({ lane_id: id }),
-  create_task: z.strictObject({ lane_id: id, title: text(200), chat_url: chatUrl }),
+  create_task: z.strictObject({ lane_id: id, title: text(200), chat_url: chatUrl, description: description.optional() }),
+  update_task: z
+    .strictObject({ task_id: id, title: text(200).optional(), description: description.optional() })
+    .refine((input) => input.title !== undefined || input.description !== undefined, "Send title, description or both"),
   open_pr: z.strictObject({ task_id: id, pr_url: httpsUrl }),
   finish_task: z.strictObject({ task_id: id }),
   cancel_task: z.strictObject({ task_id: id }),

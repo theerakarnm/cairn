@@ -13,6 +13,7 @@ export const TOOL_ROLES = {
   close_lane: ["coordinator", "engineer"],
   worktree_deleted: ["engineer"],
   create_task: ["coordinator"],
+  update_task: ["coordinator"],
   open_pr: ["coordinator"],
   finish_task: ["coordinator"],
   cancel_task: ["coordinator"],

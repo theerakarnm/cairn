@@ -3,7 +3,7 @@ import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } fro
 import { WRITER_ROLES } from "../../shared/writer-roles";
 import { user } from "./auth-schema";
 import { LANE_STATES } from "./lane-states";
-import { TASK_STATUSES } from "./task-moves";
+import { TASK_EVENT_KINDS, TASK_STATUSES } from "./task-moves";
 
 export * from "./auth-schema";
 
@@ -124,6 +124,7 @@ export const tasks = sqliteTable(
       .notNull()
       .references(() => projects.id),
     title: text("title").notNull(),
+    description: text("description"),
     status: text("status", { enum: TASK_STATUSES }).notNull(),
     prUrl: text("pr_url"),
     finishedAt: integer("finished_at", { mode: "number" }),
@@ -144,6 +145,22 @@ export const tasks = sqliteTable(
     ),
     check("tasks_finished_check", sql`(${table.finishedAt} IS NOT NULL) = (${table.status} IN ('done', 'cancelled'))`),
   ],
+);
+
+// What happened to a task, written in the same batch as the change itself. No CHECK on kind or actor_role: the writers validate them.
+export const taskEvents = sqliteTable(
+  "task_events",
+  {
+    id: text("id").primaryKey(),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    kind: text("kind", { enum: TASK_EVENT_KINDS }).notNull(),
+    at: integer("at", { mode: "number" }).notNull(),
+    actorRole: text("actor_role", { enum: WRITER_ROLES }).notNull(),
+    note: text("note"),
+  },
+  (table) => [index("task_events_task_at_idx").on(table.taskId, table.at)],
 );
 
 export const writerTokens = sqliteTable(
