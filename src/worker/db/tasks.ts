@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { WriterRole } from "../../shared/writer-roles";
 import type { Db } from "./client";
-import { lanes, taskEvents, tasks } from "./schema";
+import { lanes, taskChecklistItems, taskEvents, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
 import { isEnding, TASK_MOVES, type TaskEventKind, type TaskMove } from "./task-moves";
 
@@ -13,7 +13,7 @@ type NewEvent = { kind: TaskEventKind; at: number; role: WriterRole; note?: SQL 
  * Batched before the change with the change's own WHERE, so the event exists exactly when the change happened.
  */
 // A query builder, not raw sql: drizzle's D1 batch() cannot bind parameters of raw statements.
-function insertEvent(db: Db, where: SQL | undefined, { kind, at, role, note }: NewEvent) {
+export function insertEvent(db: Db, where: SQL | undefined, { kind, at, role, note }: NewEvent) {
   return db.insert(taskEvents).select(
     db
       .select({
@@ -60,6 +60,7 @@ export async function createTask(
             flagRaisedAt: sql`NULL`.as("flag_raised_at"),
             movedAt: sql`${now}`.as("moved_at"),
             createdAt: sql`${now}`.as("created_at"),
+            checklistRev: sql`0`.as("checklist_rev"),
           })
           .from(lanes)
           .where(and(eq(lanes.id, input.laneId), inScope(scope, lanes.projectId))),
@@ -147,11 +148,11 @@ export async function updateTask(db: Db, scope: Scope, role: WriterRole, { taskI
 }
 
 /**
- * One task with its events, oldest first and by write order on equal times. Its project is copied from its lane,
- * so this is the lane's scope too. Null when out of scope.
+ * One task with its events, oldest first and by write order on equal times, and its checklist in position order.
+ * Its project is copied from its lane, so this is the lane's scope too. Null when out of scope.
  */
 export async function getTask(db: Db, scope: Scope, taskId: string) {
-  const [taskRows, eventRows] = await db.batch([
+  const [taskRows, eventRows, checklist] = await db.batch([
     db
       .select()
       .from(tasks)
@@ -162,7 +163,19 @@ export async function getTask(db: Db, scope: Scope, taskId: string) {
       .innerJoin(tasks, eq(tasks.id, taskEvents.taskId))
       .where(and(eq(taskEvents.taskId, taskId), inScope(scope, tasks.projectId)))
       .orderBy(asc(taskEvents.at), sql`${taskEvents}.rowid`),
+    db
+      .select({
+        id: taskChecklistItems.id,
+        position: taskChecklistItems.position,
+        text: taskChecklistItems.text,
+        doneAt: taskChecklistItems.doneAt,
+        doneByRole: taskChecklistItems.doneByRole,
+      })
+      .from(taskChecklistItems)
+      .innerJoin(tasks, eq(tasks.id, taskChecklistItems.taskId))
+      .where(and(eq(taskChecklistItems.taskId, taskId), inScope(scope, tasks.projectId)))
+      .orderBy(asc(taskChecklistItems.position)),
   ]);
   const [task] = taskRows;
-  return task ? { task, events: eventRows } : null;
+  return task ? { task, events: eventRows, checklist } : null;
 }

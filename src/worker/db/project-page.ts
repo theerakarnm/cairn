@@ -1,6 +1,6 @@
-import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "./client";
-import { backlogItems, lanes, projects, taskEvents, tasks } from "./schema";
+import { backlogItems, lanes, projects, taskChecklistItems, taskEvents, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
 
 function findProject(db: Db, scope: Scope, projectSlug: string) {
@@ -99,7 +99,7 @@ export async function readLanePageRows(db: Db, scope: Scope, input: { projectSlu
   if (!project) return null;
   const [lane] = await findLane(db, project.id, input.laneKey);
   if (!lane) return null;
-  const [itemRows, taskRows] = await db.batch([
+  const [itemRows, taskRows, checklistRows] = await db.batch([
     db.select({ id: backlogItems.id, title: backlogItems.title }).from(backlogItems).where(eq(backlogItems.id, lane.backlogItemId)),
     db
       .select({
@@ -112,8 +112,15 @@ export async function readLanePageRows(db: Db, scope: Scope, input: { projectSlu
       })
       .from(tasks)
       .where(eq(tasks.laneId, lane.id)),
+    // One count per task that has items; a task with none has no row.
+    db
+      .select({ taskId: taskChecklistItems.taskId, done: count(taskChecklistItems.doneAt), total: count() })
+      .from(taskChecklistItems)
+      .innerJoin(tasks, eq(tasks.id, taskChecklistItems.taskId))
+      .where(eq(tasks.laneId, lane.id))
+      .groupBy(taskChecklistItems.taskId),
   ]);
-  return { project, feature: itemRows[0] ?? null, lane, tasks: taskRows };
+  return { project, feature: itemRows[0] ?? null, lane, tasks: taskRows, checklists: checklistRows };
 }
 
 export type LanePageRows = NonNullable<Awaited<ReturnType<typeof readLanePageRows>>>;
@@ -127,7 +134,7 @@ export async function readTaskPageRows(db: Db, scope: Scope, input: { projectSlu
   if (!project) return null;
   const [lane] = await findLane(db, project.id, input.laneKey);
   if (!lane) return null;
-  const [itemRows, taskRows, eventRows] = await db.batch([
+  const [itemRows, taskRows, eventRows, checklistRows] = await db.batch([
     db.select({ id: backlogItems.id, title: backlogItems.title }).from(backlogItems).where(eq(backlogItems.id, lane.backlogItemId)),
     db
       .select({
@@ -150,6 +157,11 @@ export async function readTaskPageRows(db: Db, scope: Scope, input: { projectSlu
       .from(taskEvents)
       .where(eq(taskEvents.taskId, input.taskId))
       .orderBy(asc(taskEvents.at), sql`${taskEvents}.rowid`),
+    db
+      .select({ id: taskChecklistItems.id, text: taskChecklistItems.text, doneAt: taskChecklistItems.doneAt })
+      .from(taskChecklistItems)
+      .where(eq(taskChecklistItems.taskId, input.taskId))
+      .orderBy(asc(taskChecklistItems.position)),
   ]);
   const [task] = taskRows;
   if (!task) return null;
@@ -159,6 +171,7 @@ export async function readTaskPageRows(db: Db, scope: Scope, input: { projectSlu
     lane: { id: lane.id, slug: lane.slug, name: lane.name, repo: lane.repo },
     task,
     events: eventRows,
+    checklist: checklistRows,
   };
 }
 

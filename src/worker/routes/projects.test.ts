@@ -44,6 +44,19 @@ async function insertLaneWithoutSlug(projectId: string, itemId: string, id: stri
   return id;
 }
 
+/** The seeded project, with a three-item checklist on its task whose second item an engineer ticked while holding the lane. */
+async function seedChecklist() {
+  const seeded = await seedProject();
+  await seeded.coordinator.call("set_checklist", { task_id: seeded.taskId, items: ["Write the test", "Make it pass", "Open the PR"] });
+  const engineer = await connectMcp(await issueToken(unique("example-engineer"), "engineer", [seeded.slug]));
+  await env.DB.prepare("DELETE FROM runner").run();
+  await engineer.call("claim_lane", { lane_id: seeded.laneId, model: "example-model", effort: "high" });
+  const { checklist } = (await seeded.coordinator.call("get_task", { task_id: seeded.taskId })).data as { checklist: { id: string }[] };
+  const ticked = await engineer.call("tick_item", { task_id: seeded.taskId, item_id: checklist[1]?.id ?? "" });
+  expect(ticked.data).toEqual({ outcome: "ticked" });
+  return seeded;
+}
+
 async function ownerGet(path: string) {
   return apiAs(await createTestUser()).get(path);
 }
@@ -122,7 +135,21 @@ describe("GET /api/projects/:project/lanes/:lane", () => {
     expect(page.project).toEqual({ name: `Project ${slug}`, slug });
     expect(page.feature).toEqual({ id: itemId, title: "Detector hardening" });
     expect(page.lane).toMatchObject({ id: laneId, slug: "lane-a", name: "Merge branches", repo: "example", branch: "lane-a", worktreePath: "~/wt/example/lane-a", isWaiting: true });
-    expect(page.tasks).toEqual([{ id: taskId, title: "Set the secret", status: "in_progress", prUrl: null, isFlagged: true }]);
+    expect(page.tasks).toEqual([
+      { id: taskId, title: "Set the secret", status: "in_progress", prUrl: null, isFlagged: true, checklist: { done: 0, total: 0 } },
+    ]);
+  });
+
+  it("counts each task's checklist, ticked out of all items, and 0 of 0 for a task with none", async () => {
+    const { coordinator, slug, laneId, taskId } = await seedChecklist();
+    const plainTask = await idOf(coordinator.call("create_task", { lane_id: laneId, title: "No checklist", chat_url: CHAT }));
+
+    const page = await lanePage(slug, "lane-a");
+
+    expect(page.tasks.map((task) => [task.id, task.checklist])).toEqual([
+      [taskId, { done: 1, total: 3 }],
+      [plainTask, { done: 0, total: 0 }],
+    ]);
   });
 
   it("finds a lane with no slug by its id", async () => {
@@ -218,6 +245,19 @@ describe("GET /api/projects/:project/lanes/:lane/tasks/:task", () => {
     expect(page.timeline.map((entry) => entry.kind).sort()).toEqual(["created", "flag_raised", "pr_opened", "updated"]);
   });
 
+  it("gives the owner the checklist in order with tick times, and its events on the timeline", async () => {
+    const { slug, taskId } = await seedChecklist();
+
+    const page = await taskPage(slug, "lane-a", taskId);
+
+    expect(page.checklist).toEqual([
+      { id: expect.any(String), text: "Write the test", doneAt: null },
+      { id: expect.any(String), text: "Make it pass", doneAt: expect.any(Number) },
+      { id: expect.any(String), text: "Open the PR", doneAt: null },
+    ]);
+    expect(page.timeline.map((entry) => entry.kind).sort()).toEqual(["checklist_set", "checklist_ticked", "created", "flag_raised"]);
+  });
+
   it("still shows when a task made before events existed was created", async () => {
     const { coordinator, slug, projectId, itemId } = await seedProject();
     const oldLane = await insertLaneWithoutSlug(projectId, itemId);
@@ -232,6 +272,7 @@ describe("GET /api/projects/:project/lanes/:lane/tasks/:task", () => {
     const page = await taskPage(slug, oldLane, oldTask);
 
     expect(page.task).toMatchObject({ id: oldTask, description: null, status: "pr_open" });
+    expect(page.checklist).toEqual([]);
     expect(page.timeline).toEqual([
       { kind: "created", at: 1_700_000_000_000 },
       { kind: "pr_opened", at: expect.any(Number) },

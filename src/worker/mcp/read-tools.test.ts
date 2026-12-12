@@ -183,13 +183,14 @@ describe("read output", () => {
     expect(keysOf(task)).toEqual(TASK_KEYS);
   });
 
-  it("answers get_task with the task fields, the flag, the description and the events", async () => {
+  it("answers get_task with the task fields, the flag, the description, the events and the checklist", async () => {
     const world = await buildWorld();
     await world.coordinator.call("raise_flag", { target: { kind: "task", id: world.taskA }, reason: "Pick one", chat_url: CHAT });
 
     const { data } = await world.coordinator.call("get_task", { task_id: world.taskA });
 
-    expect(keysOf(data)).toEqual([...TASK_KEYS, "description", "events"].sort());
+    expect(keysOf(data)).toEqual([...TASK_KEYS, "checklist", "description", "events"].sort());
+    expect(data.checklist).toEqual([]);
     expect(keysOf(data.flag)).toEqual(["chat_url", "raised_at", "reason"]);
     expect(data.description).toBeNull();
     expect(data.events).toEqual([{ kind: "created", at: data.created_at, actor_role: "coordinator", note: null }]);

@@ -134,6 +134,8 @@ export const tasks = sqliteTable(
     flagRaisedAt: integer("flag_raised_at", { mode: "number" }),
     movedAt: integer("moved_at", { mode: "number" }).notNull(),
     createdAt: integer("created_at", { mode: "number" }).notNull(),
+    // Bumped by every checklist write, so a replace that read an older checklist changes nothing.
+    checklistRev: integer("checklist_rev", { mode: "number" }).notNull().default(0),
   },
   (table) => [
     index("tasks_lane_idx").on(table.laneId),
@@ -161,6 +163,25 @@ export const taskEvents = sqliteTable(
     note: text("note"),
   },
   (table) => [index("task_events_task_at_idx").on(table.taskId, table.at)],
+);
+
+// A task's checklist, in position order. Only the coordinator adds or removes items; a tick is never undone.
+export const taskChecklistItems = sqliteTable(
+  "task_checklist_items",
+  {
+    id: text("id").primaryKey(),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    position: integer("position", { mode: "number" }).notNull(),
+    text: text("text").notNull(),
+    doneAt: integer("done_at", { mode: "number" }),
+    doneByRole: text("done_by_role", { enum: WRITER_ROLES }),
+  },
+  (table) => [
+    index("task_checklist_items_task_position_idx").on(table.taskId, table.position),
+    check("task_checklist_items_done_check", sql`(${table.doneAt} IS NULL) = (${table.doneByRole} IS NULL)`),
+  ],
 );
 
 export const writerTokens = sqliteTable(

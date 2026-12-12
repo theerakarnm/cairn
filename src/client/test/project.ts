@@ -40,6 +40,7 @@ export const laneTask = (id: string, over: Partial<LanePageTask> = {}): LanePage
   status: "in_progress",
   prUrl: null,
   isFlagged: false,
+  checklist: { done: 0, total: 0 },
   ...over,
 });
 
@@ -87,6 +88,7 @@ export const taskPage = (over: Partial<TaskPage> = {}, task: Partial<TaskPage["t
     finishedAt: null,
     ...task,
   },
+  checklist: [],
   timeline: [{ kind: "created", at: 1_700_000_000_000 }],
   ...over,
 });

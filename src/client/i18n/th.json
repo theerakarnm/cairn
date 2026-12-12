@@ -297,6 +297,8 @@
       "flag_raised": "ยก flag รอคุณ",
       "finished": "เสร็จ",
       "cancelled": "ยกเลิก",
+      "checklist_set": "ตั้ง checklist",
+      "checklist_ticked": "ติ๊ก checklist",
       "unknown": "มีความเคลื่อนไหว"
     }
   }

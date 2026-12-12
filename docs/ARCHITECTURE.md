@@ -63,8 +63,10 @@ Board tables (`src/worker/db/schema.ts`):
 - `backlog_items`: `project_id`, `title`, `spec`, `column` (`queue` or `spec`), `chat_url`, the flag fields, `moved_at`, `created_at`.
 - `lanes`: `backlog_item_id`, `project_id` (copied from the backlog item), `name`, `created_at`, and the nullable worktree fields `slug` (unique per project when set), `repo`, `branch`, `worktree_path`, `state` (`new`, `running`, `paused_usage_limit`, `idle`, `merged`, `dropped`, or null on an old row), `state_at`, `last_wip_sha`, `last_wip_at`, `dirty_files`, `unpushed_commits`, `notes`, `model`, `effort`, `attempts`, `pr_url`, `worktree_deleted_at`.
 - `runner`: one row with `id = 1`, holding the machine-wide run lock: `lane_id`, `holder`, `lease_expires_at`, `blocked_until`, `blocked_reason`.
-- `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `description` (nullable), `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`.
-- `task_events`: `task_id`, `kind` (`created`, `pr_opened`, `pr_updated`, `finished`, `cancelled`, `updated`), `at`, `actor_role` (the writer's role), `note` (the changed field names of an `updated` event, never their text).
+- `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `description` (nullable), `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`, `checklist_rev` (0 on a new or old task).
+- `task_checklist_items`: `task_id`, `position` (from 0, in list order), `text`, `done_at` and `done_by_role` (both null until the item is ticked, then both set; a `CHECK` keeps them together).
+  Old tasks have no items.
+- `task_events`: `task_id`, `kind` (`created`, `pr_opened`, `pr_updated`, `finished`, `cancelled`, `updated`, `checklist_set`, `checklist_ticked`), `at`, `actor_role` (the writer's role), `note` (the changed field names of an `updated` event, the item count of a `checklist_set` event, the item's place of a `checklist_ticked` event; never any text).
   Each event is written in the same `db.batch` as its change, under the same `WHERE`, so it exists exactly when the change happened.
   `kind` and `actor_role` have no `CHECK`, so a new kind needs no table rebuild; the writers only use the listed values.
   Tasks made before this table existed have no events.
@@ -92,6 +94,10 @@ A claim writes the runner row and the lane state in one `db.batch`, so both move
 The lease is 30 minutes.
 `checkpoint` renews it, and a checkpoint with `end_run`, a pause, or a close releases it.
 A usage block on the runner row refuses every claim until its time.
+`src/worker/db/checklists.ts` writes checklists.
+`set_checklist` reads the items and `checklist_rev`, plans the change with the pure `planChecklist`, then writes it in one `db.batch`: the event first, then the moves, the delete of every unticked item and the inserts, and last a bump of `checklist_rev`.
+Every statement requires the rev it read, so a replace or a tick in between makes the whole batch write nothing and the tool answers `conflict`.
+`tick_item` ticks in one `db.batch` (event, rev bump, tick), each statement requiring the item to be unticked and the runner row to hold the task's lane for this token name with an unexpired lease.
 Details and operator steps: [MCP.md](MCP.md).
 
 ## Board read
@@ -127,6 +133,8 @@ The pure `shapeProjectPage`, `shapeLanePage` and `shapeTaskPage` (`src/worker/bo
 - The project's repos are its lanes' repos, once each, sorted, without the lanes that have none.
 - A lane whose backlog item is not in the rows goes to `unfiledLanes`, so it cannot drop off the page.
 - The counts are the board's columns for this project.
+- Each lane page task has `checklist: { done, total }`, read with one `GROUP BY task_id` count for the lane. A task with no items has 0 of 0.
+- The task page has `checklist`, its items in position order with `doneAt`, the tick time. The checklist events are on its timeline.
 
 ## Board client
 `src/client/board/` renders the board.

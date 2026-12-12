@@ -14,6 +14,8 @@ const EVENTS = {
   flag_raised: "taskPage.event.flag_raised",
   finished: "taskPage.event.finished",
   cancelled: "taskPage.event.cancelled",
+  checklist_set: "taskPage.event.checklist_set",
+  checklist_ticked: "taskPage.event.checklist_ticked",
 } as const satisfies Record<TimelineEntry["kind"], string>;
 
 // A newer server may send a kind this client does not know yet.

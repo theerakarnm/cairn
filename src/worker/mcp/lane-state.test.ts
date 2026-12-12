@@ -449,6 +449,7 @@ describe("tool roles", () => {
       "list_lanes",
       "list_projects",
       "pause_for_limit",
+      "tick_item",
       "worktree_deleted",
     ]);
 
