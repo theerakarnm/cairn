@@ -12,3 +12,7 @@ export function laneKey(lane: LaneRef) {
 export function lanePath(projectSlug: string, lane: LaneRef) {
   return `${projectPath(projectSlug)}/l/${encodeURIComponent(laneKey(lane))}`;
 }
+
+export function taskPath(projectSlug: string, lane: LaneRef, taskId: string) {
+  return `${lanePath(projectSlug, lane)}/t/${encodeURIComponent(taskId)}`;
+}

@@ -1,5 +1,5 @@
 /*
- * Everymeet look for the project and lane pages (design pack: ds/everymeet/tokens.css).
+ * Everymeet look for the project, lane and task pages (design pack: ds/everymeet/tokens.css).
  * Every token is prefixed --em-* and set on the .em wrapper only, so the rest of the app keeps its own tokens.
  * Geist and IBM Plex Sans Thai are not bundled; the stacks fall back to system-ui and the app's Noto Sans Thai and IBM Plex Mono.
  */
@@ -24,6 +24,8 @@
   --em-sig: #e2611e;
   --em-sig-ink: #a2400b;
   --em-sig-soft: #fbe8dc;
+  --em-line-control: #8b8a92;
+  --em-shadow-sm: 0 0 0 1px rgba(11, 11, 12, 0.06), 0 1px 2px rgba(11, 11, 12, 0.06);
   --em-radius-card: 20px;
   --em-radius-tile: 16px;
   --em-radius-pill: 999px;
@@ -53,6 +55,8 @@
   --em-sig: #f08a4b;
   --em-sig-ink: #f4a06b;
   --em-sig-soft: #3a2214;
+  --em-line-control: #74737c;
+  --em-shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 @layer components {
@@ -170,6 +174,9 @@
   .em-button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
     height: 36px;
     padding: 0 16px;
     border: 0;
@@ -182,6 +189,25 @@
 
   .em-button:hover {
     background: var(--em-action-hover);
+  }
+
+  /* A link styled as a button keeps the button's colours over the .em a rules. */
+  .em a.em-button,
+  .em a.em-button:hover {
+    color: var(--em-on-action);
+  }
+
+  .em .em-button--secondary,
+  .em a.em-button--secondary,
+  .em a.em-button--secondary:hover {
+    background: var(--em-surface-raised);
+    color: var(--em-ink);
+    box-shadow: var(--em-shadow-sm);
+  }
+
+  .em .em-button--secondary:hover,
+  .em a.em-button--secondary:hover {
+    background: color-mix(in srgb, var(--em-ink) 5%, var(--em-surface-raised));
   }
 
   .em-button:disabled {
@@ -611,6 +637,17 @@
     padding: 16px 24px;
   }
 
+  .em .em-task-row:hover {
+    background: color-mix(in srgb, var(--em-ink) 4%, transparent);
+    color: var(--em-ink);
+  }
+
+  /* Rows sit in a card that clips overflow, so the focus ring is drawn inside. */
+  .em .em-lane-row:focus-visible,
+  .em .em-task-row:focus-visible {
+    outline-offset: -2px;
+  }
+
   .em-task-row--waiting {
     background: color-mix(in srgb, var(--em-sig-soft) 50%, var(--em-surface-raised));
   }
@@ -631,6 +668,116 @@
     justify-content: flex-end;
   }
 
+  /* Task page */
+  .em-task-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px;
+  }
+
+  .em-task-title-block {
+    flex: 1 1 560px;
+    min-width: 0;
+  }
+
+  .em-task-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 36px;
+  }
+
+  .em-flag-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 24px;
+    border-radius: var(--em-radius-card);
+    background: var(--em-sig-soft);
+    color: var(--em-sig-ink);
+  }
+
+  .em-flag-note-dot {
+    margin-top: 10px;
+  }
+
+  .em-flag-note-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .em-flag-note strong {
+    font-weight: 600;
+  }
+
+  .em-flag-note-reason {
+    margin: 0;
+    color: var(--em-ink);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .em-panel--full {
+    flex: none;
+  }
+
+  .em-panel--wide {
+    flex: 3 1 560px;
+  }
+
+  .em-panel--narrow {
+    flex: 2 1 340px;
+  }
+
+  .em-checklist-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .em-checklist-head > .em-bar {
+    flex: 1 1 160px;
+  }
+
+  .em-timeline {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .em-timeline-item {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 20px;
+  }
+
+  .em-timeline-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .em-timeline-dot {
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    flex: none;
+    margin-top: 6px;
+    border-radius: var(--em-radius-pill);
+    background: var(--em-ink);
+  }
+
+  .em-timeline-dot--signal {
+    background: var(--em-sig);
+  }
+
+  .em-timeline-dot--pending {
+    border: 1.5px solid var(--em-line-control);
+    background: transparent;
+  }
+
   @media (max-width: 640px) {
     .em-header,
     .em-main {
@@ -648,6 +795,10 @@
 
     .em-kv {
       grid-template-columns: 120px 1fr;
+    }
+
+    .em-task-actions {
+      padding-top: 0;
     }
   }
 }

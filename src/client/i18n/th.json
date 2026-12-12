@@ -272,5 +272,32 @@
     "taskCount": "{{count}} task · เสร็จ {{done}}",
     "noChecklist": "ยังไม่มี checklist",
     "tasksEmpty": "ยังไม่มี task ในเลนนี้"
+  },
+  "taskPage": {
+    "notFound": "ไม่พบ task นี้",
+    "prLink": "PR ↗",
+    "prLinkLabel": "PR ของ task {{title}}",
+    "prButton": "ดู PR",
+    "prButtonLabel": "ดู PR: {{title}}",
+    "chat": "เปิดแชต",
+    "chatLabel": "เปิดแชต: {{title}}",
+    "flagTitle": "บอทยก flag เมื่อ {{time}} ต้องให้คุณทำ",
+    "description": "รายละเอียด",
+    "descriptionEmpty": "ยังไม่มีรายละเอียด",
+    "checklist": "Checklist",
+    "checklistProgress": "{{done}}/{{total}}",
+    "checklistEmpty": "ยังไม่มี checklist",
+    "timeline": "เส้นเวลา",
+    "notFinished": "ยังไม่เสร็จ",
+    "event": {
+      "created": "สร้าง task",
+      "pr_opened": "เปิด PR",
+      "pr_updated": "อัปเดต PR",
+      "updated": "แก้ไข task",
+      "flag_raised": "ยก flag รอคุณ",
+      "finished": "เสร็จ",
+      "cancelled": "ยกเลิก",
+      "unknown": "มีความเคลื่อนไหว"
+    }
   }
 }
