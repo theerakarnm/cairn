@@ -6,14 +6,14 @@ import th from "../i18n/th.json";
 import { formatFinishedAt } from "../lib/format-date";
 import { answer, apiError, lastJsonSentTo, requestsTo, signedOut } from "../test/fake-api";
 import { findPageAlert, openPage } from "../test/render-app";
-import { answerTokens, fakePlainToken, token, tokenList, tokenProject } from "../test/writer-tokens";
+import { answerTokens, fakePlainToken, settingsProject, token, tokenList, tokenProject } from "../test/writer-tokens";
 
 const AT = 1_700_000_000_000;
 const fill = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((result, [name, value]) => result.replace(`{{${name}}}`, String(value)), text);
 const table = (name: string) => screen.findByRole("table", { name });
 const bodyRows = (list: HTMLElement) => within(list).getAllByRole("row").slice(1) as HTMLTableRowElement[];
-const projects = [tokenProject("p1"), tokenProject("p2"), tokenProject("p3")];
+const projects = [settingsProject("p1"), settingsProject("p2"), settingsProject("p3")];
 
 const nameField = () => screen.getByRole("textbox", { name: th.settings.issue.name });
 const roleField = () => screen.getByRole("combobox", { name: th.settings.issue.role });

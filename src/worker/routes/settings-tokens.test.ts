@@ -259,7 +259,7 @@ describe("GET /api/settings/tokens", () => {
 
     expect(response.status).toBe(200);
     const { active, revoked, projects } = await bodyOf<WriterTokenList>(response);
-    expect(projects).toContainEqual({ id: project.id, name: project.name, slug: project.slug });
+    expect(projects).toContainEqual({ id: project.id, name: project.name, slug: project.slug, repo: null });
     expect(projects.map((entry) => entry.name)).toEqual([...projects.map((entry) => entry.name)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     const activeIds = active.map((token) => token.id);
     expect(activeIds.indexOf(coordinator.token.id)).toBeLessThan(activeIds.indexOf(frontDesk.token.id));
@@ -275,6 +275,18 @@ describe("GET /api/settings/tokens", () => {
     expect(active.find((token) => token.id === coordinator.token.id)?.projects).toEqual([{ id: project.id, name: project.name, slug: project.slug }]);
     expect(revoked.find((token) => token.id === gone.token.id)).toMatchObject({ role: "ba", projects: "all", revokedAt: expect.any(Number) });
     expect(revoked.map((token) => token.revokedAt)).toEqual([...revoked.map((token) => token.revokedAt)].sort((a, b) => Number(b) - Number(a)));
+  });
+
+  it("lists each project's GitHub repo", async () => {
+    const api = await owner();
+    const frontDesk = await connectMcp(await issueToken(unique("example-front-desk"), "front_desk"));
+    const slug = unique("example-project");
+    const repo = `example-org/${slug}`;
+    const created = await frontDesk.call("create_project", { name: `Project ${slug}`, slug, repo });
+
+    const { projects } = await bodyOf<WriterTokenList>(await api.get(BASE));
+
+    expect(projects).toContainEqual({ id: created.data.id, name: `Project ${slug}`, slug, repo });
   });
 
   it("never sends a token or its hash", async () => {
