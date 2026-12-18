@@ -147,7 +147,7 @@ The owner issues, binds and revokes tokens in Settings.
 The Settings page arrives in a later change; today its API is `/api/settings/tokens`, for the owner's session only.
 A writer token or any other session gets 401 there.
 
-- `GET /api/settings/tokens` lists active tokens newest first and revoked tokens last revoked first, each with its projects. A front desk or BA token shows `"all"`. No token or hash is ever sent.
+- `GET /api/settings/tokens` lists active tokens newest first and revoked tokens last revoked first, each with its projects. It also returns `projects`, every project on the board, for the picker. A front desk or BA token shows `"all"`. No token or hash is ever sent.
 - `POST /api/settings/tokens` with `{ name, role, projectIds }` issues a token and answers 201 with the plain token once, sent with `Cache-Control: no-store`. Only its SHA-256 hash is stored.
 - `PUT /api/settings/tokens/:id/projects` with `{ projectIds }` replaces all the projects of an active coordinator or engineer token at once.
 - `POST /api/settings/tokens/:id/revoke` revokes the token. Its project bindings are kept.

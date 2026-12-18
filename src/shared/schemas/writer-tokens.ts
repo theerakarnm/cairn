@@ -36,7 +36,7 @@ export type WriterTokenView = {
   revokedAt: number | null;
 };
 
-export type WriterTokenList = { active: WriterTokenView[]; revoked: WriterTokenView[] };
+export type WriterTokenList = { active: WriterTokenView[]; revoked: WriterTokenView[]; projects: WriterTokenProject[] };
 
 /** `plainToken` is shown once and cannot be read again. "unbound" marks a coordinator or engineer with no projects yet. */
 export type IssueWriterTokenResult = { token: WriterTokenView; plainToken: string; warning: "unbound" | null };
