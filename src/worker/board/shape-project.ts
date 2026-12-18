@@ -163,7 +163,7 @@ export function shapeProjectPage(rows: ProjectPageRows, now: number): ProjectPag
   };
 }
 
-type LanePageLane = Omit<LanePageRows["lane"], "backlogItemId">;
+type LanePageLane = Omit<LanePageRows["lane"], "backlogItemId" | "stateAt" | "lastRunStartedAt">;
 
 export type ChecklistProgress = { done: number; total: number };
 
@@ -179,7 +179,7 @@ export type LanePage = {
 
 /** Turns the stored rows of one lane into its page. Pure: the caller gives the clock. */
 export function shapeLanePage(rows: LanePageRows, now: number): LanePage {
-  const { backlogItemId: _backlogItemId, ...lane } = rows.lane;
+  const { backlogItemId: _backlogItemId, stateAt: _stateAt, lastRunStartedAt: _lastRunStartedAt, ...lane } = rows.lane;
   const tasks = [...rows.tasks].sort(oldestFirst);
   const checklists = new Map(rows.checklists.map(({ taskId, done, total }) => [taskId, { done, total }]));
   return {

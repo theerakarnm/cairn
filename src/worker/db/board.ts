@@ -3,6 +3,7 @@ import { backlogItems, laneRunLog, lanes, projects, runner, tasks } from "./sche
 import { eq, and, desc, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import type { DayBounds } from "../board/bangkok-day";
 import type { Db } from "./client";
+import { lastRunStartedAt } from "./lane-runs";
 import { inScope, type Scope } from "./scope";
 
 /** Everything the board shows, as stored. The spec text is never selected. */
@@ -72,6 +73,7 @@ export async function readLaneRows(db: Db, scope: Scope, today: DayBounds) {
         worktreePath: lanes.worktreePath,
         state: lanes.state,
         stateAt: lanes.stateAt,
+        lastRunStartedAt: lastRunStartedAt(db),
         lastWipAt: lanes.lastWipAt,
         dirtyFiles: lanes.dirtyFiles,
         unpushedCommits: lanes.unpushedCommits,

@@ -1,4 +1,4 @@
-import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
+import { and, eq, isNull, max, type SQL, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { Db } from "./client";
 import type { LaneState, RunEndReason } from "./lane-states";
@@ -6,6 +6,14 @@ import { laneRunLog, lanes, runner } from "./schema";
 import { inScope, type Scope } from "./scope";
 
 const LEASE_MS = 30 * 60 * 1000;
+
+/**
+ * A column for a select from lanes: when the lane's latest run started, open or ended, or null when it never ran.
+ * The stale rule reads it. A subquery builder, because a raw `sql` column in a select list is not table-qualified.
+ */
+export function lastRunStartedAt(db: Db) {
+  return sql<number | null>`(${db.select({ startedAt: max(laneRunLog.startedAt) }).from(laneRunLog).where(eq(laneRunLog.laneId, lanes.id))})`;
+}
 
 /** A refusal shared by the run tools: every one of them answers not_found the same way for an out-of-scope lane. */
 export type LaneRefusal =

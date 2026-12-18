@@ -28,6 +28,7 @@ const lane = (id: string, backlogItemId: string, over: Partial<LaneRow> = {}): L
   repo: "example",
   state: "new",
   stateAt: 1000,
+  lastRunStartedAt: 1000,
   lastWipAt: null,
   unpushedCommits: null,
   createdAt: 1000,
@@ -250,6 +251,8 @@ describe("lane page", () => {
     dirtyFiles: 1,
     unpushedCommits: 0,
     notes: "Next: wire the form",
+    stateAt: 40,
+    lastRunStartedAt: 40,
     ...over,
   });
 
