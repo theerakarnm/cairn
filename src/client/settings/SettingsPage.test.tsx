@@ -232,9 +232,31 @@ describe("issuing a token", () => {
     fireEvent.change(nameField(), { target: { value: "taken-bot" } });
     submitIssue();
 
-    expect((await findPageAlert()).textContent).toContain(th.errors.api.CONFLICT);
+    const text = (await findPageAlert()).textContent;
+    expect(text).toContain(th.settings.issue.nameTaken);
+    expect(text).not.toContain(th.errors.api.CONFLICT);
     expect(screen.queryByRole("textbox", { name: th.settings.issued.label })).toBeNull();
     expect(nameField()).toHaveProperty("value", "taken-bot");
+  });
+
+  it("drops a stale conflict when a bad name is submitted next, and sends nothing more", async () => {
+    answerTokens({ projects });
+    answer("POST /api/settings/tokens", apiError(409, "CONFLICT"));
+    await openPage("/settings");
+    await screen.findByText(th.settings.active.empty);
+
+    fireEvent.change(nameField(), { target: { value: "taken-bot" } });
+    submitIssue();
+    await screen.findByText(th.settings.issue.nameTaken);
+
+    fireEvent.change(nameField(), { target: { value: "bad name!" } });
+    submitIssue();
+
+    await waitFor(() => expect(screen.queryByText(th.settings.issue.nameTaken)).toBeNull());
+    const alerts = within(screen.getByRole("main")).getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.textContent).toContain(th.settings.issue.nameInvalid);
+    expect(requestsTo("POST /api/settings/tokens")).toHaveLength(1);
   });
 
   it("warns before and after issuing a coordinator or engineer with no projects", async () => {

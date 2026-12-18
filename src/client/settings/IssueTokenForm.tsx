@@ -1,8 +1,10 @@
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { issueWriterTokenSchema, type WriterTokenProject } from "../../shared/schemas/writer-tokens";
 import { isBoundRole, WRITER_ROLES, WRITER_TOKEN_NAME_PATTERN, type WriterRole } from "../../shared/writer-roles";
 import { apiErrorMessage } from "../api/error-message";
+import { ApiRequestError } from "../api/request-error";
 import { FormError } from "../auth/FormError";
 import { Block } from "../components/TableBlock";
 import { type IssuedToken, IssuedTokenPanel } from "./IssuedTokenPanel";
@@ -12,6 +14,12 @@ import { useIssueWriterToken } from "./use-writer-tokens";
 
 // The narrowest role: a slip leaves a token that sees too little, never one that sees every project.
 const DEFAULT_ROLE: WriterRole = "engineer";
+
+// The server answers 409 only for a name an active token already uses, so say that instead of the generic conflict.
+function issueErrorMessage(t: TFunction, error: unknown) {
+  if (error instanceof ApiRequestError && error.code === "CONFLICT") return t("settings.issue.nameTaken");
+  return apiErrorMessage(t, error);
+}
 
 /** The form that issues a writer token, and the one-time panel with the new token. */
 export function IssueTokenForm({ projects }: { projects: WriterTokenProject[] }) {
@@ -35,6 +43,8 @@ export function IssueTokenForm({ projects }: { projects: WriterTokenProject[] })
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Clear the last answer first so a stale conflict does not sit beside the new name error.
+    issue.reset();
     setSubmitted(true);
     const parsed = issueWriterTokenSchema.safeParse({ name, role, projectIds: bound ? projectIds : [] });
     setRefused(!parsed.success && WRITER_TOKEN_NAME_PATTERN.test(name));
@@ -93,7 +103,7 @@ export function IssueTokenForm({ projects }: { projects: WriterTokenProject[] })
         </div>
         {bound && <ProjectPicker legend={t("settings.picker.legend")} projects={projects} selected={projectIds} onChange={setProjectIds} />}
         {refused && <FormError>{t("errors.api.VALIDATION_ERROR")}</FormError>}
-        {issue.isError && <FormError>{apiErrorMessage(t, issue.error)}</FormError>}
+        {issue.isError && <FormError>{issueErrorMessage(t, issue.error)}</FormError>}
         <div>
           <button type="submit" className="em-button" disabled={issue.isPending}>
             {t("settings.issue.submit")}
