@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GITHUB_REPO_PATTERN } from "../../shared/github-repo";
 import { isHttpsLink, isThreadLink, MAX_LINK_LENGTH } from "../../shared/links";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -15,6 +16,8 @@ const branch = z
   .min(1)
   .max(128)
   .refine((value) => !value.includes("..") && !value.includes(" ") && !value.startsWith("/") && !value.endsWith("/"));
+// Lowercase before the check, so one repo cannot be linked twice under different cases.
+const githubRepo = z.string().trim().toLowerCase().regex(GITHUB_REPO_PATTERN);
 const count = z.number().int().min(0);
 const notes = z.string().max(4000);
 const commitSha = z.string().regex(/^[0-9a-f]{7,64}$/i);
@@ -43,7 +46,7 @@ export const LIST_LANES_LIMIT = { default: 50, max: 200 } as const;
 
 /** Tool arguments by tool name. Unknown arguments are refused. */
 export const TOOL_INPUTS = {
-  create_project: z.strictObject({ name: text(100), slug: pathSegment }),
+  create_project: z.strictObject({ name: text(100), slug: pathSegment, repo: githubRepo.optional() }),
   create_backlog_item: z.strictObject({ project_id: id, title: text(200), chat_url: chatUrl }),
   write_spec: z.strictObject({ backlog_item_id: id, spec: text(20000) }),
   create_lane: z.strictObject({ backlog_item_id: id, name: text(100), slug: pathSegment, repo: pathSegment, branch: branch.optional() }),

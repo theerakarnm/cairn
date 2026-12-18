@@ -53,7 +53,7 @@ describe("issueWriterToken", () => {
     expect((await engineer.call("get_project", { project_id: otherProjectId })).data).toEqual({
       error: { code: "not_found", message: "project not found" },
     });
-    expect((await engineer.call("list_projects")).data).toEqual({ projects: [{ id: projectId, name: "Example", slug, created_at: expect.any(Number) }] });
+    expect((await engineer.call("list_projects")).data).toEqual({ projects: [{ id: projectId, name: "Example", slug, repo: null, created_at: expect.any(Number) }] });
   });
 
   it("warns about a coordinator or engineer token with no projects, and only then", async () => {

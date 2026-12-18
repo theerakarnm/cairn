@@ -25,9 +25,8 @@ function unique(prefix: string) {
 /** A project linked to its own made-up repo, so tests never share board rows. */
 async function linkedProject() {
   const name = unique("example-repo");
-  const created = await createProject(db, { name: "Example", slug: unique("example") });
+  const created = await createProject(db, { name: "Example", slug: unique("example"), repo: `example-owner/${name}` });
   if (created.outcome !== "created") throw new Error("the test project was not created");
-  await env.DB.prepare("UPDATE projects SET repo = ?1 WHERE id = ?2").bind(`example-owner/${name}`, created.id).run();
   return { projectId: created.id, fullName: `Example-Owner/${name}`, name };
 }
 

@@ -79,10 +79,15 @@ function moveResult(result: MoveTaskResult): ToolResult {
 }
 
 export const TOOLS: Record<ToolName, Register> = {
-  create_project: defineTool("Create a project. The slug is unique.", TOOL_INPUTS.create_project, async ({ db }, input) => {
-    const result = await createProject(db, input);
-    return result.outcome === "created" ? done({ id: result.id }) : conflict("A project with this slug already exists");
-  }),
+  create_project: defineTool(
+    "Create a project. The slug is unique. repo is the project's GitHub repo as owner/name, stored in lowercase and unique; GitHub webhooks from it move the project's lanes.",
+    TOOL_INPUTS.create_project,
+    async ({ db }, input) => {
+      const result = await createProject(db, { name: input.name, slug: input.slug, ...(input.repo === undefined ? {} : { repo: input.repo }) });
+      if (result.outcome === "created") return done({ id: result.id });
+      return result.outcome === "slug_taken" ? conflict("A project with this slug already exists") : conflict("repo_taken");
+    },
+  ),
 
   create_backlog_item: defineTool(
     "Create a backlog item in a project. It starts in the queue column.",
