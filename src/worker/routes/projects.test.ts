@@ -349,3 +349,111 @@ describe("GET /api/projects/:project/lanes/:lane/tasks/:task", () => {
     expect((await app.request(`https://cairn.test/api/projects/${slug}/lanes/lane-a/tasks/${taskId}`, {}, testEnv)).status).toBe(401);
   });
 });
+
+describe("PUT /api/projects/:project/repo", () => {
+  const repoPath = (slug: string) => `/api/projects/${slug}/repo`;
+  const uniqueRepo = () => `example-org/${unique("repo")}`;
+
+  async function storedRepo(projectId: string) {
+    return (await env.DB.prepare("SELECT repo FROM projects WHERE id = ?1").bind(projectId).first<{ repo: string | null }>())?.repo;
+  }
+
+  async function errorOf(response: Response) {
+    return { status: response.status, code: (await bodyOf<{ error: { code: string } }>(response)).error.code };
+  }
+
+  it("links the repo in lowercase, answers the project, and leaves the lanes' repos as they were", async () => {
+    const { slug, projectId, laneId } = await seedProject();
+    const repo = uniqueRepo();
+
+    const response = await apiAs(await createTestUser()).put(repoPath(slug), { repo: `  ${repo.toUpperCase()} ` });
+
+    expect(response.status).toBe(200);
+    expect(await bodyOf(response)).toEqual({ id: projectId, name: `Project ${slug}`, slug, repo });
+    expect(await storedRepo(projectId)).toBe(repo);
+    expect(await env.DB.prepare("SELECT repo FROM lanes WHERE id = ?1").bind(laneId).first()).toEqual({ repo: "example" });
+  });
+
+  it("changes the repo, and setting the same one again is not a conflict", async () => {
+    const { slug, projectId } = await seedProject();
+    const api = apiAs(await createTestUser());
+    await api.put(repoPath(slug), { repo: uniqueRepo() });
+    const next = uniqueRepo();
+
+    expect((await api.put(repoPath(slug), { repo: next })).status).toBe(200);
+    expect((await api.put(repoPath(slug), { repo: next })).status).toBe(200);
+    expect(await storedRepo(projectId)).toBe(next);
+  });
+
+  it.each([
+    ["null", null],
+    ["a blank text", "   "],
+  ])("clears the repo with %s", async (_case, repo) => {
+    const { slug, projectId } = await seedProject();
+    const api = apiAs(await createTestUser());
+    await api.put(repoPath(slug), { repo: uniqueRepo() });
+
+    const response = await api.put(repoPath(slug), { repo });
+
+    expect(response.status).toBe(200);
+    expect((await bodyOf<{ repo: string | null }>(response)).repo).toBeNull();
+    expect(await storedRepo(projectId)).toBeNull();
+  });
+
+  it("answers 409 CONFLICT when another project has the repo, in any case, and changes neither project", async () => {
+    const holder = await seedProject();
+    const other = await seedProject();
+    const api = apiAs(await createTestUser());
+    const repo = uniqueRepo();
+    await api.put(repoPath(holder.slug), { repo });
+    const before = uniqueRepo();
+    await api.put(repoPath(other.slug), { repo: before });
+
+    expect(await errorOf(await api.put(repoPath(other.slug), { repo: repo.toUpperCase() }))).toEqual({ status: 409, code: "CONFLICT" });
+    expect(await storedRepo(holder.projectId)).toBe(repo);
+    expect(await storedRepo(other.projectId)).toBe(before);
+  });
+
+  it.each([
+    ["no owner", { repo: "just-a-name" }],
+    ["a path", { repo: "owner/name/extra" }],
+    ["a dot name", { repo: "owner/.." }],
+    ["a space", { repo: "own er/name" }],
+    ["no repo field", {}],
+    ["a number", { repo: 42 }],
+  ])("answers 400 VALIDATION_ERROR for %s and keeps the repo", async (_case, body) => {
+    const { slug, projectId } = await seedProject();
+    const api = apiAs(await createTestUser());
+    const repo = uniqueRepo();
+    await api.put(repoPath(slug), { repo });
+
+    expect(await errorOf(await api.put(repoPath(slug), body))).toEqual({ status: 400, code: "VALIDATION_ERROR" });
+    expect(await storedRepo(projectId)).toBe(repo);
+  });
+
+  it("answers 404 NOT_FOUND for an unknown project, and to a project id in place of its slug", async () => {
+    const { projectId } = await seedProject();
+    const api = apiAs(await createTestUser());
+
+    for (const key of ["no-such-project", projectId]) {
+      expect(await errorOf(await api.put(repoPath(key), { repo: uniqueRepo() }))).toEqual({ status: 404, code: "NOT_FOUND" });
+    }
+    expect(await storedRepo(projectId)).toBeNull();
+  });
+
+  it("answers 401 without a session and to a writer token, and changes nothing", async () => {
+    const { slug, projectId } = await seedProject();
+    const token = await issueToken(unique("example-front_desk"), "front_desk");
+
+    const headerSets: Record<string, string>[] = [{}, { Authorization: `Bearer ${token}` }];
+    for (const headers of headerSets) {
+      const response = await app.request(
+        `https://cairn.test${repoPath(slug)}`,
+        { method: "PUT", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ repo: uniqueRepo() }) },
+        testEnv,
+      );
+      expect(response.status).toBe(401);
+    }
+    expect(await storedRepo(projectId)).toBeNull();
+  });
+});

@@ -1,7 +1,11 @@
+import type { SettingsProject } from "../../shared/schemas/project-repo";
 import type { WriterTokenList, WriterTokenProject, WriterTokenView } from "../../shared/schemas/writer-tokens";
 import { answer } from "./fake-api";
 
 export const tokenProject = (id: string, over: Partial<WriterTokenProject> = {}): WriterTokenProject => ({ id, name: `Project ${id}`, slug: `project-${id}`, ...over });
+
+/** A project as the settings list gives it: no repo unless told otherwise. */
+export const settingsProject = (id: string, over: Partial<SettingsProject> = {}): SettingsProject => ({ ...tokenProject(id), repo: null, ...over });
 
 /** A writer token as the list shows it: an engineer bound to no project unless told otherwise. */
 export const token = (id: string, over: Partial<WriterTokenView> = {}): WriterTokenView => ({

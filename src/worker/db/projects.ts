@@ -1,5 +1,6 @@
-import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, notExists, or, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
+import type { SettingsProject } from "../../shared/schemas/project-repo";
 import type { Db } from "./client";
 import { backlogItems, lanes, projects, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
@@ -17,6 +18,34 @@ export async function createProject(db: Db, input: { name: string; slug: string;
   if (inserted.length === 1) return { outcome: "created", id };
   const [sameSlug] = await db.select({ id: projects.id }).from(projects).where(eq(projects.slug, input.slug));
   return sameSlug ? { outcome: "slug_taken" } : { outcome: "repo_taken" };
+}
+
+export type SetProjectRepoResult = { outcome: "set"; project: SettingsProject } | { outcome: "not_found" } | { outcome: "repo_taken" };
+
+/**
+ * Links the project named by `slug` to `repo` (lowercase `owner/name`), or unlinks it with null.
+ * Only where later GitHub deliveries go changes: lanes keep the repo they have.
+ */
+export async function setProjectRepo(db: Db, slug: string, repo: string | null): Promise<SetProjectRepoResult> {
+  const [found] = await db.select({ id: projects.id }).from(projects).where(eq(projects.slug, slug));
+  if (!found) return { outcome: "not_found" };
+  // One statement checks and writes, so a repo another project holds is refused instead of breaking the unique index.
+  const free =
+    repo === null
+      ? undefined
+      : notExists(
+          db
+            .select({ one: sql`1` })
+            .from(projects)
+            .where(and(eq(projects.repo, repo), ne(projects.id, found.id))),
+        );
+  const [project] = await db
+    .update(projects)
+    .set({ repo })
+    .where(and(eq(projects.id, found.id), free))
+    .returning({ id: projects.id, name: projects.name, slug: projects.slug, repo: projects.repo });
+  // Projects are never deleted, so a project found above that wrote nothing lost to the repo's holder.
+  return project ? { outcome: "set", project } : { outcome: "repo_taken" };
 }
 
 export function listProjects(db: Db, scope: Scope) {

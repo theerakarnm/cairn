@@ -38,8 +38,9 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/lanes` | signed-in owner, `GET` only |
 | `/api/overview` | signed-in owner, `GET` only |
 | `/api/projects/:project`, `/api/projects/:project/lanes/:lane`, `/api/projects/:project/lanes/:lane/tasks/:task` | signed-in owner, `GET` only |
+| `PUT /api/projects/:project/repo` | signed-in owner, links a project to its GitHub repo or clears it |
 | `/api/push/*` | signed-in owner |
-| `GET /api/settings/tokens` | signed-in owner, lists writer tokens without their hashes |
+| `GET /api/settings/tokens` | signed-in owner, lists writer tokens without their hashes, and every project with its repo |
 | `POST /api/settings/tokens` | signed-in owner, issues a writer token and shows it once |
 | `PUT /api/settings/tokens/:id/projects` | signed-in owner, replaces a coordinator or engineer token's projects |
 | `POST /api/settings/tokens/:id/revoke` | signed-in owner, revokes a writer token |
@@ -182,6 +183,10 @@ The board read still loads every task, so it grows with the done tasks.
 
 ## Project and lane read
 `GET /api/projects/:project` and `GET /api/projects/:project/lanes/:lane` are the reads behind the project and lane pages, with no write method and behind `requireSession`.
+`PUT /api/projects/:project/repo` with `{ "repo": "owner/name" }` links the project to its GitHub repo, and `{ "repo": null }` or a blank repo clears it (`setProjectRepoSchema` in `src/shared/schemas/project-repo.ts`, `setProjectRepo` in `src/worker/db/projects.ts`).
+The repo is trimmed and lowercased, then checked with `GITHUB_REPO_PATTERN`; a bad one answers 400 `VALIDATION_ERROR`, a repo another project has answers 409 `CONFLICT`, an unknown project 404 `NOT_FOUND`.
+The write is one conditional update, so a repo another project holds is refused without hitting the unique index.
+It changes only where later webhook deliveries go; lanes keep the repo they have.
 A project is named by its slug.
 A lane is named by its slug inside that project; only a lane with no slug is named by its id, and a slug match always wins.
 A lane of another project is never found through this project, and every miss answers 404 `NOT_FOUND`.
