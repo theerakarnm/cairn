@@ -207,8 +207,10 @@ The pure `shapeProjectPage`, `shapeLanePage` and `shapeTaskPage` (`src/worker/bo
 
 ## Stale lanes
 One rule decides stale everywhere: `isStale(lane, runner, now)` in `src/worker/board/shape-lanes.ts`.
-A running lane is stale unless the lock holds a live lease for it.
-A lane the GitHub webhook set running holds no lock, so this rule shows it as stale until a bot claims it.
+A running lane that a claim started is stale unless the lock holds a live lease for it.
+A claim sets the lane running and opens its run at the same instant, so a claim started the lane when its latest run started at or after its `state_at`; the reads get that start with `lastRunStartedAt` (`src/worker/db/lane-runs.ts`).
+A lane the GitHub webhook set running has no run since its state changed and no lease to run out, so it is not stale for that.
+A claimed run another claim superseded keeps its start time, so its lane still shows as stale.
 An idle or paused lane is stale when it has unpushed commits and its last checkpoint is at least 24 hours old, or it has none.
 A merged, dropped or new lane is never stale.
 The system page, the project and lane pages and the overview all use it.

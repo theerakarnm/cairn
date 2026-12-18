@@ -1,9 +1,13 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { app } from "../app";
+import type { OverviewResponse } from "../board/shape-overview";
+import type { LanePage, ProjectPage } from "../board/shape-project";
+import { apiAs } from "../test/api";
 import { pullRequestPayload, pushPayload, signGithubBody } from "../test/github";
 import { connectMcp, issueToken } from "../test/mcp";
 import { TEST_ORIGIN, testEnv } from "../test/test-browser";
+import { createTestUser } from "../test/users";
 
 const WEBHOOK_URL = `${TEST_ORIGIN}/api/github/webhook`;
 
@@ -247,5 +251,24 @@ describe("a lane GitHub made, seen through MCP", () => {
     expect((await engineer.call("tick_item", { task_id: taskId, item_id: item?.id })).data).toEqual({ outcome: "ticked" });
     const ticked = (await coordinator.call("get_task", { task_id: taskId })).data as TaskRead;
     expect(ticked.checklist[0]?.done_by_role).toBe("engineer");
+  });
+});
+
+describe("a lane GitHub started, on the owner's pages", () => {
+  it("is running but not stale on the project page, the lane page and the overview, since no run lease is due", async () => {
+    const project = await linkedProject();
+    expect((await sendGithub("push", pushTo(project, "lane/started-api"))).status).toBe(200);
+    const owner = apiAs(await createTestUser());
+
+    const page = await (await owner.get(`/api/projects/${project.slug}`)).json<ProjectPage>();
+    const [lane] = page.features.flatMap((feature) => feature.lanes);
+    const lanePage = await (await owner.get(`/api/projects/${project.slug}/lanes/lane-started-api`)).json<LanePage>();
+    const overview = await (await owner.get("/api/overview")).json<OverviewResponse>();
+    const row = overview.projects.find((entry) => entry.slug === project.slug);
+
+    expect(lane).toMatchObject({ state: "running", isStale: false });
+    expect(lanePage.lane).toMatchObject({ state: "running", isStale: false });
+    expect(row).toMatchObject({ isRunning: true, hasStale: false });
+    expect(row?.items.doing.map((item) => item.isStale)).toEqual([false]);
   });
 });

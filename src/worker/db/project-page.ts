@@ -1,5 +1,6 @@
 import { and, asc, count, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "./client";
+import { lastRunStartedAt } from "./lane-runs";
 import { backlogItems, lanes, projects, runner, taskChecklistItems, taskEvents, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
 
@@ -42,6 +43,7 @@ export async function readProjectPageRows(db: Db, scope: Scope, projectSlug: str
         repo: lanes.repo,
         state: lanes.state,
         stateAt: lanes.stateAt,
+        lastRunStartedAt: lastRunStartedAt(db),
         lastWipAt: lanes.lastWipAt,
         unpushedCommits: lanes.unpushedCommits,
         createdAt: lanes.createdAt,
@@ -67,7 +69,7 @@ export async function readProjectPageRows(db: Db, scope: Scope, projectSlug: str
 
 export type ProjectPageRows = NonNullable<Awaited<ReturnType<typeof readProjectPageRows>>>;
 
-const LANE_PAGE_FIELDS = {
+const laneColumns = (db: Db) => ({
   id: lanes.id,
   backlogItemId: lanes.backlogItemId,
   slug: lanes.slug,
@@ -84,7 +86,10 @@ const LANE_PAGE_FIELDS = {
   dirtyFiles: lanes.dirtyFiles,
   unpushedCommits: lanes.unpushedCommits,
   notes: lanes.notes,
-};
+  // For the stale rule only; the lane page does not send them.
+  stateAt: lanes.stateAt,
+  lastRunStartedAt: lastRunStartedAt(db),
+});
 
 /**
  * The lane `laneKey` names inside one project: the lane with that slug, else a lane with no slug and that id.
@@ -92,7 +97,7 @@ const LANE_PAGE_FIELDS = {
  */
 function findLane(db: Db, projectId: string, laneKey: string) {
   return db
-    .select(LANE_PAGE_FIELDS)
+    .select(laneColumns(db))
     .from(lanes)
     .where(and(eq(lanes.projectId, projectId), or(eq(lanes.slug, laneKey), and(isNull(lanes.slug), eq(lanes.id, laneKey)))))
     .orderBy(sql`${lanes.slug} IS NULL`)

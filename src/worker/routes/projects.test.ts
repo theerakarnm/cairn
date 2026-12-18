@@ -152,6 +152,14 @@ describe("stale lanes on the project and lane pages", () => {
     expect(await staleOn(slug)).toEqual({ feature: true, lane: true, lanePage: true });
   });
 
+  it("still shows a claimed run as stale after a later claim on another lane ended it", async () => {
+    const { slug } = await claimed();
+    await env.DB.prepare("UPDATE runner SET lease_expires_at = 1 WHERE id = 1").run();
+    await claimed();
+
+    expect(await staleOn(slug)).toEqual({ feature: true, lane: true, lanePage: true });
+  });
+
   it("shows an idle lane with day-old unpushed commits as stale, and a closed one never", async () => {
     const { slug, laneId, engineer } = await claimed();
     await engineer.call("checkpoint", { lane_id: laneId, commit_sha: "abc1234", notes: "saved", dirty_files: 0, unpushed_commits: 2, end_run: true });

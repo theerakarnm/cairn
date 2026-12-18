@@ -38,6 +38,7 @@ const lane = (id: string, over: Partial<LaneRow> = {}): LaneRow => ({
   repo: "example",
   state: "idle",
   stateAt: 1000,
+  lastRunStartedAt: 1000,
   lastWipAt: null,
   unpushedCommits: 0,
   ...over,
