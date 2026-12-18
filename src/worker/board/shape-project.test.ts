@@ -358,7 +358,7 @@ describe("task page", () => {
   it("sends exactly the fields the page shows", () => {
     const page = shapeTask({
       task: taskFields({ ...flag(30, "Set the token") }),
-      events: [{ kind: "created", at: 10 }],
+      events: [{ kind: "created", at: 10, actorRole: "coordinator" }],
       checklist: [
         { id: "c1", text: "Write the test", doneAt: 20 },
         { id: "c2", text: "Make it pass", doneAt: null },
@@ -387,14 +387,31 @@ describe("task page", () => {
         { id: "c2", text: "Make it pass", doneAt: null },
       ],
       timeline: [
-        { kind: "created", at: 10 },
-        { kind: "flag_raised", at: 30 },
+        { kind: "created", at: 10, actorRole: "coordinator" },
+        { kind: "flag_raised", at: 30, actorRole: null },
       ],
     });
   });
 
+  it("says who wrote each event, GitHub included, and no one for the entries filled in from stored times", () => {
+    const page = shapeTask({
+      task: taskFields({ status: "done", createdAt: 5, movedAt: 40, finishedAt: 40 }),
+      events: [
+        { kind: "pr_opened", at: 20, actorRole: "github" },
+        { kind: "pr_updated", at: 30, actorRole: "engineer" },
+      ],
+    });
+
+    expect(page.timeline).toEqual([
+      { kind: "created", at: 5, actorRole: null },
+      { kind: "pr_opened", at: 20, actorRole: "github" },
+      { kind: "pr_updated", at: 30, actorRole: "engineer" },
+      { kind: "finished", at: 40, actorRole: null },
+    ]);
+  });
+
   it("shows when a task from before the events was created, beside the events it does have", () => {
-    const page = shapeTask({ task: taskFields({ status: "pr_open", createdAt: 5, movedAt: 20 }), events: [{ kind: "pr_opened", at: 20 }] });
+    const page = shapeTask({ task: taskFields({ status: "pr_open", createdAt: 5, movedAt: 20 }), events: [{ kind: "pr_opened", at: 20, actorRole: "coordinator" }] });
 
     expect(kindsAndTimes(page)).toEqual([
       ["created", 5],
@@ -421,11 +438,11 @@ describe("task page", () => {
     const page = shapeTask({
       task: taskFields({ status: "done", createdAt: 5, movedAt: 40, finishedAt: 40, ...flag(15) }),
       events: [
-        { kind: "created", at: 5 },
-        { kind: "updated", at: 20 },
-        { kind: "pr_opened", at: 20 },
-        { kind: "pr_updated", at: 30 },
-        { kind: "finished", at: 40 },
+        { kind: "created", at: 5, actorRole: "coordinator" },
+        { kind: "updated", at: 20, actorRole: "coordinator" },
+        { kind: "pr_opened", at: 20, actorRole: "github" },
+        { kind: "pr_updated", at: 30, actorRole: "github" },
+        { kind: "finished", at: 40, actorRole: "github" },
       ],
     });
 

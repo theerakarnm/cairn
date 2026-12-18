@@ -286,6 +286,21 @@ describe("GET /api/projects/:project/lanes/:lane/tasks/:task", () => {
     expect(page.timeline.map((entry) => entry.kind).sort()).toEqual(["created", "flag_raised", "pr_opened", "updated"]);
   });
 
+  it("names the writer of each event, and GitHub for a move the webhook made", async () => {
+    const { slug, taskId } = await seedProject();
+    await env.DB.prepare("INSERT INTO task_events (id, task_id, kind, at, actor_role) VALUES (?1, ?2, 'pr_opened', ?3, 'github')")
+      .bind(crypto.randomUUID(), taskId, Date.now() + 60_000)
+      .run();
+
+    const { timeline } = await taskPage(slug, "lane-a", taskId);
+
+    expect(timeline.map((entry) => [entry.kind, entry.actorRole])).toEqual([
+      ["created", "coordinator"],
+      ["flag_raised", null],
+      ["pr_opened", "github"],
+    ]);
+  });
+
   it("gives the owner the checklist in order with tick times, and its events on the timeline", async () => {
     const { slug, taskId } = await seedChecklist();
 
@@ -315,8 +330,8 @@ describe("GET /api/projects/:project/lanes/:lane/tasks/:task", () => {
     expect(page.task).toMatchObject({ id: oldTask, description: null, status: "pr_open" });
     expect(page.checklist).toEqual([]);
     expect(page.timeline).toEqual([
-      { kind: "created", at: 1_700_000_000_000 },
-      { kind: "pr_opened", at: expect.any(Number) },
+      { kind: "created", at: 1_700_000_000_000, actorRole: null },
+      { kind: "pr_opened", at: expect.any(Number), actorRole: "coordinator" },
     ]);
   });
 

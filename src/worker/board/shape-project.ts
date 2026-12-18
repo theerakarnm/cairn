@@ -1,3 +1,4 @@
+import type { EventActorRole } from "../../shared/writer-roles";
 import type { LaneState } from "../db/lane-states";
 import type { LanePageRows, ProjectPageRows, TaskPageRows } from "../db/project-page";
 import type { TaskEventKind, TaskStatus } from "../db/task-moves";
@@ -196,7 +197,8 @@ export function shapeLanePage(rows: LanePageRows, now: number): LanePage {
   };
 }
 
-export type TimelineEntry = { kind: TaskEventKind | "flag_raised"; at: number };
+/** `actorRole` is who wrote the event ("github" for the webhook); null for an entry made from the task's stored times or its flag. */
+export type TimelineEntry = { kind: TaskEventKind | "flag_raised"; at: number; actorRole: EventActorRole | null };
 
 export type TaskPage = {
   project: { id: string; name: string; slug: string };
@@ -225,23 +227,23 @@ const hasEvent = (events: readonly TimelineEntry[], kind: TaskEventKind) => even
 
 // A task made before events existed has no event for its creation or its last move; its stored times stand in for them.
 function legacyCreated(task: TaskPageRows["task"], events: readonly TimelineEntry[]): TimelineEntry[] {
-  return hasEvent(events, "created") ? [] : [{ kind: "created", at: task.createdAt }];
+  return hasEvent(events, "created") ? [] : [{ kind: "created", at: task.createdAt, actorRole: null }];
 }
 
 function legacyMove(task: TaskPageRows["task"], events: readonly TimelineEntry[]): TimelineEntry[] {
-  if (task.status === "pr_open" && !hasEvent(events, "pr_opened")) return [{ kind: "pr_opened", at: task.movedAt }];
+  if (task.status === "pr_open" && !hasEvent(events, "pr_opened")) return [{ kind: "pr_opened", at: task.movedAt, actorRole: null }];
   if (task.finishedAt === null) return [];
-  if (task.status === "done" && !hasEvent(events, "finished")) return [{ kind: "finished", at: task.finishedAt }];
-  if (task.status === "cancelled" && !hasEvent(events, "cancelled")) return [{ kind: "cancelled", at: task.finishedAt }];
+  if (task.status === "done" && !hasEvent(events, "finished")) return [{ kind: "finished", at: task.finishedAt, actorRole: null }];
+  if (task.status === "cancelled" && !hasEvent(events, "cancelled")) return [{ kind: "cancelled", at: task.finishedAt, actorRole: null }];
   return [];
 }
 
 /** Turns the stored rows of one task into its page. Pure: no database, no clock. */
 export function shapeTaskPage(rows: TaskPageRows): TaskPage {
   const { task } = rows;
-  const events = rows.events.map(({ kind, at }) => ({ kind, at }));
+  const events = rows.events.map(({ kind, at, actorRole }) => ({ kind, at, actorRole }));
   const flag = task.flagRaisedAt === null ? null : { reason: flagReason(task), raisedAt: task.flagRaisedAt };
-  const flagEntries: TimelineEntry[] = flag === null ? [] : [{ kind: "flag_raised", at: flag.raisedAt }];
+  const flagEntries: TimelineEntry[] = flag === null ? [] : [{ kind: "flag_raised", at: flag.raisedAt, actorRole: null }];
   // The sort is stable, so equal times keep this order: creation, then events as written, then the rest.
   const timeline = [...legacyCreated(task, events), ...events, ...legacyMove(task, events), ...flagEntries].sort((a, b) => a.at - b.at);
   return {

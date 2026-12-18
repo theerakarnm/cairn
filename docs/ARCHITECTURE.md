@@ -191,6 +191,8 @@ A project is named by its slug.
 A lane is named by its slug inside that project; only a lane with no slug is named by its id, and a slug match always wins.
 A lane of another project is never found through this project, and every miss answers 404 `NOT_FOUND`.
 `GET /api/projects/:project/lanes/:lane/tasks/:task` finds the task only inside that lane and project, and answers its timeline: its events, plus its stored times for a creation or move that has no event, plus its flag.
+Each timeline entry has `actorRole`: the role that wrote the event (`github` for a webhook move), or null for an entry made from stored times or the flag.
+The task page marks a `github` entry with the GitHub mark and "จาก GitHub"; any other role, known or not, shows nothing.
 `src/worker/db/project-page.ts` reads the rows (one `db.batch` for the project's items, lanes and tasks), never the spec text.
 The pure `shapeProjectPage`, `shapeLanePage` and `shapeTaskPage` (`src/worker/board/shape-project.ts`) shape them:
 

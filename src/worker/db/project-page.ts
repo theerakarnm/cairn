@@ -160,7 +160,7 @@ export async function readTaskPageRows(db: Db, scope: Scope, input: { projectSlu
       .from(tasks)
       .where(and(eq(tasks.id, input.taskId), eq(tasks.laneId, lane.id), eq(tasks.projectId, project.id))),
     db
-      .select({ kind: taskEvents.kind, at: taskEvents.at })
+      .select({ kind: taskEvents.kind, at: taskEvents.at, actorRole: taskEvents.actorRole })
       .from(taskEvents)
       .where(eq(taskEvents.taskId, input.taskId))
       .orderBy(asc(taskEvents.at), sql`${taskEvents}.rowid`),

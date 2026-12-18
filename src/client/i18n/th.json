@@ -358,6 +358,9 @@
       "checklist_set": "ตั้ง checklist",
       "checklist_ticked": "ติ๊ก checklist",
       "unknown": "มีความเคลื่อนไหว"
+    },
+    "actor": {
+      "github": "จาก GitHub"
     }
   },
   "header": {
