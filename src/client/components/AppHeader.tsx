@@ -9,7 +9,7 @@ import { meQuery } from "../auth/use-me";
 import { formatClock } from "../lib/format-date";
 import { PushChoice } from "../push/PushChoice";
 
-export type HeaderTab = "overview" | "project" | "system";
+export type HeaderTab = "overview" | "project" | "system" | "settings";
 
 type Props = {
   current: HeaderTab;
@@ -27,7 +27,7 @@ function Tab({ to, current, children }: { to: string; current: boolean; children
   );
 }
 
-/** The top bar of every signed-in page: brand, the three tabs, then the update time, push and sign-out. */
+/** The top bar of every signed-in page: brand, the four tabs, then the update time, push and sign-out. */
 export function AppHeader({ current, projectPath, updatedAt }: Props) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -60,6 +60,9 @@ export function AppHeader({ current, projectPath, updatedAt }: Props) {
           )}
           <Tab to="/lanes" current={current === "system"}>
             {t("projectShell.system")}
+          </Tab>
+          <Tab to="/settings" current={current === "settings"}>
+            {t("projectShell.settings")}
           </Tab>
         </nav>
         <span className="em-grow" />

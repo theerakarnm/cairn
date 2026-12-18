@@ -12,6 +12,7 @@ const ERRORS: Record<ErrorCode, { status: ContentfulStatusCode; message: string 
   UNAUTHORIZED: { status: 401, message: "กรุณาเข้าสู่ระบบก่อน" },
   FORBIDDEN: { status: 403, message: "คุณไม่มีสิทธิ์เข้าถึงข้อมูลนี้" },
   NOT_FOUND: { status: 404, message: "ไม่พบข้อมูลที่ต้องการ" },
+  CONFLICT: { status: 409, message: "ข้อมูลขัดแย้งกับที่มีอยู่ กรุณาตรวจสอบอีกครั้ง" },
   RATE_LIMITED: { status: 429, message: "ส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่" },
   TURNSTILE_FAILED: { status: 400, message: "ยืนยันว่าไม่ใช่บอทไม่สำเร็จ กรุณาลองใหม่อีกครั้ง" },
   INVALID_CREDENTIALS: { status: 401, message: "อีเมลหรือรหัสผ่านไม่ถูกต้อง ลองอีกครั้งหรือรีเซ็ตรหัสผ่าน" },

@@ -12,6 +12,7 @@ import { meRoutes } from "./routes/me";
 import { overviewRoutes } from "./routes/overview";
 import { projectRoutes } from "./routes/projects";
 import { pushRoutes } from "./routes/push";
+import { settingsTokenRoutes } from "./routes/settings-tokens";
 import type { AppEnv } from "./types";
 
 // Only /api/* reaches the Worker; everything else is a static asset (see wrangler.jsonc).
@@ -27,7 +28,8 @@ export const app = new Hono<AppEnv>()
   .route("/api/me", meRoutes)
   .route("/api/overview", overviewRoutes)
   .route("/api/projects", projectRoutes)
-  .route("/api/push", pushRoutes);
+  .route("/api/push", pushRoutes)
+  .route("/api/settings/tokens", settingsTokenRoutes);
 
 app.notFound(handleNotFound);
 app.onError(handleError);

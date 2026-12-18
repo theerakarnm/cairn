@@ -20,6 +20,7 @@ function BlankPage() {
 const screens: RouteObject[] = [
   guarded(SignedInOnly, { path: "/", lazy: lazyPage(() => import("./pages/OverviewPage")) }),
   guarded(SignedInOnly, { path: "/lanes", lazy: lazyPage(() => import("./pages/LanesPage")) }),
+  guarded(SignedInOnly, { path: "/settings", lazy: lazyPage(() => import("./pages/SettingsPage")) }),
   guarded(SignedInOnly, { path: "/p/:project", lazy: lazyPage(() => import("./pages/ProjectPage")) }),
   guarded(SignedInOnly, { path: "/p/:project/l/:lane", lazy: lazyPage(() => import("./pages/LanePage")) }),
   guarded(SignedInOnly, { path: "/p/:project/l/:lane/t/:task", lazy: lazyPage(() => import("./pages/TaskPage")) }),
