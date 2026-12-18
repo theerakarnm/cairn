@@ -143,7 +143,20 @@ Refusals are tool errors with a stable code and, for a conflict, the facts the b
 - Unknown arguments are refused.
 
 ## Token setup
-Tokens are made with `scripts/writer-token.ts`.
+The owner issues, binds and revokes tokens in Settings.
+The Settings page arrives in a later change; today its API is `/api/settings/tokens`, for the owner's session only.
+A writer token or any other session gets 401 there.
+
+- `GET /api/settings/tokens` lists active tokens newest first and revoked tokens last revoked first, each with its projects. A front desk or BA token shows `"all"`. No token or hash is ever sent.
+- `POST /api/settings/tokens` with `{ name, role, projectIds }` issues a token and answers 201 with the plain token once, sent with `Cache-Control: no-store`. Only its SHA-256 hash is stored.
+- `PUT /api/settings/tokens/:id/projects` with `{ projectIds }` replaces all the projects of an active coordinator or engineer token at once.
+- `POST /api/settings/tokens/:id/revoke` revokes the token. Its project bindings are kept.
+- An unknown or revoked token id answers 404 `NOT_FOUND`, a second revoke 409 `CONFLICT`, and an active name that is taken 409 `CONFLICT`.
+- Projects on a front desk or BA token, an unknown project id, or a bad name or role answer 400 `VALIDATION_ERROR` and change nothing.
+- A coordinator or engineer issued with no projects works, and the answer carries `warning: "unbound"`: the token sees no project until it is bound.
+
+The CLI `scripts/writer-token.ts` is the fallback and follows the same rules (the name pattern is shared in `src/shared/writer-roles.ts`).
+It names projects by slug instead of id, and `bind` adds projects instead of replacing them.
 It runs `wrangler d1 execute cairn` against the local database by default.
 **`--remote` writes to the production database. Only the owner runs it, and only when the owner means to.**
 
@@ -163,9 +176,9 @@ Order of setup:
 
 1. Issue the front desk token.
 2. The front desk creates the projects over MCP.
-3. Issue each coordinator or engineer token with its project slugs, or issue it first and `bind` it later.
+3. Issue each coordinator or engineer token with its projects, or issue it first and bind it later.
 4. Day one: the front desk creates backlog items for the open work first, because coordinators cannot create them.
 
 ## Revoking
-`bun run writer-token -- revoke <name>` stops the token on its next request.
+Revoking in Settings (`POST /api/settings/tokens/:id/revoke`) or with `bun run writer-token -- revoke <name>` stops the token on its next request.
 Issue a new token under the same name afterwards if the bot needs one.

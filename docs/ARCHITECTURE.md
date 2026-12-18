@@ -39,6 +39,10 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/overview` | signed-in owner, `GET` only |
 | `/api/projects/:project`, `/api/projects/:project/lanes/:lane`, `/api/projects/:project/lanes/:lane/tasks/:task` | signed-in owner, `GET` only |
 | `/api/push/*` | signed-in owner |
+| `GET /api/settings/tokens` | signed-in owner, lists writer tokens without their hashes |
+| `POST /api/settings/tokens` | signed-in owner, issues a writer token and shows it once |
+| `PUT /api/settings/tokens/:id/projects` | signed-in owner, replaces a coordinator or engineer token's projects |
+| `POST /api/settings/tokens/:id/revoke` | signed-in owner, revokes a writer token |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
 
 ## Auth rules
@@ -75,6 +79,9 @@ Board tables (`src/worker/db/schema.ts`):
   Tasks made before this table existed have no events.
 - `writer_tokens`: `name`, `role` (`front_desk`, `ba`, `coordinator`, `engineer`), `token_hash` (unique), `created_at`, `revoked_at`. One active token per name.
 - `writer_token_projects`: the projects a coordinator or engineer token is bound to.
+
+Writer tokens are issued, bound and revoked through `/api/settings/tokens` (`src/worker/routes/settings-tokens.ts`, `src/worker/db/writer-token-admin.ts`), or with the CLI as a fallback, see [MCP.md](MCP.md).
+Issuing is one `db.batch`: the token insert lets the active-name unique index decide a clash, and the bindings are inserted by the new token's id, so a clashing name binds nothing.
 
 Migration `0003_serious_mach_iv.sql` rebuilds `writer_tokens` to widen the role check to include `engineer`.
 D1 ignores `PRAGMA foreign_keys=OFF`, so the migration also rebuilds `writer_token_projects`: it copies the bindings aside, drops both tables, recreates them and restores the rows.
