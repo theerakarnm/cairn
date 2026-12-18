@@ -15,6 +15,7 @@ const lane = (id: string, over: Partial<LaneRow> = {}): LaneRow => ({
   id,
   name: `lane-${id}`,
   projectName: "Example project",
+  projectRepo: null,
   repo: "example",
   worktreePath: `~/wt/example/${id}`,
   state: "idle",
@@ -55,6 +56,14 @@ describe("banner", () => {
     ["a block and a live lease", [lane("a", { state: "running" })], runner({ laneId: "a", leaseExpiresAt: FUTURE, blockedUntil: FUTURE }), { kind: "blocked", resumeAfter: FUTURE }],
   ])("shows %s", (_name, lanes, theRunner, expected) => {
     expect(shape(lanes, theRunner).banner).toEqual(expected);
+  });
+
+  it("names the project's repo for the lane holding the lock, else the lane's own", () => {
+    const holder = (over: Partial<LaneRow>) => shape([lane("a", { state: "running", ...over })], runner({ laneId: "a", leaseExpiresAt: FUTURE })).banner;
+
+    expect(holder({ projectRepo: "example-org/example" })).toMatchObject({ kind: "running", repo: "example-org/example" });
+    expect(holder({ projectRepo: "example-org/example", repo: null })).toMatchObject({ kind: "running", repo: "example-org/example" });
+    expect(holder({ repo: null })).toMatchObject({ kind: "running", repo: null });
   });
 
   it("fails loudly when the lane holding the lock is not in the rows", () => {

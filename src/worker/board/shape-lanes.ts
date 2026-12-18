@@ -58,8 +58,9 @@ export type LanesPage = { banner: Banner; paused: PausedLane[]; deletable: Delet
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** The repo a lane shows is its project's own, else the one the lane stores. */
 function identity(lane: LaneRow): Identity {
-  return { laneId: lane.id, laneName: lane.name, projectName: lane.projectName, repo: lane.repo };
+  return { laneId: lane.id, laneName: lane.name, projectName: lane.projectName, repo: lane.projectRepo ?? lane.repo };
 }
 
 function stateTime(lane: LaneRow) {
@@ -88,7 +89,7 @@ function banner(rows: LaneRows, now: number): Banner {
     kind: "running",
     laneName: holder.name,
     projectName: holder.projectName,
-    repo: holder.repo,
+    repo: identity(holder).repo,
     worktreePath: holder.worktreePath,
     leaseExpiresAt: runner.leaseExpiresAt,
     model: run?.model ?? null,

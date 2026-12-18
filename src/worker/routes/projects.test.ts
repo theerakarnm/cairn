@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { app } from "../app";
+import type { OverviewResponse } from "../board/shape-overview";
 import type { LanePage, ProjectPage, TaskPage } from "../board/shape-project";
 import { apiAs, bodyOf } from "../test/api";
 import { connectMcp, issueToken } from "../test/mcp";
@@ -372,6 +373,23 @@ describe("PUT /api/projects/:project/repo", () => {
     expect(await bodyOf(response)).toEqual({ id: projectId, name: `Project ${slug}`, slug, repo });
     expect(await storedRepo(projectId)).toBe(repo);
     expect(await env.DB.prepare("SELECT repo FROM lanes WHERE id = ?1").bind(laneId).first()).toEqual({ repo: "example" });
+  });
+
+  it("shows the linked repo on the project page and the overview in place of the lanes' repos, and theirs again once cleared", async () => {
+    const { slug } = await seedProject();
+    const api = apiAs(await createTestUser());
+    const repo = uniqueRepo();
+    const shown = async () => {
+      const page = await bodyOf<ProjectPage>(await api.get(`/api/projects/${slug}`));
+      const overview = await bodyOf<OverviewResponse>(await api.get("/api/overview"));
+      return { page: page.repos, overview: overview.projects.find((project) => project.slug === slug)?.repos };
+    };
+
+    await api.put(repoPath(slug), { repo });
+    expect(await shown()).toEqual({ page: [repo], overview: [repo] });
+
+    await api.put(repoPath(slug), { repo: null });
+    expect(await shown()).toEqual({ page: ["example"], overview: ["example"] });
   });
 
   it("changes the repo, and setting the same one again is not a conflict", async () => {

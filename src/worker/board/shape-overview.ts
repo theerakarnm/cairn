@@ -17,6 +17,7 @@ export type OverviewItem = { id: string; kind: "backlog_item" | "task"; title: s
 export type OverviewProject = {
   slug: string;
   name: string;
+  /** The project's own repo, or without one its lanes' repos. */
   repos: string[];
   counts: { queue: number; spec: number; doing: number; pr: number };
   /** Every item, newest move first; the client filters and caps. */
@@ -109,6 +110,16 @@ function byMove<T extends { id: string; movedAt: number }>(rows: readonly T[]) {
   return [...rows].sort((a, b) => newestFirst({ id: a.id, at: a.movedAt }, { id: b.id, at: b.movedAt }));
 }
 
+/** What a lane shows as its repo: the project's own, else the one the lane stores. */
+function laneRepo(lane: LaneRow, project: ProjectRow) {
+  return project.repo ?? lane.repo;
+}
+
+function projectRepos(project: ProjectRow, lanes: readonly LaneRow[]) {
+  if (project.repo !== null) return [project.repo];
+  return [...new Set(lanes.flatMap((lane) => (lane.repo === null ? [] : [lane.repo])))].sort(compareText);
+}
+
 function lastActivityAt(items: readonly ItemRow[], lanes: readonly LaneRow[], lastTaskMove: number | null) {
   const times = [...items.map((item) => item.movedAt), ...lanes.flatMap((lane) => [lane.stateAt, lane.lastWipAt]), lastTaskMove].filter(
     (time): time is number => time !== null,
@@ -133,7 +144,7 @@ function overviewProject(project: ProjectRow, rows: OverviewRows, ctx: Ctx): Ove
   return {
     slug: project.slug,
     name: project.name,
-    repos: [...new Set(lanes.flatMap((lane) => (lane.repo === null ? [] : [lane.repo])))].sort(compareText),
+    repos: projectRepos(project, lanes),
     counts: { queue: queue.length, spec: spec.length, doing: doing.length, pr: pr.length },
     items: { queue, spec, doing, pr },
     flagCount: items.filter(isFlagged).length + tasks.filter(isFlagged).length,
@@ -192,7 +203,7 @@ function running(rows: OverviewRows, ctx: Ctx, now: number): OverviewRunning | n
     laneName: lane.name,
     projectSlug: project.slug,
     projectName: project.name,
-    repo: lane.repo,
+    repo: laneRepo(lane, project),
     model: run?.model ?? null,
     attempt: run?.attempt ?? null,
     startedAt: run?.startedAt ?? null,
@@ -215,7 +226,7 @@ function paused(rows: OverviewRows, ctx: Ctx, now: number): OverviewPaused[] {
         laneName: lane.name,
         projectSlug: project.slug,
         projectName: project.name,
-        repo: lane.repo,
+        repo: laneRepo(lane, project),
         lastCheckpointAt: lane.lastWipAt,
         resumeAfter,
         path: lanePath(project.slug, lane),
