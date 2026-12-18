@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { LanesPage, RunLogEntry, StaleLane } from "../../worker/board/shape-lanes";
+import { Block, Table } from "../components/TableBlock";
 import { formatClock } from "../lib/format-date";
 import { useNow } from "../lib/use-now";
 import { WAITING_LINK } from "../overview/waiting-anchor";
@@ -35,40 +35,6 @@ function duration(run: RunLogEntry) {
   if (minutes < 1) return "<1m";
   const hours = Math.floor(minutes / 60);
   return hours === 0 ? `${minutes}m` : `${hours}h ${String(minutes % 60).padStart(2, "0")}m`;
-}
-
-function Block({ id, title, count, note, children }: { id: string; title: string; count?: number; note?: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="em-table-block">
-      <div className="em-row">
-        <h2 id={id} className="em-heading-s em-thai">
-          {title}
-        </h2>
-        {count !== undefined && <span className="em-badge em-badge--neutral">{count}</span>}
-        {note !== undefined && <span className="em-caption em-subtle">{note}</span>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Table({ labelledBy, heads, children }: { labelledBy: string; heads: string[]; children: ReactNode }) {
-  return (
-    <div className="em-table-wrap">
-      <table className="em-table em-table--plain em-table--stack" aria-labelledby={labelledBy}>
-        <thead>
-          <tr>
-            {heads.map((head) => (
-              <th key={head} scope="col">
-                {head}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  );
 }
 
 function Paused({ page }: { page: LanesPage }) {

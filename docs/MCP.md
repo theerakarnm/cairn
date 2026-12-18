@@ -144,7 +144,7 @@ Refusals are tool errors with a stable code and, for a conflict, the facts the b
 
 ## Token setup
 The owner issues, binds and revokes tokens in Settings.
-The Settings page arrives in a later change; today its API is `/api/settings/tokens`, for the owner's session only.
+The Settings page is at `/settings`; its API is `/api/settings/tokens`, for the owner's session only.
 A writer token or any other session gets 401 there.
 
 - `GET /api/settings/tokens` lists active tokens newest first and revoked tokens last revoked first, each with its projects. It also returns `projects`, every project on the board, for the picker. A front desk or BA token shows `"all"`. No token or hash is ever sent.

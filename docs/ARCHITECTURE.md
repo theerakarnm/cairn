@@ -207,7 +207,7 @@ Times show in Bangkok time. Relative ages use a clock (`useNow`) that ticks once
 A link such as `/#overview-waiting` scrolls to the waiting section.
 
 ## Header and theme
-`AppHeader` (`src/client/components/AppHeader.tsx`) is the top bar of every signed-in page: brand, the tabs for the overview, the project and the system page, the time of the last successful fetch, the push control (`PushChoice`) and sign-out.
+`AppHeader` (`src/client/components/AppHeader.tsx`) is the top bar of every signed-in page: brand, the tabs for the overview, the project, the system page and settings, the time of the last successful fetch, the push control (`PushChoice`) and sign-out.
 The projects tab can be followed only inside a project.
 There is no theme choice: `ThemeProvider` follows the system light or dark setting, ignores any saved choice, and removes the `cairn-theme` key an older version saved.
 `public/theme-init.js` sets the same theme before the first paint.
@@ -223,6 +223,17 @@ The lanes payload has no project or lane slug, so rows are plain text and do not
 Below 640px each table row stacks into labelled lines (the `data-label` of each cell).
 Each table has a line when it is empty, and all times show in Bangkok time.
 The done heading shows `doneTotal`, and a line says so when only the latest are listed.
+
+## Settings client
+`src/client/settings/` renders the settings page at `/settings`, for the signed-in owner only, behind the same guard as the overview.
+`useWriterTokens` reads `GET /api/settings/tokens` with the same error and 401 handling as `useLanes`, without polling.
+The page has the issue form, the active tokens and the revoked tokens.
+The form checks the name with `WRITER_TOKEN_NAME_PATTERN` and builds the body with `issueWriterTokenSchema` (both in `src/shared`), and shows the project picker only for a coordinator or engineer.
+A coordinator or engineer with no projects can be issued or saved, with a warning.
+The plain token is shown once, in a panel outside the form, and lives only in that panel's React state.
+The issue mutation has `gcTime: 0` and is reset when the panel closes, so the answer that holds the token leaves the React Query cache at once; it is never put in a query key, the URL or storage.
+Each active coordinator or engineer row has an inline project editor that sends the full new list; every row has an inline revoke confirm.
+Every mutation refetches the list when it settles, so a 404 or 409 from a stale row refreshes the page, and its Thai error stays on screen after the row moves.
 
 ## Project and lane client
 `src/client/project/` renders `/p/:project` and `/p/:project/l/:lane`, for the signed-in owner only.
