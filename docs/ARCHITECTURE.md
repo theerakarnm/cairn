@@ -4,7 +4,7 @@ Cairn is one Cloudflare Worker.
 Hono serves the API under `/api/*`.
 The React and Vite client is served as static assets by the same Worker.
 
-The shell, the MCP write path, the board read API, the overview UI and flag push exist today.
+The shell, the MCP write path, the GitHub webhook, the board read API, the overview UI and flag push exist today.
 
 ## Stack
 - Worker and Hono (`src/worker`)
@@ -44,6 +44,7 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `PUT /api/settings/tokens/:id/projects` | signed-in owner, replaces a coordinator or engineer token's projects |
 | `POST /api/settings/tokens/:id/revoke` | signed-in owner, revokes a writer token |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
+| `POST /api/github/webhook` | GitHub, signed with `GITHUB_WEBHOOK_SECRET`, see [GitHub webhook](#github-webhook) |
 
 ## Auth rules
 - One owner. The only email that can sign in is the `OWNER_EMAIL` secret. If it is missing or malformed, auth requests fail with 500.
@@ -51,7 +52,7 @@ An `/api/*` request goes through `src/worker/app.ts`:
 - The owner account is created by the first password reset request for `OWNER_EMAIL`. A reset request for any other email does nothing.
 - Sign-in for any other email gets the same answer as a wrong password, and takes about the same time.
 - `/api/auth/request-password-reset` needs a valid Turnstile token in the `x-turnstile-token` header.
-- `requireSession` guards the routes under `/api` except auth, health, config and `/api/mcp`. It accepts only a session of the current owner email, then applies the per-user API rate limit.
+- `requireSession` guards the routes under `/api` except auth, health, config, `/api/mcp` and `/api/github/webhook`. It accepts only a session of the current owner email, then applies the per-user API rate limit.
 - Cookies are `httpOnly`, `secure`, `sameSite=lax`.
 - Rate limits are Workers Rate Limiting bindings: `RATE_LIMIT_AUTH` is 20 requests per minute per IP, `RATE_LIMIT_API` is 120 per minute per key: the signed-in user, or for `/api/mcp` the IP and the writer.
 - The client guards routes with `SignedInOnly` and `SignedOutOnly` (`src/client/auth/guards.tsx`).
@@ -64,21 +65,23 @@ Timestamps are UTC epoch milliseconds set by the server.
 
 Board tables (`src/worker/db/schema.ts`):
 
-- `projects`: `id`, `name`, `slug` (unique), `created_at`.
+- `projects`: `id`, `name`, `slug` (unique), `created_at`, `repo` (the GitHub repo as lowercase `owner/name`, unique, nullable).
 - `backlog_items`: `project_id`, `title`, `spec`, `column` (`queue` or `spec`), `chat_url`, the flag fields, `moved_at`, `created_at`.
 - `lanes`: `backlog_item_id`, `project_id` (copied from the backlog item), `name`, `created_at`, and the nullable worktree fields `slug` (unique per project when set), `repo`, `branch`, `worktree_path`, `state` (`new`, `running`, `paused_usage_limit`, `idle`, `merged`, `dropped`, or null on an old row), `state_at`, `last_wip_sha`, `last_wip_at`, `dirty_files`, `unpushed_commits`, `notes`, `model`, `effort`, `attempts`, `pr_url`, `worktree_deleted_at`.
+  Indexed on `(repo, branch)` for the GitHub webhook.
 - `runner`: one row with `id = 1`, holding the machine-wide run lock: `lane_id`, `holder`, `lease_expires_at`, `blocked_until`, `blocked_reason`.
 - `lane_run_log`: one row per lane run: `lane_id`, `started_at`, `ended_at` and `end_reason` (both null while the run is open; the reason is `ended`, `paused_usage_limit`, `merged`, `dropped` or `superseded`), `model`, `attempt`.
   Indexed on `(lane_id, ended_at)` and on `started_at`.
 - `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `description` (nullable), `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`, `checklist_rev` (0 on a new or old task).
 - `task_checklist_items`: `task_id`, `position` (from 0, in list order), `text`, `done_at` and `done_by_role` (both null until the item is ticked, then both set; a `CHECK` keeps them together).
   Old tasks have no items.
-- `task_events`: `task_id`, `kind` (`created`, `pr_opened`, `pr_updated`, `finished`, `cancelled`, `updated`, `checklist_set`, `checklist_ticked`), `at`, `actor_role` (the writer's role), `note` (the changed field names of an `updated` event, the item count of a `checklist_set` event, the item's place of a `checklist_ticked` event; never any text).
+- `task_events`: `task_id`, `kind` (`created`, `pr_opened`, `pr_updated`, `finished`, `cancelled`, `updated`, `checklist_set`, `checklist_ticked`), `at`, `actor_role` (the writer's role, or `github` for a move the GitHub webhook made; `github` is never a token role), `note` (the changed field names of an `updated` event, the item count of a `checklist_set` event, the item's place of a `checklist_ticked` event; never any text).
   Each event is written in the same `db.batch` as its change, under the same `WHERE`, so it exists exactly when the change happened.
   `kind` and `actor_role` have no `CHECK`, so a new kind needs no table rebuild; the writers only use the listed values.
   Tasks made before this table existed have no events.
 - `writer_tokens`: `name`, `role` (`front_desk`, `ba`, `coordinator`, `engineer`), `token_hash` (unique), `created_at`, `revoked_at`. One active token per name.
 - `writer_token_projects`: the projects a coordinator or engineer token is bound to.
+- `github_deliveries`: `id` (the `X-GitHub-Delivery` id), `received_at`, `outcome` (`applied` or `ignored`), `reason` (why an ignored delivery wrote nothing: `task_done`, `task_cancelled` or `slug_conflict`; null when applied). One row per delivery the webhook took in for a project; rows older than 30 days are deleted by later deliveries.
 
 Writer tokens are issued, bound and revoked through `/api/settings/tokens` (`src/worker/routes/settings-tokens.ts`, `src/worker/db/writer-token-admin.ts`), or with the CLI as a fallback, see [MCP.md](MCP.md).
 Issuing is one `db.batch`: the token insert lets the active-name unique index decide a clash, and the bindings are inserted by the new token's id, so a clashing name binds nothing.
@@ -120,6 +123,39 @@ So at most one row is open at a time.
 Every statement requires the rev it read, so a replace or a tick in between makes the whole batch write nothing and the tool answers `conflict`.
 `tick_item` ticks in one `db.batch` (event, rev bump, tick), each statement requiring the item to be unticked and the runner row to hold the task's lane for this token name with an unexpired lease.
 Details and operator steps: [MCP.md](MCP.md).
+
+## GitHub webhook
+`POST /api/github/webhook` (`src/worker/routes/github.ts`) moves lanes and tasks when a branch is pushed or its pull request changes, so the board follows GitHub even when no bot calls MCP.
+It is not a bot write path: it takes no writer token, only a signed delivery.
+Cairn stores no GitHub token and never calls GitHub.
+It has no rate limit: GitHub sends every repo's deliveries from a few shared addresses, and an unsigned request stops at the signature check.
+
+1. A delivery whose `Content-Length` is over 25 MB, GitHub's own limit, is 413 `PAYLOAD_TOO_LARGE` before its body is read.
+   Otherwise the raw body is read once. `X-Hub-Signature-256` must be the HMAC SHA-256 of it under `GITHUB_WEBHOOK_SECRET`, checked with Web Crypto `verify` (`src/worker/github/signature.ts`). A missing or wrong signature is 401 and writes nothing. With no secret set, every delivery is 500.
+2. Only then is the body parsed (`src/worker/github/delivery.ts`) into a ping, a branch event, or a typed reason to ignore it.
+   `ping` answers 200. Any event but `push` and `pull_request` (`opened`, `reopened`, `synchronize`, `edited`, `closed`) answers 204, and so do tags, deleted branches, pull requests from a fork, the branches `develop`, `dev`, `main`, `master`, `staging`, and any branch not under `lane/`, `feature/`, `feat/`, `fix/` or `chore/`.
+3. The project is the one whose `repo` is the delivery's repo in lowercase. With none, the answer is 202 and one log line names the repo; nothing is written.
+4. The lane is the project's oldest lane with that branch whose `repo` is `owner/name` or only `name` (a lane made through MCP stores the repo folder name). For a pull request the branch is its head branch.
+5. With no lane yet, the lane goes under the backlog item named by a line `Cairn-Item: <id>` in the PR body or a pushed commit message, when that item is in this project; else under the item `GitHub: <feature>`, made in the queue when missing. `<feature>` is the branch without its prefix, and for `lane/*` also without its last `-<part>`, so `lane/token-settings-api` and `feature/token-settings` share an item.
+   A new lane has the branch as its name, the branch with `/` turned into `-` as its slug, `owner/name` as its repo, and no worktree path.
+   When another lane of the project already holds that slug, the slug ends with `-` and the first 6 hex characters of the branch's SHA-256, so `feature/a/b` and `feature/a-b` each get a lane.
+   The lane is inserted only while no lane is found for the branch, so every later statement of the batch finds it by branch.
+   If there is still no lane for the branch after the batch (both slugs held), the delivery is stored as `ignored` with reason `slug_conflict`. The `GitHub: <feature>` item it made, if any, stays.
+6. The pure `decideGithubWrites` (`src/worker/github/github-moves.ts`) turns the event and the lane's latest task into writes, and `applyGithubDelivery` (`src/worker/db/github-deliveries.ts`) runs them in one `db.batch`.
+   Each write carries the state it moves from in its `WHERE`, so a racing delivery changes nothing instead of moving a task the wrong way.
+
+The moves, one task per lane (the lane's latest):
+
+- A push: the lane gets a task if it has none (titled with the branch, `chat_url` the branch page, in progress), a `new` lane or one closed while its task was open goes `running`, and the head is stored in `last_wip_sha` and `last_wip_at`. An idle or paused lane keeps its state: its bot owns it.
+- A new head on a task with its PR open also writes `pr_updated`, once per head, whether the push or the `synchronize` arrives first.
+- `opened`, `synchronize`, `edited`: an in-progress task moves to `pr_open` with the PR link, and the lane stores the PR link. A task GitHub named takes the PR title and link; a task a bot named keeps its title and chat link.
+- `closed` and merged: the task is `done` and the lane `merged`, whatever branch the PR went into. Closed without a merge: `cancelled` and `dropped`. Either one frees the run lock if the lane holds it and ends its open run, as `close_lane` does.
+- `reopened` is the only move back: a done or cancelled task returns to `pr_open` with `finished_at` cleared in the same update, and a closed lane goes `running`.
+- Anything else on a done or cancelled task (a push, or a PR opened, synchronized or edited) changes nothing, so a late or repeated delivery never takes a task back. No timestamps are compared. The delivery is stored as `ignored` with reason `task_done` or `task_cancelled`.
+
+Every move writes its task event with role `github`. GitHub raises no flags.
+The batch starts with an insert of the delivery id, its outcome and reason into `github_deliveries`, for an ignored delivery too. D1 runs a batch as one transaction, so a redelivery, even a concurrent one, fails on the primary key and rolls back: the answer is 200 `duplicate`. Any other failure is 500, so GitHub retries.
+A stored delivery answers 200 `{ "outcome": "applied" }` or `{ "outcome": "ignored", "reason": ... }`, and logs one `github_delivery` line with the same outcome and reason.
 
 ## Board read
 `GET /api/board` is the only read of the board and has no write method.
@@ -165,6 +201,7 @@ The pure `shapeProjectPage`, `shapeLanePage` and `shapeTaskPage` (`src/worker/bo
 ## Stale lanes
 One rule decides stale everywhere: `isStale(lane, runner, now)` in `src/worker/board/shape-lanes.ts`.
 A running lane is stale unless the lock holds a live lease for it.
+A lane the GitHub webhook set running holds no lock, so this rule shows it as stale until a bot claims it.
 An idle or paused lane is stale when it has unpushed commits and its last checkpoint is at least 24 hours old, or it has none.
 A merged, dropped or new lane is never stale.
 The system page, the project and lane pages and the overview all use it.

@@ -3,6 +3,7 @@
 Bots write the board only through one remote MCP server on the Worker.
 There is no REST write API.
 The owner's browser session never authorizes it.
+The one other write path is GitHub's signed webhook, which moves lanes and tasks from pushes and pull requests (see [ARCHITECTURE.md](ARCHITECTURE.md#github-webhook)).
 
 ## Endpoint
 - `POST /api/mcp`, JSON over HTTP, stateless: every request stands alone.
@@ -23,7 +24,7 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 
 | Tool | front_desk | ba | coordinator | engineer |
 | --- | --- | --- | --- | --- |
-| `create_project(name, slug)` | yes | | | |
+| `create_project(name, slug, repo?)` | yes | | | |
 | `create_backlog_item(project_id, title, chat_url)` | yes | | | |
 | `write_spec(backlog_item_id, spec)` | yes | yes | | |
 | `create_lane(backlog_item_id, name, slug, repo, branch?)` | | | yes | |
@@ -45,6 +46,8 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 
 - `target` is `{ "kind": "backlog_item" | "task", "id": "..." }`.
 - A coordinator or engineer works only in the projects bound to its token. An id from another project answers `not_found`, the same as an id that does not exist.
+- `create_project` takes an optional `repo`, the project's GitHub repo as `owner/name`. It is stored in lowercase and is unique: a repo another project has is a `conflict` with message `repo_taken`. A taken slug is still `A project with this slug already exists`.
+  Project views (`list_projects`, `get_project`) include `repo`, null when the project has none.
 - `write_spec` sets the text and moves the item from `queue` to `spec`.
 - `open_pr` moves a task from `in_progress` to `pr_open`. Repeating it with the same URL changes nothing. A new URL replaces the URL.
 - `finish_task` and `cancel_task` work from `in_progress` or `pr_open`. Repeating the same ending changes nothing. Switching between done and cancelled is a `conflict`.
@@ -56,6 +59,7 @@ A role that may not call a tool does not see it. For that role the tool is unkno
   A blank or null `description` clears it.
 - Every task change writes one event: `created` (`create_task`), `pr_opened` and `pr_updated` (`open_pr`), `finished`, `cancelled`, `updated` (`update_task`), `checklist_set` (`set_checklist`) and `checklist_ticked` (`tick_item`).
   A call that changes nothing, a conflict and a `not_found` write no event.
+  The GitHub webhook writes the same kinds with `actor_role` `github`, see [ARCHITECTURE.md](ARCHITECTURE.md#github-webhook). A `pr_opened` event it writes on a reopen has the note `reopened`.
   The note of an `updated` event names the changed fields, such as `title,description`, never their text.
   The note of a `checklist_set` event gives the item count, such as `3 items`, and the note of a `checklist_ticked` event the item's place counting from 1, such as `item 2`. Neither holds item text.
 - `get_project` lists backlog items without spec text, lanes, and the tasks that are open or flagged. `get_backlog_item` includes the spec text.
@@ -120,6 +124,10 @@ The lane stores the worktree facts. Cairn never reads git or the disk: the engin
 - The lock is machine-wide: only one lane can run at a time.
   The usage block is account-wide: while it is in force every lane, including the paused one, is refused.
 - `get_project` returns the lane fields, including `worktree_path` and the nulls on a lane created before this change.
+- The GitHub webhook moves a lane with the same project, branch and repo (the folder name, or `owner/name`) instead of making a second one, so create the lane with the branch you will push.
+  When GitHub merges or closes the PR it closes the lane and frees its lock. A later `close_lane` with the same outcome answers `unchanged` and does not store its counts, so send the last `checkpoint` before the merge.
+  A lane GitHub made has `owner/name` as its repo and no `worktree_path`.
+- Put a line `Cairn-Item: <backlog_item_id>` in the PR body or a commit message to file a lane GitHub makes under that item.
 
 ### Refusals
 Refusals are tool errors with a stable code and, for a conflict, the facts the bot needs.
