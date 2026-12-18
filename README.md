@@ -61,5 +61,14 @@ A reset request for any other email does nothing visible.
 Nothing is deployed yet.
 `wrangler.jsonc` holds a placeholder D1 `database_id`.
 Before a deploy the owner must create a real D1 database, put its id in `wrangler.jsonc`, and set these secrets with `wrangler secret put`:
-`BETTER_AUTH_SECRET`, `OWNER_EMAIL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+`BETTER_AUTH_SECRET`, `OWNER_EMAIL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `GITHUB_WEBHOOK_SECRET`.
 `scripts/generate-vapid-keys.ts` makes the VAPID key pair.
+
+### GitHub webhook
+The board follows each linked repo's branches and pull requests through `POST /api/github/webhook` (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#github-webhook)).
+
+1. Make a long random secret (e.g. `openssl rand -hex 32`) and set it with `wrangler secret put GITHUB_WEBHOOK_SECRET`. Without it every delivery answers 500.
+2. Link the repo to its project: `create_project` takes `repo` as `owner/name` (see [docs/MCP.md](docs/MCP.md)).
+3. On the repo, add a webhook: payload URL `https://<your host>/api/github/webhook`, content type `application/json`, the same secret, and the events "Pushes" and "Pull requests".
+   From the command line, `gh api repos/<owner>/<name>/hooks --input hook.json` with a `hook.json` you keep out of git, so the secret is never a command argument.
+4. GitHub sends a `ping` first; the hook shows it answered 200.
