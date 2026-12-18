@@ -1,7 +1,7 @@
-import { sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { Db } from "./client";
-import { backlogItems } from "./schema";
+import { backlogItems, lanes, projects, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
 
 export type CreateLaneResult =
@@ -32,4 +32,34 @@ export async function createLane(db: Db, scope: Scope, now: number, input: NewLa
     WHERE backlog_items.id = ${input.backlogItemId} AND lanes.slug = ${input.slug} AND ${inScope(scope, backlogItems.projectId)}`);
   if (existing) return { outcome: "slug_taken", laneId: existing.id };
   return { outcome: "not_found" };
+}
+
+/** A project's lanes, newest first, at most `limit`. Null when the project is out of scope, so a foreign project reads as a missing one. */
+export async function listLanes(db: Db, scope: Scope, input: { projectId: string; limit: number }) {
+  // One more row than asked tells a full page from a cut one.
+  const [projectRows, laneRows] = await db.batch([
+    db.select({ id: projects.id }).from(projects).where(and(eq(projects.id, input.projectId), inScope(scope, projects.id))),
+    db
+      .select()
+      .from(lanes)
+      .where(and(eq(lanes.projectId, input.projectId), inScope(scope, lanes.projectId)))
+      .orderBy(desc(lanes.createdAt), desc(lanes.id))
+      .limit(input.limit + 1),
+  ]);
+  if (projectRows.length === 0) return null;
+  return { lanes: laneRows.slice(0, input.limit), truncated: laneRows.length > input.limit };
+}
+
+/** One lane with all its tasks, oldest first. Null when out of scope. */
+export async function getLane(db: Db, scope: Scope, laneId: string) {
+  const [laneRows, taskRows] = await db.batch([
+    db.select().from(lanes).where(and(eq(lanes.id, laneId), inScope(scope, lanes.projectId))),
+    db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.laneId, laneId), inScope(scope, tasks.projectId)))
+      .orderBy(asc(tasks.createdAt), asc(tasks.id)),
+  ]);
+  const [lane] = laneRows;
+  return lane ? { lane, tasks: taskRows } : null;
 }

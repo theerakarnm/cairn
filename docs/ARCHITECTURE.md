@@ -4,7 +4,7 @@ Cairn is one Cloudflare Worker.
 Hono serves the API under `/api/*`.
 The React and Vite client is served as static assets by the same Worker.
 
-The shell, the MCP write path, the board read API, the board UI and flag push exist today.
+The shell, the MCP write path, the board read API, the overview UI and flag push exist today.
 
 ## Stack
 - Worker and Hono (`src/worker`)
@@ -36,6 +36,8 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/me` | signed-in owner |
 | `/api/board` | signed-in owner, `GET` only |
 | `/api/lanes` | signed-in owner, `GET` only |
+| `/api/overview` | signed-in owner, `GET` only |
+| `/api/projects/:project`, `/api/projects/:project/lanes/:lane`, `/api/projects/:project/lanes/:lane/tasks/:task` | signed-in owner, `GET` only |
 | `/api/push/*` | signed-in owner |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
 
@@ -62,7 +64,15 @@ Board tables (`src/worker/db/schema.ts`):
 - `backlog_items`: `project_id`, `title`, `spec`, `column` (`queue` or `spec`), `chat_url`, the flag fields, `moved_at`, `created_at`.
 - `lanes`: `backlog_item_id`, `project_id` (copied from the backlog item), `name`, `created_at`, and the nullable worktree fields `slug` (unique per project when set), `repo`, `branch`, `worktree_path`, `state` (`new`, `running`, `paused_usage_limit`, `idle`, `merged`, `dropped`, or null on an old row), `state_at`, `last_wip_sha`, `last_wip_at`, `dirty_files`, `unpushed_commits`, `notes`, `model`, `effort`, `attempts`, `pr_url`, `worktree_deleted_at`.
 - `runner`: one row with `id = 1`, holding the machine-wide run lock: `lane_id`, `holder`, `lease_expires_at`, `blocked_until`, `blocked_reason`.
-- `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`.
+- `lane_run_log`: one row per lane run: `lane_id`, `started_at`, `ended_at` and `end_reason` (both null while the run is open; the reason is `ended`, `paused_usage_limit`, `merged`, `dropped` or `superseded`), `model`, `attempt`.
+  Indexed on `(lane_id, ended_at)` and on `started_at`.
+- `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `description` (nullable), `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`, `checklist_rev` (0 on a new or old task).
+- `task_checklist_items`: `task_id`, `position` (from 0, in list order), `text`, `done_at` and `done_by_role` (both null until the item is ticked, then both set; a `CHECK` keeps them together).
+  Old tasks have no items.
+- `task_events`: `task_id`, `kind` (`created`, `pr_opened`, `pr_updated`, `finished`, `cancelled`, `updated`, `checklist_set`, `checklist_ticked`), `at`, `actor_role` (the writer's role), `note` (the changed field names of an `updated` event, the item count of a `checklist_set` event, the item's place of a `checklist_ticked` event; never any text).
+  Each event is written in the same `db.batch` as its change, under the same `WHERE`, so it exists exactly when the change happened.
+  `kind` and `actor_role` have no `CHECK`, so a new kind needs no table rebuild; the writers only use the listed values.
+  Tasks made before this table existed have no events.
 - `writer_tokens`: `name`, `role` (`front_desk`, `ba`, `coordinator`, `engineer`), `token_hash` (unique), `created_at`, `revoked_at`. One active token per name.
 - `writer_token_projects`: the projects a coordinator or engineer token is bound to.
 
@@ -87,13 +97,32 @@ A claim writes the runner row and the lane state in one `db.batch`, so both move
 The lease is 30 minutes.
 `checkpoint` renews it, and a checkpoint with `end_run`, a pause, or a close releases it.
 A usage block on the runner row refuses every claim until its time.
+Every run is a row in `lane_run_log`, written in the same `db.batch` as the change it records:
+
+- A claim first ends every open row, of any lane, as `superseded`, then opens a new row with the claim's `model` and `attempt` (the lane's attempts before the claim, plus one), then takes the lock and updates the lane.
+  The two log statements run before the runner upsert, so they carry the upsert's own condition on the runner as it was before the claim (no row, or a lock that is free, expired or this lane's, and no usage block in force), plus the lane not being closed.
+  A refused claim writes no log row and ends none.
+- `checkpoint` with `end_run` ends the lane's own open row as `ended`; a checkpoint without it changes no row.
+- `pause_for_limit` ends the lane's own open row as `paused_usage_limit`.
+- `close_lane` ends the lane's own open row as `merged` or `dropped`. Closing again the same way writes nothing.
+- An open row whose lease ran out stays open until the next claim supersedes it. Pages show it as stale and never give it a duration.
+
+So at most one row is open at a time.
+`src/worker/db/checklists.ts` writes checklists.
+`set_checklist` reads the items and `checklist_rev`, plans the change with the pure `planChecklist`, then writes it in one `db.batch`: the event first, then the moves, the delete of every unticked item and the inserts, and last a bump of `checklist_rev`.
+Every statement requires the rev it read, so a replace or a tick in between makes the whole batch write nothing and the tool answers `conflict`.
+`tick_item` ticks in one `db.batch` (event, rev bump, tick), each statement requiring the item to be unticked and the runner row to hold the task's lane for this token name with an unexpired lease.
 Details and operator steps: [MCP.md](MCP.md).
 
 ## Board read
 `GET /api/board` is the only read of the board and has no write method.
-`GET /api/lanes` is the read behind the lanes page, also with no write method.
+`GET /api/lanes` is the read behind the system page, also with no write method.
 It sits behind `requireSession`, so a writer token gets 401 and no notes leave the worker.
-`readLaneRows` (`src/worker/db/board.ts`) reads the lanes with a worktree and the one run lock in one `db.batch`, and the pure `shapeLanes(rows, now)` returns the banner and the paused, deletable and stale lists.
+`readLaneRows` (`src/worker/db/board.ts`) reads the lanes with a worktree, the one run lock and the run log rows that overlap today in Bangkok in one `db.batch`, and the pure `shapeLanes(rows, now)` returns the banner and the paused, deletable, stale and run log lists.
+The running banner carries the `model` and `startedAt` of the holder lane's open run, or null when it has none.
+`runLog` lists the runs that started today, ended today, or started earlier and are still open, newest start first, at most 100.
+An ended run is `ended`; an open run is `running` while the lock holds a live lease for its lane, else `stale`.
+The run log reads lane and project names on their own, because the lane list leaves out new lanes and lanes whose worktree is deleted.
 It sits behind `requireSession`, so a writer token or a session of a former owner gets 401.
 `readBoardRows` (`src/worker/db/board.ts`) runs one `db.batch`, which is one consistent snapshot, and filters every query with `inScope`.
 The owner route passes the scope `{ kind: "all" }`.
@@ -108,27 +137,95 @@ It never selects spec text.
 
 The board read still loads every task, so it grows with the done tasks.
 
-## Board client
-`src/client/board/` renders the board.
-`useBoard` polls every 30 seconds while the tab is visible and refetches on focus.
-A failed refresh keeps the board on screen with the error above it.
+## Project and lane read
+`GET /api/projects/:project` and `GET /api/projects/:project/lanes/:lane` are the reads behind the project and lane pages, with no write method and behind `requireSession`.
+A project is named by its slug.
+A lane is named by its slug inside that project; only a lane with no slug is named by its id, and a slug match always wins.
+A lane of another project is never found through this project, and every miss answers 404 `NOT_FOUND`.
+`GET /api/projects/:project/lanes/:lane/tasks/:task` finds the task only inside that lane and project, and answers its timeline: its events, plus its stored times for a creation or move that has no event, plus its flag.
+`src/worker/db/project-page.ts` reads the rows (one `db.batch` for the project's items, lanes and tasks), never the spec text.
+The pure `shapeProjectPage`, `shapeLanePage` and `shapeTaskPage` (`src/worker/board/shape-project.ts`) shape them:
+
+- A feature is a backlog item. It is done when it has at least one lane and every lane is merged or dropped. There is no column for it.
+- A lane is waiting when one of its tasks is flagged, by the board's own flag check (`isFlagged` in `shape-board.ts`). A feature is waiting when its item is flagged or one of its lanes is waiting.
+- The project's repos are its lanes' repos, once each, sorted, without the lanes that have none.
+- A lane whose backlog item is not in the rows goes to `unfiledLanes`, so it cannot drop off the page.
+- A lane summary and the lane page head have `isStale`, and a feature has `hasStale` when any of its lanes is stale. Both pages read the run lock for it.
+- The counts are the board's columns for this project.
+- Each lane page task has `checklist: { done, total }`, read with one `GROUP BY task_id` count for the lane. A task with no items has 0 of 0.
+- The task page has `checklist`, its items in position order with `doneAt`, the tick time. The checklist events are on its timeline.
+
+## Stale lanes
+One rule decides stale everywhere: `isStale(lane, runner, now)` in `src/worker/board/shape-lanes.ts`.
+A running lane is stale unless the lock holds a live lease for it.
+An idle or paused lane is stale when it has unpushed commits and its last checkpoint is at least 24 hours old, or it has none.
+A merged, dropped or new lane is never stale.
+The system page, the project and lane pages and the overview all use it.
+
+## Overview read
+`GET /api/overview` (`src/worker/routes/overview.ts`) is the read behind the overview, behind `requireSession`, with no write method; a writer token gets 401.
+`readOverviewRows` (`src/worker/db/overview.ts`) reads, in one `db.batch` and without joins: the projects, backlog items and lanes, the open or flagged tasks, the latest task move per project, the done tasks since the start of the 30-day window, the run lock and the open run rows.
+It never selects spec text or lane notes.
+The pure `shapeOverview(rows, now)` (`src/worker/board/shape-overview.ts`) returns:
+
+- `projects`, by name: repos, the board's counts (`queue`, `spec`, `doing`, `pr`), every item of each column newest move first with an in-app `path`, `flagCount`, `hasPaused`, `isRunning` (from lane states), `hasStale` (the shared rule), `hasOpenPr`, `lastActivityAt`.
+  No list is capped; the client filters and caps.
+- `waiting`: every flag, newest first, with its project, its lane name for a task, its links and its `path`.
+- `running`: the lane holding a live lease, with `model`, `attempt` and `startedAt` from its open run, or null.
+- `paused`: the paused lanes, newest first, with the resume time while the usage block is ahead.
+- `doneRecent`: done tasks of the last 30 Bangkok days, today included. `doneToday`: done tasks since Bangkok midnight.
+
+Bangkok days come from `bangkokDayBounds` (`src/worker/board/bangkok-day.ts`), a fixed +07:00 offset.
+Paths follow `src/shared/app-paths.ts`: `/p/<project>`, `/l/<lane slug, or id without one>`, `/t/<task>`, each part URL-encoded.
+
+## Overview client
+`src/client/overview/` renders `/`, the overview, for the signed-in owner only.
+`useOverview` polls `GET /api/overview` every 30 seconds while the tab is visible and refetches on focus.
+A failed refresh keeps the page on screen with the error above it.
 A 401 invalidates the `me` query, so the route guard moves to Login.
+The page shows five status tiles, the flags that wait on the owner, the lane that runs now and the paused lanes, and a project table.
+A tile counts projects (flag, running, paused, stale, open PR); a click filters the table, one tile at a time.
+"Needs attention" means a flag, a paused lane or a stale lane. An open PR or a run alone does not.
+All filter state is in the query: `s` (`flag`, `run`, `limit`, `stale`, `pr`), `focus=1`, `q`, `project`, `repo` and `done` (`1`, `7` or `30`, default 7).
+`parseFilters` reads it and falls back to the default for anything unknown.
+The search matches the project name, its repos and every item title, because the overview carries full lists.
+`done` only sets the window of the "finished" line at the bottom, counted from `doneRecent` in Bangkok days.
+At 640px and below, CSS swaps the tiles and the table for a phone layout: a summary line, the newest flag, the running lane and an accordion of projects.
+Projects with a flag start open, each shows at most five items of the chosen column, and the filters do not apply there.
+Both layouts are in the page; CSS hides one.
 Chat links render for https URLs without a user name or password, or for an OpenMausBot thread link (`openmausbot://thread/<thread uuid>?bot=<bot uuid>`), because the text comes from bots.
 A thread link renders in place, without a new tab; other links that fail these rules render nothing.
 PR links render only for https URLs without a user name or password.
-Finish times show in Bangkok time.
-Both pages share one layout (`AppShell`), and its header links between `/` and `/lanes`.
-A task card shows its worktree path and how long ago its last checkpoint was, when the lane has them.
-The age uses a clock (`useNow`) that ticks once a minute.
-A link such as `/#board-flagged` scrolls the board to the waiting section.
+Times show in Bangkok time. Relative ages use a clock (`useNow`) that ticks once a minute.
+A link such as `/#overview-waiting` scrolls to the waiting section.
 
-## Lanes client
-`src/client/lanes/` renders `/lanes`, for the signed-in owner only, behind the same guard as the board.
-`useLanes` polls `GET /api/lanes` like `useBoard`, with the same error and 401 handling.
-The page shows, in order, the run lock banner, a link to the waiting section on the board, and the paused, deletable and stale lists.
-Each list has a count in its heading and a line when it is empty.
-All times show in Bangkok time.
+## Header and theme
+`AppHeader` (`src/client/components/AppHeader.tsx`) is the top bar of every signed-in page: brand, the tabs for the overview, the project and the system page, the time of the last successful fetch, the push control (`PushChoice`) and sign-out.
+The projects tab can be followed only inside a project.
+There is no theme choice: `ThemeProvider` follows the system light or dark setting, ignores any saved choice, and removes the `cairn-theme` key an older version saved.
+`public/theme-init.js` sets the same theme before the first paint.
+
+## System client
+`src/client/system/` renders the system page at `/lanes`, for the signed-in owner only, behind the same guard as the overview.
+`useLanes` polls `GET /api/lanes` like `useOverview`, with the same error and 401 handling; the page uses `AppHeader` and the `.em-*` styles.
+The page shows, in order: a link to the waiting section on the overview, the dark run lock panel, the paused and stale tables side by side, the deletable worktrees, and today's run log.
+The lock panel shows who holds the lock (or that it is free, or blocked until the limit resets) and three numbers: minutes before the lock expires, the count of paused lanes, and the limit reset time.
+There is no lock queue, so the second number counts paused lanes and is labelled so.
+A run log row shows a duration only when the run ended; its result badge comes from `status` and `reason`.
+The lanes payload has no project or lane slug, so rows are plain text and do not link to the lane pages.
+Below 640px each table row stacks into labelled lines (the `data-label` of each cell).
+Each table has a line when it is empty, and all times show in Bangkok time.
 The done heading shows `doneTotal`, and a line says so when only the latest are listed.
+
+## Project and lane client
+`src/client/project/` renders `/p/:project` and `/p/:project/l/:lane`, for the signed-in owner only.
+They poll like the overview, and a 404 shows a not-found page.
+Links encode each path part with `encodeURIComponent`; a lane without a slug is linked by its id and labelled as having no identity.
+The project page has three views in the `tab` query: open features (rows open in place to show their lanes), every lane, and done features.
+A feature with a stale lane shows a danger badge "เลนค้าง"; a stale lane row shows "ค้าง" (no age: the payload has none); the lane page head shows "เลนค้าง" next to the state badge.
+Task rows show "ยังไม่มี checklist" until checklists exist.
+The pages use the Everymeet look from the redesign: `src/client/styles/everymeet.css` sets its tokens as `--em-*` on the `.em` wrapper only, so the app's own tokens stay as they are.
+A deep link reloads like any page: `run_worker_first` covers only `/api/*`, so the asset handler serves `index.html` (`src/shared/spa-fallback.test.ts` checks the config).
 
 ## Push
 - `GET /api/push/public-key` returns the VAPID public key.
@@ -136,7 +233,7 @@ The done heading shows `doneTotal`, and a line says so when only the latest are 
 - `DELETE /api/push/subscribe` removes the owner's subscription for an endpoint.
 - `src/worker/push/send-push.ts` encrypts a payload (aes128gcm) and posts it to the push service with a VAPID header. It posts with a 10 second timeout.
 - The client side is `use-browser-push` and `push-message`, and `sw.ts` shows the notification and opens the app path.
-- The board page header has a control (`PushChoice`) to turn push on or off for this device. It shows only a reason where push cannot work.
+- The header of every signed-in page has a button (`PushChoice`) to turn push on or off for this device. It shows only a reason where push cannot work.
 - `scripts/generate-vapid-keys.ts` makes a key pair.
 
 `raise_flag` answers `raised` exactly once per flag, because it is one conditional update.

@@ -1,6 +1,7 @@
 import { LANE_STATES, type LaneState } from "./lane-states";
-import { backlogItems, lanes, projects, runner, tasks } from "./schema";
-import { eq, and, inArray, isNull } from "drizzle-orm";
+import { backlogItems, laneRunLog, lanes, projects, runner, tasks } from "./schema";
+import { eq, and, desc, gte, inArray, isNull, lt, or } from "drizzle-orm";
+import type { DayBounds } from "../board/bangkok-day";
 import type { Db } from "./client";
 import { inScope, type Scope } from "./scope";
 
@@ -53,10 +54,15 @@ export type BoardRows = Awaited<ReturnType<typeof readBoardRows>>;
 /** The states a lane can have while its worktree may still be on disk; a lane that is still "new" has no worktree to show. */
 const LANE_PAGE_STATES = LANE_STATES.filter((state): state is Exclude<LaneState, "new"> => state !== "new");
 
-/** Everything the lanes page shows: the lanes with a worktree to look after, and the one run lock. */
-export async function readLaneRows(db: Db, scope: Scope) {
+/** How many run log rows the lanes page lists. */
+export const RUN_LOG_LIMIT = 100;
+
+/** Everything the lanes page shows: the lanes with a worktree to look after, the one run lock, and the runs that overlap `today`. */
+export async function readLaneRows(db: Db, scope: Scope, today: DayBounds) {
+  const overlapsToday = and(lt(laneRunLog.startedAt, today.end), or(isNull(laneRunLog.endedAt), gte(laneRunLog.endedAt, today.start)));
+  const runsToday = db.select({ laneId: laneRunLog.laneId }).from(laneRunLog).where(overlapsToday);
   // No join: the lane and the project both have a "name" column, and D1 batch rows keyed by name would lose one and shift the rest.
-  const [laneRows, projectRows, runnerRows] = await db.batch([
+  const [laneRows, projectRows, runnerRows, runRows, runLaneRows] = await db.batch([
     db
       .select({
         id: lanes.id,
@@ -75,14 +81,40 @@ export async function readLaneRows(db: Db, scope: Scope) {
       .where(and(inArray(lanes.state, LANE_PAGE_STATES), isNull(lanes.worktreeDeletedAt), inScope(scope, lanes.projectId))),
     db.select({ id: projects.id, name: projects.name }).from(projects).where(inScope(scope, projects.id)),
     db.select({ laneId: runner.laneId, leaseExpiresAt: runner.leaseExpiresAt, blockedUntil: runner.blockedUntil }).from(runner).where(eq(runner.id, 1)),
+    db
+      .select({
+        id: laneRunLog.id,
+        laneId: laneRunLog.laneId,
+        startedAt: laneRunLog.startedAt,
+        endedAt: laneRunLog.endedAt,
+        endReason: laneRunLog.endReason,
+        model: laneRunLog.model,
+        attempt: laneRunLog.attempt,
+      })
+      .from(laneRunLog)
+      .where(and(overlapsToday, inArray(laneRunLog.laneId, db.select({ id: lanes.id }).from(lanes).where(inScope(scope, lanes.projectId)))))
+      .orderBy(desc(laneRunLog.startedAt), desc(laneRunLog.id))
+      .limit(RUN_LOG_LIMIT),
+    // The run log names lanes the list above leaves out (new, or with the worktree deleted), so their names are read on their own.
+    db
+      .select({ id: lanes.id, name: lanes.name, projectId: lanes.projectId })
+      .from(lanes)
+      .where(and(inArray(lanes.id, runsToday), inScope(scope, lanes.projectId))),
   ]);
   const projectNames = new Map(projectRows.map((project) => [project.id, project.name]));
-  const withProject = laneRows.flatMap(({ projectId, ...lane }) => {
+  const projectNameOf = (laneId: string, projectId: string) => {
     const projectName = projectNames.get(projectId);
-    if (projectName === undefined) throw new Error(`Lane data is inconsistent: lane ${lane.id} has no project`);
-    return [{ ...lane, projectName }];
+    if (projectName === undefined) throw new Error(`Lane data is inconsistent: lane ${laneId} has no project`);
+    return projectName;
+  };
+  const withProject = laneRows.map(({ projectId, ...lane }) => ({ ...lane, projectName: projectNameOf(lane.id, projectId) }));
+  const runLanes = new Map(runLaneRows.map((lane) => [lane.id, lane]));
+  const runLog = runRows.map((run) => {
+    const lane = runLanes.get(run.laneId);
+    if (lane === undefined) throw new Error(`Lane data is inconsistent: run ${run.id} has no lane`);
+    return { ...run, laneName: lane.name, projectName: projectNameOf(lane.id, lane.projectId) };
   });
-  return { lanes: withProject, runner: runnerRows[0] ?? null };
+  return { lanes: withProject, runner: runnerRows[0] ?? null, runLog };
 }
 
 export type LaneRows = Awaited<ReturnType<typeof readLaneRows>>;

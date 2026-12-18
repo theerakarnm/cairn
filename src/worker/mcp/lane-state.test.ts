@@ -443,9 +443,13 @@ describe("tool roles", () => {
       "claim_lane",
       "close_lane",
       "get_backlog_item",
+      "get_lane",
       "get_project",
+      "get_task",
+      "list_lanes",
       "list_projects",
       "pause_for_limit",
+      "tick_item",
       "worktree_deleted",
     ]);
 

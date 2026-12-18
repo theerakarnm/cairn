@@ -32,12 +32,16 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 | `pause_for_limit(lane_id, commit_sha, notes, dirty_files, unpushed_commits, resume_after?)` | | | | yes |
 | `close_lane(lane_id, outcome, pr_url?, dirty_files, unpushed_commits)` | | | yes | yes |
 | `worktree_deleted(lane_id)` | | | | yes |
-| `create_task(lane_id, title, chat_url)` | | | yes | |
+| `create_task(lane_id, title, chat_url, description?)` | | | yes | |
+| `update_task(task_id, title?, description?)` | | | yes | |
 | `open_pr(task_id, pr_url)` | | | yes | |
 | `finish_task(task_id)`, `cancel_task(task_id)` | | | yes | |
+| `set_checklist(task_id, items)` | | | yes | |
+| `tick_item(task_id, item_id)` | | | | yes |
 | `raise_flag(target, reason, chat_url)` | yes | yes | yes | |
 | `clear_flag(target)` | yes | | | |
 | `list_projects`, `get_project(project_id)`, `get_backlog_item(backlog_item_id)` | yes | yes | yes | yes |
+| `list_lanes(project_id, limit?)`, `get_lane(lane_id)`, `get_task(task_id)` | yes | yes | yes | yes |
 
 - `target` is `{ "kind": "backlog_item" | "task", "id": "..." }`.
 - A coordinator or engineer works only in the projects bound to its token. An id from another project answers `not_found`, the same as an id that does not exist.
@@ -47,7 +51,45 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 - `raise_flag` answers `raised` or `already_raised`. An existing flag and its reason are never overwritten.
 - Only `raised` sends the owner a web push. The tool answers without waiting for it, and a failed push never changes the answer.
 - Finishing or cancelling a task does not clear its flag.
+- `update_task` changes the title, the description or both, on a task of any status. At least one of them is required.
+  It answers `updated`, or `unchanged` when nothing differs.
+  A blank or null `description` clears it.
+- Every task change writes one event: `created` (`create_task`), `pr_opened` and `pr_updated` (`open_pr`), `finished`, `cancelled`, `updated` (`update_task`), `checklist_set` (`set_checklist`) and `checklist_ticked` (`tick_item`).
+  A call that changes nothing, a conflict and a `not_found` write no event.
+  The note of an `updated` event names the changed fields, such as `title,description`, never their text.
+  The note of a `checklist_set` event gives the item count, such as `3 items`, and the note of a `checklist_ticked` event the item's place counting from 1, such as `item 2`. Neither holds item text.
 - `get_project` lists backlog items without spec text, lanes, and the tasks that are open or flagged. `get_backlog_item` includes the spec text.
+
+### Lane and task reads
+Every role may read, inside the projects its token may see.
+A lane or task of another project answers `not_found`, exactly as an id that does not exist.
+
+- `list_lanes` answers `{ lanes, truncated }`: the project's lanes, newest first, with the same fields as the lanes of `get_project`.
+  `limit` defaults to 50 and may be 1 to 200. `truncated` is true when the project has more lanes than were listed.
+- `get_lane` answers `{ lane, tasks }`: the lane and all its tasks, finished and cancelled ones included, oldest first.
+- `get_task` answers the task with the same fields as the tasks of `get_project`, its flag included, plus `description`, `events` and `checklist`.
+  `events` is a list of `{ kind, at, actor_role, note }`, oldest first. A task made before events existed has none for its earlier changes.
+  `checklist` is a list of `{ id, position, text, done_at, done_by_role }` in position order, starting at 0. A task with no checklist has an empty list.
+  The tasks of `get_project` and `get_lane` have no `description`, no `events` and no `checklist`.
+
+### Checklists
+The coordinator owns the items of a task's checklist. The engineer only ticks them, and a tick is never undone.
+
+- `set_checklist` replaces the whole checklist with `items`, in order: 0 to 30 texts, each trimmed and 1 to 200 characters.
+  It works on a task of any status.
+  It answers `set`, or `unchanged` when the texts are the same, in the same order, as now. `unchanged` writes no event.
+- A ticked item must stay, with exactly the same text. It keeps its id, its tick and who ticked it, and moves to its place in the new list.
+  When the same text appears more than once, ticked items take the equal texts from the first one on.
+- Every unticked item is replaced by a new item with a new id, even when its text did not change.
+  An engineer holding an old unticked `item_id` gets `not_found` and reads `get_task` again.
+- An empty `items` removes every unticked item.
+- `conflict` with message `ticked_item_missing`: a ticked item has no equal text in `items`. Nothing is written.
+  Fixing a typo in a ticked item is this conflict too, by design: a tick is for the text that was ticked.
+- `conflict` with message `checklist_changed`: the checklist was replaced or ticked between the read and the write. Nothing is written. Read it and send it again.
+- `tick_item` ticks one item, only while the caller holds the run lock of the task's lane (`claim_lane`, same token name, lease not expired). The task's status does not matter.
+  It answers `ticked`, or `already_ticked` for an item that is ticked already; that keeps the first tick's time and writes no event.
+- `conflict` with message `not_claimed`: the task is visible but the caller does not hold its lane's lock, or the lease has run out.
+- `not_found` with message `checklist item not found`: the task or the item does not exist, the item belongs to another task, or the task is outside the token's projects.
 
 ### Lane run tools
 The lane stores the worktree facts. Cairn never reads git or the disk: the engineer reports them.
@@ -56,6 +98,8 @@ The lane stores the worktree facts. Cairn never reads git or the disk: the engin
 - `branch` defaults to `slug`, is at most 128 characters, and is refused when it contains `..`, a space, or a leading or trailing slash.
 - `worktree_path` is not an argument. The server writes `~/wt/<repo>/<slug>`.
 - `claim_lane` takes the one machine-wide lock for 30 minutes, sets the lane `running`, stores `model` and `effort`, and counts the attempt.
+  It also opens a run row with the model and the attempt, and ends any run still open, of any lane, as superseded. A refused claim writes no run row.
+  `checkpoint` with `end_run`, `pause_for_limit` and `close_lane` end the lane's open run row.
   It returns `worktree_path`, `branch`, `notes`, `last_wip_sha`, `previous_state`, and `worktree_expected`.
   `worktree_expected` is true only when a checkpoint was saved before, so the engineer reuses that folder.
 - `checkpoint` saves `commit_sha` (7 to 64 hex characters), `notes`, `dirty_files`, and `unpushed_commits`, and renews the lease.
@@ -92,7 +136,7 @@ Refusals are tool errors with a stable code and, for a conflict, the facts the b
 - `internal_error` for an unexpected failure.
 
 ### Limits
-- Names 100, titles 200, flag reasons 500, specs 20000 characters.
+- Names 100, titles 200, flag reasons 500, task descriptions 10000, specs 20000 characters.
 - Chat links are https URLs (with no user name or password) or `openmausbot://thread/<thread uuid>?bot=<bot uuid>`, and PR links are https URLs (with no user name or password).
   Both are at most 2048 characters.
 - Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 64 characters.

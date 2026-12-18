@@ -1,25 +1,28 @@
 import type { McpServer, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import type { z } from "zod";
+import type { WriterRole } from "../../shared/writer-roles";
 import { createBacklogItem, getBacklogItem, writeSpec } from "../db/backlog-items";
+import { setChecklist, tickItem } from "../db/checklists";
 import type { Db } from "../db/client";
 import { clearFlag, raiseFlag } from "../db/flags";
-import { createLane } from "../db/lanes";
+import { createLane, getLane, listLanes } from "../db/lanes";
 import { claimLane, checkpoint, closeLane, type LaneRefusal, markWorktreeDeleted, pauseForLimit } from "../db/lane-runs";
 import { createProject, getProjectOverview, listProjects } from "../db/projects";
 import type { Scope } from "../db/scope";
-import { createTask, type MoveTaskResult, moveTask } from "../db/tasks";
+import { createTask, getTask, type MoveTaskResult, moveTask, updateTask } from "../db/tasks";
 import { logError } from "../log";
 import { notifyFlagRaised } from "../push/notify-flag";
-import { TOOL_INPUTS } from "./inputs";
+import { LIST_LANES_LIMIT, MAX_CHECKLIST_ITEMS, TOOL_INPUTS } from "./inputs";
 import type { ToolName } from "./permissions";
 import { conflict, done, invalidInput, notFound, toCallToolResult, type ToolResult } from "./tool-result";
 import { backlogItemView, laneView, projectView, taskView } from "./views";
 
-/** What a tool may touch: the database, the writer's project scope and token name, the request id for logs, and `defer` for work that outlives the answer. */
+/** What a tool may touch: the database, the writer's project scope, role and token name, the request id for logs, and `defer` for work that outlives the answer. */
 export type ToolContext = {
   env: Env;
   db: Db;
   scope: Scope;
+  role: WriterRole;
   holder: string;
   requestId: string;
   defer: (work: Promise<void>) => void;
@@ -204,23 +207,63 @@ export const TOOLS: Record<ToolName, Register> = {
     },
   ),
 
-  create_task: defineTool("Create a task in a lane. It starts in progress.", TOOL_INPUTS.create_task, async ({ db, scope }, input) => {
-    const result = await createTask(db, scope, { laneId: input.lane_id, title: input.title, chatUrl: input.chat_url });
-    return result.outcome === "created" ? done({ id: result.id }) : notFound("lane");
-  }),
+  create_task: defineTool(
+    "Create a task in a lane, with an optional description. It starts in progress.",
+    TOOL_INPUTS.create_task,
+    async ({ db, scope, role }, input) => {
+      const result = await createTask(db, scope, role, {
+        laneId: input.lane_id,
+        title: input.title,
+        description: input.description ?? null,
+        chatUrl: input.chat_url,
+      });
+      return result.outcome === "created" ? done({ id: result.id }) : notFound("lane");
+    },
+  ),
+
+  update_task: defineTool(
+    "Change the title, the description or both of a task, whatever its status. A blank or null description clears it.",
+    TOOL_INPUTS.update_task,
+    async ({ db, scope, role }, input) => {
+      const result = await updateTask(db, scope, role, { taskId: input.task_id, title: input.title, description: input.description });
+      return result.outcome === "not_found" ? notFound("task") : done({ outcome: result.outcome });
+    },
+  ),
 
   open_pr: defineTool(
     "Move a task from in progress to PR open. Calling it again with a new URL updates the URL.",
     TOOL_INPUTS.open_pr,
-    async ({ db, scope }, input) => moveResult(await moveTask(db, scope, { taskId: input.task_id, move: "open_pr", prUrl: input.pr_url })),
+    async ({ db, scope, role }, input) => moveResult(await moveTask(db, scope, role, { taskId: input.task_id, move: "open_pr", prUrl: input.pr_url })),
   ),
 
-  finish_task: defineTool("Finish a task that is in progress or has a PR open.", TOOL_INPUTS.finish_task, async ({ db, scope }, input) =>
-    moveResult(await moveTask(db, scope, { taskId: input.task_id, move: "finish" })),
+  finish_task: defineTool("Finish a task that is in progress or has a PR open.", TOOL_INPUTS.finish_task, async ({ db, scope, role }, input) =>
+    moveResult(await moveTask(db, scope, role, { taskId: input.task_id, move: "finish" })),
   ),
 
-  cancel_task: defineTool("Cancel a task that is in progress or has a PR open.", TOOL_INPUTS.cancel_task, async ({ db, scope }, input) =>
-    moveResult(await moveTask(db, scope, { taskId: input.task_id, move: "cancel" })),
+  cancel_task: defineTool("Cancel a task that is in progress or has a PR open.", TOOL_INPUTS.cancel_task, async ({ db, scope, role }, input) =>
+    moveResult(await moveTask(db, scope, role, { taskId: input.task_id, move: "cancel" })),
+  ),
+
+  set_checklist: defineTool(
+    `Replace the checklist of a task with these items, in order, at most ${MAX_CHECKLIST_ITEMS}. Ticked items must stay with the same text; they keep their id and tick. Every unticked item is replaced by a new one with a new id. Sending the same items in the same order changes nothing.`,
+    TOOL_INPUTS.set_checklist,
+    async ({ db, scope, role }, input) => {
+      const result = await setChecklist(db, scope, role, { taskId: input.task_id, texts: input.items });
+      if (result.outcome === "not_found") return notFound("task");
+      if (result.outcome === "conflict") return conflict(result.reason);
+      return done({ outcome: result.outcome });
+    },
+  ),
+
+  tick_item: defineTool(
+    "Tick a checklist item of a task in the lane whose run lock you hold. A tick cannot be undone. Get item ids from get_task.",
+    TOOL_INPUTS.tick_item,
+    async ({ db, scope, role, holder }, input) => {
+      const result = await tickItem(db, scope, role, holder, Date.now(), { taskId: input.task_id, itemId: input.item_id });
+      if (result.outcome === "not_found") return notFound("checklist item");
+      if (result.outcome === "not_claimed") return conflict("not_claimed");
+      return done({ outcome: result.outcome });
+    },
   ),
 
   raise_flag: defineTool(
@@ -262,5 +305,30 @@ export const TOOLS: Record<ToolName, Register> = {
   get_backlog_item: defineTool("Get a backlog item with its spec text.", TOOL_INPUTS.get_backlog_item, async ({ db, scope }, input) => {
     const item = await getBacklogItem(db, scope, input.backlog_item_id);
     return item ? done({ ...backlogItemView(item), spec: item.spec }) : notFound("backlog item");
+  }),
+
+  list_lanes: defineTool(
+    `List the lanes of a project, newest first. limit defaults to ${LIST_LANES_LIMIT.default} and is at most ${LIST_LANES_LIMIT.max}; truncated is true when the project has more lanes.`,
+    TOOL_INPUTS.list_lanes,
+    async ({ db, scope }, input) => {
+      const listed = await listLanes(db, scope, { projectId: input.project_id, limit: input.limit });
+      return listed ? done({ lanes: listed.lanes.map(laneView), truncated: listed.truncated }) : notFound("project");
+    },
+  ),
+
+  get_lane: defineTool("Get a lane with all its tasks, oldest first, finished ones included.", TOOL_INPUTS.get_lane, async ({ db, scope }, input) => {
+    const found = await getLane(db, scope, input.lane_id);
+    return found ? done({ lane: laneView(found.lane), tasks: found.tasks.map(taskView) }) : notFound("lane");
+  }),
+
+  get_task: defineTool("Get a task with its description, its events oldest first, and its checklist in order.", TOOL_INPUTS.get_task, async ({ db, scope }, input) => {
+    const found = await getTask(db, scope, input.task_id);
+    if (!found) return notFound("task");
+    return done({
+      ...taskView(found.task),
+      description: found.task.description,
+      events: found.events.map((event) => ({ kind: event.kind, at: event.at, actor_role: event.actorRole, note: event.note })),
+      checklist: found.checklist.map(({ id, position, text, doneAt, doneByRole }) => ({ id, position, text, done_at: doneAt, done_by_role: doneByRole })),
+    });
   }),
 };
