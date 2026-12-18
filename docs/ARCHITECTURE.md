@@ -196,7 +196,7 @@ The pure `shapeProjectPage`, `shapeLanePage` and `shapeTaskPage` (`src/worker/bo
 
 - A feature is a backlog item. It is done when it has at least one lane and every lane is merged or dropped. There is no column for it.
 - A lane is waiting when one of its tasks is flagged, by the board's own flag check (`isFlagged` in `shape-board.ts`). A feature is waiting when its item is flagged or one of its lanes is waiting.
-- The project's repos are its lanes' repos, once each, sorted, without the lanes that have none.
+- The project's repos are its own `repo` when it has one; without one, its lanes' repos, once each, sorted, without the lanes that have none.
 - A lane whose backlog item is not in the rows goes to `unfiledLanes`, so it cannot drop off the page.
 - A lane summary and the lane page head have `isStale`, and a feature has `hasStale` when any of its lanes is stale. Both pages read the run lock for it.
 - The counts are the board's columns for this project.
@@ -217,10 +217,11 @@ The system page, the project and lane pages and the overview all use it.
 It never selects spec text or lane notes.
 The pure `shapeOverview(rows, now)` (`src/worker/board/shape-overview.ts`) returns:
 
-- `projects`, by name: repos, the board's counts (`queue`, `spec`, `doing`, `pr`), every item of each column newest move first with an in-app `path`, `flagCount`, `hasPaused`, `isRunning` (from lane states), `hasStale` (the shared rule), `hasOpenPr`, `lastActivityAt`.
+- `projects`, by name: repos (the project's own `repo`, else its lanes' repos, as on the project page), the board's counts (`queue`, `spec`, `doing`, `pr`), every item of each column newest move first with an in-app `path`, `flagCount`, `hasPaused`, `isRunning` (from lane states), `hasStale` (the shared rule), `hasOpenPr`, `lastActivityAt`.
   No list is capped; the client filters and caps.
 - `waiting`: every flag, newest first, with its project, its lane name for a task, its links and its `path`.
 - `running`: the lane holding a live lease, with `model`, `attempt` and `startedAt` from its open run, or null.
+  Here, in `paused` and on the system page, a lane's `repo` is its project's `repo`, else the one the lane stores.
 - `paused`: the paused lanes, newest first, with the resume time while the usage block is ahead.
 - `doneRecent`: done tasks of the last 30 Bangkok days, today included. `doneToday`: done tasks since Bangkok midnight.
 

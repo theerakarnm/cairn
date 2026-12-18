@@ -9,7 +9,7 @@ function readRunner(db: Db) {
 
 function findProject(db: Db, scope: Scope, projectSlug: string) {
   return db
-    .select({ id: projects.id, name: projects.name, slug: projects.slug })
+    .select({ id: projects.id, name: projects.name, slug: projects.slug, repo: projects.repo })
     .from(projects)
     .where(and(eq(projects.slug, projectSlug), inScope(scope, projects.id)));
 }

@@ -41,6 +41,7 @@ export type ProjectCounts = { queue: number; spec: number; inProgress: number; p
 
 export type ProjectPage = {
   project: { id: string; name: string; slug: string };
+  /** The project's own repo, or without one its lanes' repos. */
   repos: string[];
   counts: ProjectCounts;
   lastActivityAt: number | null;
@@ -93,8 +94,9 @@ function feature(item: ItemRow, lanes: LaneSummary[]): Feature {
   };
 }
 
-/** Lane repos, once each, in a fixed order. */
-function projectRepos(lanes: readonly { repo: string | null }[]) {
+/** The project's own repo; without one, its lanes' repos, once each, in a fixed order. */
+function projectRepos(project: ProjectPageRows["project"], lanes: readonly { repo: string | null }[]) {
+  if (project.repo !== null) return [project.repo];
   const repos = new Set(lanes.flatMap((lane) => (lane.repo === null ? [] : [lane.repo])));
   return [...repos].sort(compareText);
 }
@@ -150,8 +152,8 @@ export function shapeProjectPage(rows: ProjectPageRows, now: number): ProjectPag
   const itemIds = new Set(rows.backlogItems.map((item) => item.id));
   const lanesOf = (itemId: string) => lanes.filter((lane) => lane.itemId === itemId).map((lane) => lane.summary);
   return {
-    project: rows.project,
-    repos: projectRepos(rows.lanes),
+    project: { id: rows.project.id, name: rows.project.name, slug: rows.project.slug },
+    repos: projectRepos(rows.project, rows.lanes),
     counts: counts(rows),
     lastActivityAt: lastActivityAt(rows),
     waiting: waiting(rows),
@@ -243,7 +245,7 @@ export function shapeTaskPage(rows: TaskPageRows): TaskPage {
   // The sort is stable, so equal times keep this order: creation, then events as written, then the rest.
   const timeline = [...legacyCreated(task, events), ...events, ...legacyMove(task, events), ...flagEntries].sort((a, b) => a.at - b.at);
   return {
-    project: rows.project,
+    project: { id: rows.project.id, name: rows.project.name, slug: rows.project.slug },
     feature: rows.feature,
     lane: { id: rows.lane.id, slug: rows.lane.slug, name: rows.lane.name },
     repo: rows.lane.repo,

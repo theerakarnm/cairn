@@ -9,7 +9,7 @@ import { inScope, type Scope } from "./scope";
  */
 export async function readOverviewRows(db: Db, scope: Scope, doneSince: number) {
   const [projectRows, itemRows, laneRows, taskRows, activityRows, doneRows, runnerRows, openRunRows] = await db.batch([
-    db.select({ id: projects.id, name: projects.name, slug: projects.slug }).from(projects).where(inScope(scope, projects.id)),
+    db.select({ id: projects.id, name: projects.name, slug: projects.slug, repo: projects.repo }).from(projects).where(inScope(scope, projects.id)),
     db
       .select({
         id: backlogItems.id,

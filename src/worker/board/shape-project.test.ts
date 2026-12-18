@@ -7,7 +7,7 @@ type ItemRow = ProjectPageRows["backlogItems"][number];
 type LaneRow = ProjectPageRows["lanes"][number];
 type TaskRow = ProjectPageRows["tasks"][number];
 
-const PROJECT = { id: "p1", name: "Alpha", slug: "alpha" };
+const PROJECT = { id: "p1", name: "Alpha", slug: "alpha", repo: null };
 
 const item = (id: string, over: Partial<ItemRow> = {}): ItemRow => ({
   id,
@@ -126,6 +126,13 @@ describe("repos", () => {
 
   it("is an empty list for a project with no lanes", () => {
     expect(shape({}).repos).toEqual([]);
+  });
+
+  it("is only the project's own repo once the project has one", () => {
+    const page = shape({ project: { ...PROJECT, repo: "example-org/alpha" }, backlogItems: [item("f1")], lanes: [lane("a", "f1", { repo: "zeta" })] });
+
+    expect(page.repos).toEqual(["example-org/alpha"]);
+    expect(page.project).toEqual({ id: "p1", name: "Alpha", slug: "alpha" });
   });
 });
 
@@ -359,7 +366,7 @@ describe("task page", () => {
     });
 
     expect(page).toEqual({
-      project: PROJECT,
+      project: { id: "p1", name: "Alpha", slug: "alpha" },
       feature: { id: "f1", title: "Item f1" },
       lane: { id: "l1", slug: "lane-a", name: "Lane A" },
       repo: "example",
