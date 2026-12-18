@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { LaneRows } from "../db/board";
-import { shapeLanes, STALE_AFTER_MS } from "./shape-lanes";
+import { isStale, shapeLanes, STALE_AFTER_MS } from "./shape-lanes";
 
 type LaneRow = LaneRows["lanes"][number];
 type RunnerRow = NonNullable<LaneRows["runner"]>;
+type RunRow = LaneRows["runLog"][number];
 
 const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
@@ -27,7 +28,7 @@ const lane = (id: string, over: Partial<LaneRow> = {}): LaneRow => ({
 
 const runner = (over: Partial<RunnerRow> = {}): RunnerRow => ({ laneId: null, leaseExpiresAt: null, blockedUntil: null, ...over });
 
-const shape = (lanes: LaneRow[], theRunner: RunnerRow | null = null) => shapeLanes({ lanes, runner: theRunner }, NOW);
+const shape = (lanes: LaneRow[], theRunner: RunnerRow | null = null) => shapeLanes({ lanes, runner: theRunner, runLog: [] }, NOW);
 
 describe("banner", () => {
   it.each([
@@ -40,7 +41,16 @@ describe("banner", () => {
       "a live lease",
       [lane("a", { state: "running" })],
       runner({ laneId: "a", leaseExpiresAt: FUTURE }),
-      { kind: "running", laneName: "lane-a", projectName: "Example project", repo: "example", worktreePath: "~/wt/example/a", leaseExpiresAt: FUTURE },
+      {
+        kind: "running",
+        laneName: "lane-a",
+        projectName: "Example project",
+        repo: "example",
+        worktreePath: "~/wt/example/a",
+        leaseExpiresAt: FUTURE,
+        model: null,
+        startedAt: null,
+      },
     ],
     ["a block and a live lease", [lane("a", { state: "running" })], runner({ laneId: "a", leaseExpiresAt: FUTURE, blockedUntil: FUTURE }), { kind: "blocked", resumeAfter: FUTURE }],
   ])("shows %s", (_name, lanes, theRunner, expected) => {
@@ -185,5 +195,77 @@ describe("stale", () => {
       lastCheckpointAt: 5,
       unpushedCommits: 3,
     });
+  });
+});
+
+describe("isStale", () => {
+  it("agrees with the stale list for every lane", () => {
+    const lanes = [
+      lane("a", { state: "running" }),
+      lane("b", { state: "running" }),
+      lane("c", { unpushedCommits: 2, lastWipAt: NOW - STALE_AFTER_MS }),
+      lane("d", { unpushedCommits: 2 }),
+      lane("e", { state: "merged", unpushedCommits: 2, lastWipAt: null }),
+    ];
+    const theRunner = runner({ laneId: "b", leaseExpiresAt: FUTURE });
+
+    // The list is ordered by checkpoint age, so compare membership, not order.
+    const flagged = lanes.filter((row) => isStale(row, theRunner, NOW)).map((row) => row.id);
+    expect(flagged.sort()).toEqual(shape(lanes, theRunner).stale.map((entry) => entry.laneId).sort());
+    expect(isStale(lane("a", { state: "running" }), null, NOW)).toBe(true);
+  });
+});
+
+describe("run log", () => {
+  const run = (id: string, over: Partial<RunRow> = {}): RunRow => ({
+    id,
+    laneId: "a",
+    laneName: "lane-a",
+    projectName: "Example project",
+    startedAt: NOW - HOUR,
+    endedAt: null,
+    endReason: null,
+    model: "example-model",
+    attempt: 1,
+    ...over,
+  });
+  const shapeRuns = (runLog: RunRow[], theRunner: RunnerRow | null = null, lanes: LaneRow[] = []) => shapeLanes({ lanes, runner: theRunner, runLog }, NOW);
+
+  it("marks an open run of the lease holder running, any other open run stale, and an ended run ended", () => {
+    const runs = [run("r1", { startedAt: 3 }), run("r2", { laneId: "b", startedAt: 2 }), run("r3", { startedAt: 1, endedAt: 2, endReason: "superseded" })];
+
+    expect(shapeRuns(runs, runner({ laneId: "a", leaseExpiresAt: FUTURE }), [lane("a", { state: "running" })]).runLog.map((entry) => [entry.id, entry.status, entry.reason])).toEqual([
+      ["r1", "running", null],
+      ["r2", "stale", null],
+      ["r3", "ended", "superseded"],
+    ]);
+    expect(shapeRuns(runs, runner({ laneId: "a", leaseExpiresAt: PAST })).runLog.map((entry) => entry.status)).toEqual(["stale", "stale", "ended"]);
+    expect(shapeRuns(runs).runLog.map((entry) => entry.status)).toEqual(["stale", "stale", "ended"]);
+  });
+
+  it("lists the newest start first, ties by id, with the fields of the row", () => {
+    const page = shapeRuns([run("r1", { startedAt: 5 }), run("r3", { startedAt: 9 }), run("r2", { startedAt: 9, endedAt: 12, endReason: "ended", attempt: 2 })]);
+
+    expect(page.runLog.map((entry) => entry.id)).toEqual(["r3", "r2", "r1"]);
+    expect(page.runLog[1]).toEqual({
+      id: "r2",
+      laneId: "a",
+      laneName: "lane-a",
+      projectName: "Example project",
+      startedAt: 9,
+      endedAt: 12,
+      reason: "ended",
+      status: "ended",
+      model: "example-model",
+      attempt: 2,
+    });
+  });
+
+  it("puts the model and start of the holder's open run on the running banner", () => {
+    const page = shapeRuns([run("old", { startedAt: 1, endedAt: 2, endReason: "ended", model: "old-model" }), run("r1", { startedAt: 7 })], runner({ laneId: "a", leaseExpiresAt: FUTURE }), [
+      lane("a", { state: "running" }),
+    ]);
+
+    expect(page.banner).toMatchObject({ kind: "running", model: "example-model", startedAt: 7 });
   });
 });

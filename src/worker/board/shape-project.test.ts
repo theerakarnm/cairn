@@ -29,6 +29,7 @@ const lane = (id: string, backlogItemId: string, over: Partial<LaneRow> = {}): L
   state: "new",
   stateAt: 1000,
   lastWipAt: null,
+  unpushedCommits: null,
   createdAt: 1000,
   ...over,
 });
@@ -46,7 +47,11 @@ const task = (id: string, laneId: string, over: Partial<TaskRow> = {}): TaskRow 
 
 const flag = (raisedAt: number, reason = "Needs a decision") => ({ flagReason: reason, flagRaisedAt: raisedAt });
 
-const shape = (over: Partial<ProjectPageRows>) => shapeProjectPage({ project: PROJECT, backlogItems: [], lanes: [], tasks: [], ...over });
+const NOW = 1_800_000_000_000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+const shape = (over: Partial<ProjectPageRows>) => shapeProjectPage({ project: PROJECT, backlogItems: [], lanes: [], tasks: [], runner: null, ...over }, NOW);
 
 describe("waiting", () => {
   it("marks a lane waiting when one of its tasks is flagged, finished tasks included, and its feature with it", () => {
@@ -139,7 +144,7 @@ describe("features and lanes", () => {
     const page = shape({ backlogItems: [item("f1")], lanes: [lane("a", "f1"), lane("lost", "gone", { createdAt: 3 })], tasks: [task("t1", "lost")] });
 
     expect(page.features.flatMap((feature) => feature.lanes.map((entry) => entry.id))).toEqual(["a"]);
-    expect(page.unfiledLanes).toEqual([{ id: "lost", slug: "lane-lost", name: "Lane lost", state: "new", isWaiting: false, tasksDone: 0, tasksTotal: 1 }]);
+    expect(page.unfiledLanes).toEqual([{ id: "lost", slug: "lane-lost", name: "Lane lost", state: "new", isWaiting: false, isStale: false, tasksDone: 0, tasksTotal: 1 }]);
   });
 
   it("has an empty bucket when every lane has its backlog item", () => {
@@ -170,6 +175,53 @@ describe("counts and activity", () => {
   });
 });
 
+describe("stale", () => {
+  const live = { laneId: "a", leaseExpiresAt: NOW + HOUR };
+  const expired = { laneId: "a", leaseExpiresAt: NOW - HOUR };
+  const staleOf = (page: ReturnType<typeof shape>) => page.features.flatMap((feature) => feature.lanes.map((entry) => [entry.id, entry.isStale]));
+
+  it("marks a running lane stale once its lease has run out, and not while it holds a live lease", () => {
+    const rows = { backlogItems: [item("f1")], lanes: [lane("a", "f1", { state: "running" })] };
+
+    expect(staleOf(shape({ ...rows, runner: expired }))).toEqual([["a", true]]);
+    expect(staleOf(shape({ ...rows, runner: live }))).toEqual([["a", false]]);
+    expect(staleOf(shape(rows))).toEqual([["a", true]]);
+  });
+
+  it("marks an idle lane with day-old unpushed commits stale, but never a closed lane", () => {
+    const page = shape({
+      backlogItems: [item("f1")],
+      lanes: [
+        lane("a", "f1", { state: "idle", unpushedCommits: 2, lastWipAt: NOW - DAY }),
+        lane("b", "f1", { state: "idle", unpushedCommits: 2, lastWipAt: NOW - HOUR }),
+        lane("c", "f1", { state: "merged", unpushedCommits: 2, lastWipAt: NOW - 2 * DAY }),
+        lane("d", "f1", { state: "dropped", unpushedCommits: 2, lastWipAt: null }),
+      ],
+    });
+
+    expect(staleOf(page)).toEqual([
+      ["a", true],
+      ["b", false],
+      ["c", false],
+      ["d", false],
+    ]);
+  });
+
+  it("marks a feature hasStale exactly when one of its lanes is stale", () => {
+    const page = shape({
+      backlogItems: [item("f1"), item("f2"), item("f3")],
+      lanes: [lane("a", "f1", { state: "running" }), lane("b", "f1"), lane("c", "f2")],
+      runner: expired,
+    });
+
+    expect(page.features.map((feature) => [feature.id, feature.hasStale])).toEqual([
+      ["f1", true],
+      ["f2", false],
+      ["f3", false],
+    ]);
+  });
+});
+
 describe("lane page", () => {
   type LaneFields = LanePageRows["lane"];
   type LaneTask = LanePageRows["tasks"][number];
@@ -197,7 +249,7 @@ describe("lane page", () => {
   const laneTask = (id: string, over: Partial<LaneTask> = {}): LaneTask => ({ id, title: `Task ${id}`, status: "in_progress", prUrl: null, flagRaisedAt: null, createdAt: 1000, ...over });
 
   const shapeLane = (over: Partial<LanePageRows>) =>
-    shapeLanePage({ project: PROJECT, feature: { id: "f1", title: "Item f1" }, lane: laneFields(), tasks: [], checklists: [], ...over });
+    shapeLanePage({ project: PROJECT, feature: { id: "f1", title: "Item f1" }, lane: laneFields(), tasks: [], checklists: [], runner: null, ...over }, NOW);
 
   it("is waiting when a task of the lane is flagged, and lists the tasks oldest first, ties by id", () => {
     const page = shapeLane({ tasks: [laneTask("t3", { createdAt: 5 }), laneTask("t2", { createdAt: 9, flagRaisedAt: 70 }), laneTask("t1", { createdAt: 5 })] });
@@ -214,6 +266,13 @@ describe("lane page", () => {
     expect(shapeLane({ tasks: [laneTask("t1")] }).lane.isWaiting).toBe(false);
   });
 
+  it("is stale when its run lease has run out or its old commits are unpushed, never once closed", () => {
+    expect(shapeLane({ runner: { laneId: "l1", leaseExpiresAt: NOW - HOUR } }).lane.isStale).toBe(true);
+    expect(shapeLane({ runner: { laneId: "l1", leaseExpiresAt: NOW + HOUR } }).lane.isStale).toBe(false);
+    expect(shapeLane({ lane: laneFields({ state: "idle", unpushedCommits: 1, lastWipAt: NOW - DAY }) }).lane.isStale).toBe(true);
+    expect(shapeLane({ lane: laneFields({ state: "merged", unpushedCommits: 1, lastWipAt: NOW - DAY }) }).lane.isStale).toBe(false);
+  });
+
   it("sends exactly the fields the page shows", () => {
     const page = shapeLane({ tasks: [laneTask("t1")] });
 
@@ -225,6 +284,7 @@ describe("lane page", () => {
       "dirtyFiles",
       "effort",
       "id",
+      "isStale",
       "isWaiting",
       "lastWipAt",
       "model",

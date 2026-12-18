@@ -36,6 +36,7 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/me` | signed-in owner |
 | `/api/board` | signed-in owner, `GET` only |
 | `/api/lanes` | signed-in owner, `GET` only |
+| `/api/overview` | signed-in owner, `GET` only |
 | `/api/projects/:project`, `/api/projects/:project/lanes/:lane`, `/api/projects/:project/lanes/:lane/tasks/:task` | signed-in owner, `GET` only |
 | `/api/push/*` | signed-in owner |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
@@ -63,6 +64,8 @@ Board tables (`src/worker/db/schema.ts`):
 - `backlog_items`: `project_id`, `title`, `spec`, `column` (`queue` or `spec`), `chat_url`, the flag fields, `moved_at`, `created_at`.
 - `lanes`: `backlog_item_id`, `project_id` (copied from the backlog item), `name`, `created_at`, and the nullable worktree fields `slug` (unique per project when set), `repo`, `branch`, `worktree_path`, `state` (`new`, `running`, `paused_usage_limit`, `idle`, `merged`, `dropped`, or null on an old row), `state_at`, `last_wip_sha`, `last_wip_at`, `dirty_files`, `unpushed_commits`, `notes`, `model`, `effort`, `attempts`, `pr_url`, `worktree_deleted_at`.
 - `runner`: one row with `id = 1`, holding the machine-wide run lock: `lane_id`, `holder`, `lease_expires_at`, `blocked_until`, `blocked_reason`.
+- `lane_run_log`: one row per lane run: `lane_id`, `started_at`, `ended_at` and `end_reason` (both null while the run is open; the reason is `ended`, `paused_usage_limit`, `merged`, `dropped` or `superseded`), `model`, `attempt`.
+  Indexed on `(lane_id, ended_at)` and on `started_at`.
 - `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `description` (nullable), `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`, `checklist_rev` (0 on a new or old task).
 - `task_checklist_items`: `task_id`, `position` (from 0, in list order), `text`, `done_at` and `done_by_role` (both null until the item is ticked, then both set; a `CHECK` keeps them together).
   Old tasks have no items.
@@ -94,6 +97,17 @@ A claim writes the runner row and the lane state in one `db.batch`, so both move
 The lease is 30 minutes.
 `checkpoint` renews it, and a checkpoint with `end_run`, a pause, or a close releases it.
 A usage block on the runner row refuses every claim until its time.
+Every run is a row in `lane_run_log`, written in the same `db.batch` as the change it records:
+
+- A claim first ends every open row, of any lane, as `superseded`, then opens a new row with the claim's `model` and `attempt` (the lane's attempts before the claim, plus one), then takes the lock and updates the lane.
+  The two log statements run before the runner upsert, so they carry the upsert's own condition on the runner as it was before the claim (no row, or a lock that is free, expired or this lane's, and no usage block in force), plus the lane not being closed.
+  A refused claim writes no log row and ends none.
+- `checkpoint` with `end_run` ends the lane's own open row as `ended`; a checkpoint without it changes no row.
+- `pause_for_limit` ends the lane's own open row as `paused_usage_limit`.
+- `close_lane` ends the lane's own open row as `merged` or `dropped`. Closing again the same way writes nothing.
+- An open row whose lease ran out stays open until the next claim supersedes it. Pages show it as stale and never give it a duration.
+
+So at most one row is open at a time.
 `src/worker/db/checklists.ts` writes checklists.
 `set_checklist` reads the items and `checklist_rev`, plans the change with the pure `planChecklist`, then writes it in one `db.batch`: the event first, then the moves, the delete of every unticked item and the inserts, and last a bump of `checklist_rev`.
 Every statement requires the rev it read, so a replace or a tick in between makes the whole batch write nothing and the tool answers `conflict`.
@@ -104,7 +118,11 @@ Details and operator steps: [MCP.md](MCP.md).
 `GET /api/board` is the only read of the board and has no write method.
 `GET /api/lanes` is the read behind the lanes page, also with no write method.
 It sits behind `requireSession`, so a writer token gets 401 and no notes leave the worker.
-`readLaneRows` (`src/worker/db/board.ts`) reads the lanes with a worktree and the one run lock in one `db.batch`, and the pure `shapeLanes(rows, now)` returns the banner and the paused, deletable and stale lists.
+`readLaneRows` (`src/worker/db/board.ts`) reads the lanes with a worktree, the one run lock and the run log rows that overlap today in Bangkok in one `db.batch`, and the pure `shapeLanes(rows, now)` returns the banner and the paused, deletable, stale and run log lists.
+The running banner carries the `model` and `startedAt` of the holder lane's open run, or null when it has none.
+`runLog` lists the runs that started today, ended today, or started earlier and are still open, newest start first, at most 100.
+An ended run is `ended`; an open run is `running` while the lock holds a live lease for its lane, else `stale`.
+The run log reads lane and project names on their own, because the lane list leaves out new lanes and lanes whose worktree is deleted.
 It sits behind `requireSession`, so a writer token or a session of a former owner gets 401.
 `readBoardRows` (`src/worker/db/board.ts`) runs one `db.batch`, which is one consistent snapshot, and filters every query with `inScope`.
 The owner route passes the scope `{ kind: "all" }`.
@@ -132,9 +150,33 @@ The pure `shapeProjectPage`, `shapeLanePage` and `shapeTaskPage` (`src/worker/bo
 - A lane is waiting when one of its tasks is flagged, by the board's own flag check (`isFlagged` in `shape-board.ts`). A feature is waiting when its item is flagged or one of its lanes is waiting.
 - The project's repos are its lanes' repos, once each, sorted, without the lanes that have none.
 - A lane whose backlog item is not in the rows goes to `unfiledLanes`, so it cannot drop off the page.
+- A lane summary and the lane page head have `isStale`, and a feature has `hasStale` when any of its lanes is stale. Both pages read the run lock for it.
 - The counts are the board's columns for this project.
 - Each lane page task has `checklist: { done, total }`, read with one `GROUP BY task_id` count for the lane. A task with no items has 0 of 0.
 - The task page has `checklist`, its items in position order with `doneAt`, the tick time. The checklist events are on its timeline.
+
+## Stale lanes
+One rule decides stale everywhere: `isStale(lane, runner, now)` in `src/worker/board/shape-lanes.ts`.
+A running lane is stale unless the lock holds a live lease for it.
+An idle or paused lane is stale when it has unpushed commits and its last checkpoint is at least 24 hours old, or it has none.
+A merged, dropped or new lane is never stale.
+The lanes page, the project and lane pages and the overview all use it.
+
+## Overview read
+`GET /api/overview` (`src/worker/routes/overview.ts`) is the read behind the overview, behind `requireSession`, with no write method; a writer token gets 401.
+`readOverviewRows` (`src/worker/db/overview.ts`) reads, in one `db.batch` and without joins: the projects, backlog items and lanes, the open or flagged tasks, the latest task move per project, the done tasks since the start of the 30-day window, the run lock and the open run rows.
+It never selects spec text or lane notes.
+The pure `shapeOverview(rows, now)` (`src/worker/board/shape-overview.ts`) returns:
+
+- `projects`, by name: repos, the board's counts (`queue`, `spec`, `doing`, `pr`), every item of each column newest move first with an in-app `path`, `flagCount`, `hasPaused`, `isRunning` (from lane states), `hasStale` (the shared rule), `hasOpenPr`, `lastActivityAt`.
+  No list is capped; the client filters and caps.
+- `waiting`: every flag, newest first, with its project, its lane name for a task, its links and its `path`.
+- `running`: the lane holding a live lease, with `model`, `attempt` and `startedAt` from its open run, or null.
+- `paused`: the paused lanes, newest first, with the resume time while the usage block is ahead.
+- `doneRecent`: done tasks of the last 30 Bangkok days, today included. `doneToday`: done tasks since Bangkok midnight.
+
+Bangkok days come from `bangkokDayBounds` (`src/worker/board/bangkok-day.ts`), a fixed +07:00 offset.
+Paths follow `src/shared/app-paths.ts`: `/p/<project>`, `/l/<lane slug, or id without one>`, `/t/<task>`, each part URL-encoded.
 
 ## Board client
 `src/client/board/` renders the board.

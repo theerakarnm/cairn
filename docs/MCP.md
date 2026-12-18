@@ -98,6 +98,8 @@ The lane stores the worktree facts. Cairn never reads git or the disk: the engin
 - `branch` defaults to `slug`, is at most 128 characters, and is refused when it contains `..`, a space, or a leading or trailing slash.
 - `worktree_path` is not an argument. The server writes `~/wt/<repo>/<slug>`.
 - `claim_lane` takes the one machine-wide lock for 30 minutes, sets the lane `running`, stores `model` and `effort`, and counts the attempt.
+  It also opens a run row with the model and the attempt, and ends any run still open, of any lane, as superseded. A refused claim writes no run row.
+  `checkpoint` with `end_run`, `pause_for_limit` and `close_lane` end the lane's open run row.
   It returns `worktree_path`, `branch`, `notes`, `last_wip_sha`, `previous_state`, and `worktree_expected`.
   `worktree_expected` is true only when a checkpoint was saved before, so the engineer reuses that folder.
 - `checkpoint` saves `commit_sha` (7 to 64 hex characters), `notes`, `dirty_files`, and `unpushed_commits`, and renews the lease.

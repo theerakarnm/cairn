@@ -2,6 +2,7 @@ import type { LaneState } from "../db/lane-states";
 import type { LanePageRows, ProjectPageRows, TaskPageRows } from "../db/project-page";
 import type { TaskEventKind, TaskStatus } from "../db/task-moves";
 import { isFlagged } from "./shape-board";
+import { isStale } from "./shape-lanes";
 
 type ItemRow = ProjectPageRows["backlogItems"][number];
 type LaneRow = ProjectPageRows["lanes"][number];
@@ -14,6 +15,7 @@ export type LaneSummary = LaneRef & {
   name: string;
   state: LaneState | null;
   isWaiting: boolean;
+  isStale: boolean;
   /** Done tasks, out of the tasks that were not cancelled. */
   tasksDone: number;
   tasksTotal: number;
@@ -25,6 +27,8 @@ export type Feature = {
   column: ItemRow["column"];
   isWaiting: boolean;
   isDone: boolean;
+  /** Any of its lanes is stale. */
+  hasStale: boolean;
   closedLanes: number;
   lanes: LaneSummary[];
 };
@@ -61,7 +65,7 @@ function flagReason(row: { id: string; flagReason: string | null }) {
   return row.flagReason;
 }
 
-function laneSummary(lane: LaneRow, laneTasks: readonly TaskRow[]): LaneSummary {
+function laneSummary(lane: LaneRow, laneTasks: readonly TaskRow[], runner: ProjectPageRows["runner"], now: number): LaneSummary {
   const counted = laneTasks.filter((task) => task.status !== "cancelled");
   return {
     id: lane.id,
@@ -69,6 +73,7 @@ function laneSummary(lane: LaneRow, laneTasks: readonly TaskRow[]): LaneSummary 
     name: lane.name,
     state: lane.state,
     isWaiting: laneTasks.some(isFlagged),
+    isStale: isStale(lane, runner, now),
     tasksDone: counted.filter((task) => task.status === "done").length,
     tasksTotal: counted.length,
   };
@@ -82,6 +87,7 @@ function feature(item: ItemRow, lanes: LaneSummary[]): Feature {
     column: item.column,
     isWaiting: isFlagged(item) || lanes.some((lane) => lane.isWaiting),
     isDone: lanes.length > 0 && closedLanes === lanes.length,
+    hasStale: lanes.some((lane) => lane.isStale),
     closedLanes,
     lanes,
   };
@@ -136,11 +142,11 @@ function waiting(rows: ProjectPageRows): WaitingCard[] {
   return cards.sort((a, b) => b.at - a.at || compareText(a.card.id, b.card.id)).map(({ card }) => card);
 }
 
-/** Turns the stored rows of one project into its page. Pure: no database, no clock. */
-export function shapeProjectPage(rows: ProjectPageRows): ProjectPage {
+/** Turns the stored rows of one project into its page. Pure: the caller gives the clock. */
+export function shapeProjectPage(rows: ProjectPageRows, now: number): ProjectPage {
   const lanes = [...rows.lanes]
     .sort(oldestFirst)
-    .map((lane) => ({ itemId: lane.backlogItemId, summary: laneSummary(lane, rows.tasks.filter((task) => task.laneId === lane.id)) }));
+    .map((lane) => ({ itemId: lane.backlogItemId, summary: laneSummary(lane, rows.tasks.filter((task) => task.laneId === lane.id), rows.runner, now) }));
   const itemIds = new Set(rows.backlogItems.map((item) => item.id));
   const lanesOf = (itemId: string) => lanes.filter((lane) => lane.itemId === itemId).map((lane) => lane.summary);
   return {
@@ -164,19 +170,19 @@ export type LanePage = {
   project: { name: string; slug: string };
   /** Null only when the lane's backlog item is missing from the rows. */
   feature: { id: string; title: string } | null;
-  lane: LanePageLane & { isWaiting: boolean };
+  lane: LanePageLane & { isWaiting: boolean; isStale: boolean };
   tasks: LanePageTask[];
 };
 
-/** Turns the stored rows of one lane into its page. Pure: no database, no clock. */
-export function shapeLanePage(rows: LanePageRows): LanePage {
+/** Turns the stored rows of one lane into its page. Pure: the caller gives the clock. */
+export function shapeLanePage(rows: LanePageRows, now: number): LanePage {
   const { backlogItemId: _backlogItemId, ...lane } = rows.lane;
   const tasks = [...rows.tasks].sort(oldestFirst);
   const checklists = new Map(rows.checklists.map(({ taskId, done, total }) => [taskId, { done, total }]));
   return {
     project: { name: rows.project.name, slug: rows.project.slug },
     feature: rows.feature,
-    lane: { ...lane, isWaiting: tasks.some(isFlagged) },
+    lane: { ...lane, isWaiting: tasks.some(isFlagged), isStale: isStale(rows.lane, rows.runner, now) },
     tasks: tasks.map((task) => ({
       id: task.id,
       title: task.title,

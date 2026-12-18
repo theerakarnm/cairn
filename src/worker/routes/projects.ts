@@ -12,12 +12,12 @@ export const projectRoutes = new Hono<SessionEnv>()
   .get("/:project", async (c) => {
     const rows = await readProjectPageRows(createDb(c.env.DB), { kind: "all" }, c.req.param("project"));
     if (!rows) throw new ApiError("NOT_FOUND");
-    return c.json(shapeProjectPage(rows));
+    return c.json(shapeProjectPage(rows, Date.now()));
   })
   .get("/:project/lanes/:lane", async (c) => {
     const rows = await readLanePageRows(createDb(c.env.DB), { kind: "all" }, { projectSlug: c.req.param("project"), laneKey: c.req.param("lane") });
     if (!rows) throw new ApiError("NOT_FOUND");
-    return c.json(shapeLanePage(rows));
+    return c.json(shapeLanePage(rows, Date.now()));
   })
   .get("/:project/lanes/:lane/tasks/:task", async (c) => {
     const rows = await readTaskPageRows(createDb(c.env.DB), { kind: "all" }, {

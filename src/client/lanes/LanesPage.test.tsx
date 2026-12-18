@@ -80,7 +80,7 @@ describe("lanes page content", () => {
 
   it("names the lane, project, repo, path and lease end in the running banner", async () => {
     answerLanes({
-      banner: { kind: "running", laneName: "lane-a", projectName: "Alpha", repo: "example/alpha", worktreePath: "/work/example/a", leaseExpiresAt: AT },
+      banner: { kind: "running", laneName: "lane-a", projectName: "Alpha", repo: "example/alpha", worktreePath: "/work/example/a", leaseExpiresAt: AT, model: null, startedAt: null },
     });
     await openPage("/lanes");
 

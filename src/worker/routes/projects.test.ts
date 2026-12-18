@@ -95,8 +95,9 @@ describe("GET /api/projects/:project", () => {
         column: "spec",
         isWaiting: true,
         isDone: false,
+        hasStale: false,
         closedLanes: 0,
-        lanes: [{ id: laneId, slug: "lane-a", name: "Merge branches", state: "new", isWaiting: true, tasksDone: 0, tasksTotal: 1 }],
+        lanes: [{ id: laneId, slug: "lane-a", name: "Merge branches", state: "new", isWaiting: true, isStale: false, tasksDone: 0, tasksTotal: 1 }],
       },
     ]);
     expect(page.waiting).toEqual([{ kind: "task", id: taskId, title: "Set the secret", reason: "Set the token", lane: { id: laneId, slug: "lane-a" } }]);
@@ -123,6 +124,45 @@ describe("GET /api/projects/:project", () => {
     const { slug } = await seedProject();
 
     expect((await apiAs(await createTestUser())[method](`/api/projects/${slug}`, {})).status).toBe(404);
+  });
+});
+
+describe("stale lanes on the project and lane pages", () => {
+  async function claimed() {
+    const seeded = await seedProject();
+    const engineer = await connectMcp(await issueToken(unique("example-engineer"), "engineer", [seeded.slug]));
+    await env.DB.prepare("DELETE FROM runner").run();
+    await engineer.call("claim_lane", { lane_id: seeded.laneId, model: "example-model", effort: "high" });
+    return { ...seeded, engineer };
+  }
+
+  async function staleOn(slug: string) {
+    const project = await bodyOf<ProjectPage>(await ownerGet(`/api/projects/${slug}`));
+    const [feature] = project.features;
+    return { feature: feature?.hasStale, lane: feature?.lanes[0]?.isStale, lanePage: (await lanePage(slug, "lane-a")).lane.isStale };
+  }
+
+  it("shows a running lane as stale once its lease has run out, and not while the lease is live", async () => {
+    const { slug } = await claimed();
+
+    expect(await staleOn(slug)).toEqual({ feature: false, lane: false, lanePage: false });
+
+    await env.DB.prepare("UPDATE runner SET lease_expires_at = 1 WHERE id = 1").run();
+    expect(await staleOn(slug)).toEqual({ feature: true, lane: true, lanePage: true });
+  });
+
+  it("shows an idle lane with day-old unpushed commits as stale, and a closed one never", async () => {
+    const { slug, laneId, engineer } = await claimed();
+    await engineer.call("checkpoint", { lane_id: laneId, commit_sha: "abc1234", notes: "saved", dirty_files: 0, unpushed_commits: 2, end_run: true });
+
+    expect(await staleOn(slug)).toEqual({ feature: false, lane: false, lanePage: false });
+
+    await env.DB.prepare("UPDATE lanes SET last_wip_at = 1 WHERE id = ?1").bind(laneId).run();
+    expect(await staleOn(slug)).toEqual({ feature: true, lane: true, lanePage: true });
+
+    await engineer.call("close_lane", { lane_id: laneId, outcome: "dropped", dirty_files: 0, unpushed_commits: 2 });
+    await env.DB.prepare("UPDATE lanes SET last_wip_at = 1 WHERE id = ?1").bind(laneId).run();
+    expect(await staleOn(slug)).toEqual({ feature: false, lane: false, lanePage: false });
   });
 });
 

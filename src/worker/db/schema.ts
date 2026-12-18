@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { WRITER_ROLES } from "../../shared/writer-roles";
 import { user } from "./auth-schema";
-import { LANE_STATES } from "./lane-states";
+import { LANE_STATES, RUN_END_REASONS } from "./lane-states";
 import { TASK_EVENT_KINDS, TASK_STATUSES } from "./task-moves";
 
 export * from "./auth-schema";
@@ -110,6 +110,23 @@ export const runner = sqliteTable(
     blockedReason: text("blocked_reason"),
   },
   (table) => [check("runner_single_row_check", sql`${table.id} = 1`)],
+);
+
+// One row per lane run, written in the same batch as the claim or the end it records. An open row has no end.
+export const laneRunLog = sqliteTable(
+  "lane_run_log",
+  {
+    id: text("id").primaryKey(),
+    laneId: text("lane_id")
+      .notNull()
+      .references(() => lanes.id),
+    startedAt: integer("started_at", { mode: "number" }).notNull(),
+    endedAt: integer("ended_at", { mode: "number" }),
+    endReason: text("end_reason", { enum: RUN_END_REASONS }),
+    model: text("model"),
+    attempt: integer("attempt", { mode: "number" }),
+  },
+  (table) => [index("lane_run_log_lane_ended_idx").on(table.laneId, table.endedAt), index("lane_run_log_started_idx").on(table.startedAt)],
 );
 
 export const tasks = sqliteTable(

@@ -15,6 +15,7 @@ describe("D1 migrations", () => {
     expect(appTables.sort()).toEqual([
       "account",
       "backlog_items",
+      "lane_run_log",
       "lanes",
       "projects",
       "push_subscriptions",
@@ -40,6 +41,8 @@ describe("D1 migrations", () => {
     expect(indexes).toEqual(
       expect.arrayContaining([
         "backlog_items_project_idx",
+        "lane_run_log_lane_ended_idx",
+        "lane_run_log_started_idx",
         "lanes_backlog_item_idx",
         "lanes_project_idx",
         "lanes_project_slug_unique",

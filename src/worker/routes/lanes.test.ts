@@ -1,7 +1,9 @@
+import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { app } from "../app";
+import { bangkokDayBounds } from "../board/bangkok-day";
 import type { LanesPage } from "../board/shape-lanes";
-import { apiAs } from "../test/api";
+import { apiAs, bodyOf } from "../test/api";
 import { connectMcp, issueToken } from "../test/mcp";
 import { testEnv } from "../test/test-browser";
 import { createTestUser } from "../test/users";
@@ -70,7 +72,7 @@ describe("GET /api/lanes", () => {
     const text = await response.text();
     expect(text).not.toContain(NOTE_SECOND);
     const page: LanesPage = JSON.parse(text);
-    expect(Object.keys(page).sort()).toEqual(["banner", "deletable", "paused", "stale"]);
+    expect(Object.keys(page).sort()).toEqual(["banner", "deletable", "paused", "runLog", "stale"]);
     expect(page.paused.find((entry) => entry.laneId === laneId)).toMatchObject({ laneName: "api", projectName, repo: "example", firstNoteLine: NOTE_FIRST, resumeAfter: null });
     expect(page.stale.map((entry) => entry.laneId)).not.toContain(laneId);
   });
@@ -86,6 +88,36 @@ describe("GET /api/lanes", () => {
 
     expect((await engineer.call("worktree_deleted", { lane_id: laneId })).data).toEqual({ outcome: "deleted" });
     for (const part of ["deletable", "stale", "paused"] as const) expect(await idsIn(part)).not.toContain(laneId);
+  });
+
+  it("lists the runs that overlap today in Bangkok, with the names of lanes the other lists leave out", async () => {
+    const { engineer, laneId, projectName } = await seedClaimedLane();
+    await engineer.call("checkpoint", { lane_id: laneId, commit_sha: "abc1234", notes: "clean", dirty_files: 0, unpushed_commits: 0, end_run: true });
+    await engineer.call("close_lane", { lane_id: laneId, outcome: "merged", dirty_files: 0, unpushed_commits: 0 });
+    await engineer.call("worktree_deleted", { lane_id: laneId });
+    const { start } = bangkokDayBounds(Date.now());
+    const runs = [
+      ["ended-yesterday", start - 3_600_000, start - 1],
+      ["ended-today", start - 3_600_000, start],
+      ["started-today", start + 1, start + 2],
+    ] as const;
+    await env.DB.batch(
+      runs.map(([id, startedAt, endedAt]) =>
+        env.DB.prepare("INSERT INTO lane_run_log (id, lane_id, started_at, ended_at, end_reason) VALUES (?1, ?2, ?3, ?4, 'ended')").bind(
+          `${laneId}-${id}`,
+          laneId,
+          startedAt,
+          endedAt,
+        ),
+      ),
+    );
+
+    const page = await bodyOf<LanesPage>(await apiAs(await createTestUser()).get("/api/lanes"));
+
+    const ofLane = page.runLog.filter((entry) => entry.laneId === laneId);
+    expect(ofLane.map((entry) => entry.id)).toEqual(expect.arrayContaining([`${laneId}-ended-today`, `${laneId}-started-today`]));
+    expect(ofLane.map((entry) => entry.id)).not.toContain(`${laneId}-ended-yesterday`);
+    expect(ofLane.find((entry) => entry.id === `${laneId}-started-today`)).toMatchObject({ laneName: "api", projectName, status: "ended", reason: "ended" });
   });
 
   it.each(["post", "put", "patch", "delete"] as const)("answers 404 to %s, because the lanes page has no write path", async (method) => {

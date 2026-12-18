@@ -1,7 +1,11 @@
 import { and, asc, count, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "./client";
-import { backlogItems, lanes, projects, taskChecklistItems, taskEvents, tasks } from "./schema";
+import { backlogItems, lanes, projects, runner, taskChecklistItems, taskEvents, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
+
+function readRunner(db: Db) {
+  return db.select({ laneId: runner.laneId, leaseExpiresAt: runner.leaseExpiresAt }).from(runner).where(eq(runner.id, 1));
+}
 
 function findProject(db: Db, scope: Scope, projectSlug: string) {
   return db
@@ -16,7 +20,7 @@ export async function readProjectPageRows(db: Db, scope: Scope, projectSlug: str
   if (!project) return null;
   // One batch is one snapshot, so a task cannot point at a lane the other queries did not see.
   // TODO(scale): this loads every task of the project, finished ones included, only to count them.
-  const [itemRows, laneRows, taskRows] = await db.batch([
+  const [itemRows, laneRows, taskRows, runnerRows] = await db.batch([
     db
       .select({
         id: backlogItems.id,
@@ -39,6 +43,7 @@ export async function readProjectPageRows(db: Db, scope: Scope, projectSlug: str
         state: lanes.state,
         stateAt: lanes.stateAt,
         lastWipAt: lanes.lastWipAt,
+        unpushedCommits: lanes.unpushedCommits,
         createdAt: lanes.createdAt,
       })
       .from(lanes)
@@ -55,8 +60,9 @@ export async function readProjectPageRows(db: Db, scope: Scope, projectSlug: str
       })
       .from(tasks)
       .where(eq(tasks.projectId, project.id)),
+    readRunner(db),
   ]);
-  return { project, backlogItems: itemRows, lanes: laneRows, tasks: taskRows };
+  return { project, backlogItems: itemRows, lanes: laneRows, tasks: taskRows, runner: runnerRows[0] ?? null };
 }
 
 export type ProjectPageRows = NonNullable<Awaited<ReturnType<typeof readProjectPageRows>>>;
@@ -99,7 +105,7 @@ export async function readLanePageRows(db: Db, scope: Scope, input: { projectSlu
   if (!project) return null;
   const [lane] = await findLane(db, project.id, input.laneKey);
   if (!lane) return null;
-  const [itemRows, taskRows, checklistRows] = await db.batch([
+  const [itemRows, taskRows, checklistRows, runnerRows] = await db.batch([
     db.select({ id: backlogItems.id, title: backlogItems.title }).from(backlogItems).where(eq(backlogItems.id, lane.backlogItemId)),
     db
       .select({
@@ -119,8 +125,9 @@ export async function readLanePageRows(db: Db, scope: Scope, input: { projectSlu
       .innerJoin(tasks, eq(tasks.id, taskChecklistItems.taskId))
       .where(eq(tasks.laneId, lane.id))
       .groupBy(taskChecklistItems.taskId),
+    readRunner(db),
   ]);
-  return { project, feature: itemRows[0] ?? null, lane, tasks: taskRows, checklists: checklistRows };
+  return { project, feature: itemRows[0] ?? null, lane, tasks: taskRows, checklists: checklistRows, runner: runnerRows[0] ?? null };
 }
 
 export type LanePageRows = NonNullable<Awaited<ReturnType<typeof readLanePageRows>>>;

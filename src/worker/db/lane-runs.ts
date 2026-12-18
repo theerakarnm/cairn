@@ -1,7 +1,8 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
 import type { Db } from "./client";
-import type { LaneState } from "./lane-states";
-import { lanes, runner } from "./schema";
+import type { LaneState, RunEndReason } from "./lane-states";
+import { laneRunLog, lanes, runner } from "./schema";
 import { inScope, type Scope } from "./scope";
 
 const LEASE_MS = 30 * 60 * 1000;
@@ -84,7 +85,34 @@ export async function claimLane(db: Db, scope: Scope, holder: string, now: numbe
   const refusal = refuse(lane);
   if (refusal) return refusal;
 
-  const [taken, updated] = await db.batch([
+  // The claim's pre-state: the runner upsert below will take the lock and the lane is not closed. The log writes run before
+  // the upsert, so they read exactly what the upsert's own condition reads.
+  const claimable = sql`(NOT EXISTS (SELECT 1 FROM ${runner} WHERE ${runner.id} = 1)
+      OR EXISTS (SELECT 1 FROM ${runner} WHERE ${runner.id} = 1
+        AND (${runner.laneId} IS NULL OR ${runner.leaseExpiresAt} <= ${now} OR ${runner.laneId} = ${lane.id})
+        AND (${runner.blockedUntil} IS NULL OR ${runner.blockedUntil} <= ${now})))
+    AND EXISTS (SELECT 1 FROM ${lanes} WHERE ${lanes.id} = ${lane.id} AND ${lanes.state} NOT IN ('merged', 'dropped'))`;
+
+  const [, , taken, updated] = await db.batch([
+    db
+      .update(laneRunLog)
+      .set({ endedAt: now, endReason: "superseded" })
+      .where(and(isNull(laneRunLog.endedAt), claimable)),
+    db.insert(laneRunLog).select(
+      db
+        .select({
+          id: sql`${uuidv7()}`.as("id"),
+          laneId: lanes.id,
+          startedAt: sql`${now}`.as("started_at"),
+          endedAt: sql`NULL`.as("ended_at"),
+          endReason: sql`NULL`.as("end_reason"),
+          model: sql`${input.model}`.as("model"),
+          // The lane update below has not run yet, so this is the attempt it is about to count.
+          attempt: sql`COALESCE(${lanes.attempts}, 0) + 1`.as("attempt"),
+        })
+        .from(lanes)
+        .where(and(eq(lanes.id, lane.id), claimable)),
+    ),
     db
       .insert(runner)
       .values({ id: 1, laneId: lane.id, holder, leaseExpiresAt: now + LEASE_MS })
@@ -117,6 +145,7 @@ export async function claimLane(db: Db, scope: Scope, holder: string, now: numbe
 
   if (taken.length === 0) return busy(db, now);
   if (updated.length === 0) {
+    // Only a closed lane gets here, and `claimable` refused the same closed state, so no log row was opened or closed.
     await releaseLock(db, lane.id);
     return { outcome: "lane_closed" };
   }
@@ -141,6 +170,14 @@ async function busy(db: Db, now: number): Promise<LaneRefusal> {
   if (!occupied) return { outcome: "runner_busy", laneId: null, worktreePath: null, holder: null };
   if (occupied.blockedUntil !== null && occupied.blockedUntil > now) return { outcome: "paused_usage_limit", resumeAfter: occupied.blockedUntil };
   return { outcome: "runner_busy", laneId: occupied.laneId, worktreePath: occupied.worktreePath, holder: occupied.holder };
+}
+
+/** Ends the lane's own open run row, if it has one. */
+function endRun(db: Db, laneId: string, now: number, reason: RunEndReason) {
+  return db
+    .update(laneRunLog)
+    .set({ endedAt: now, endReason: reason })
+    .where(and(eq(laneRunLog.laneId, laneId), isNull(laneRunLog.endedAt)));
 }
 
 function releaseLock(db: Db, laneId: string) {
@@ -180,6 +217,7 @@ export async function checkpoint(db: Db, scope: Scope, now: number, input: Check
       .where(eq(lanes.id, lane.id))
       .returning({ state: lanes.state }),
     runnerWrite,
+    ...(input.endRun ? [endRun(db, lane.id, now, "ended")] : []),
   ]);
   return { outcome: "saved", state: saved[0]?.state ?? nextState };
 }
@@ -201,6 +239,7 @@ export async function pauseForLimit(db: Db, scope: Scope, now: number, input: Pa
       .set({ ...wipColumns(input, now), state: "paused_usage_limit", stateAt: now })
       .where(eq(lanes.id, lane.id)),
     runnerWrite,
+    endRun(db, lane.id, now, "paused_usage_limit"),
   ]);
   const [row] = await db.select({ blockedUntil: runner.blockedUntil }).from(runner).where(eq(runner.id, 1));
   return { outcome: "paused", state: "paused_usage_limit", blockedUntil: row?.blockedUntil ?? null };
@@ -250,6 +289,7 @@ export async function closeLane(db: Db, scope: Scope, now: number, input: CloseL
       })
       .where(eq(lanes.id, lane.id)),
     releaseLock(db, lane.id),
+    endRun(db, lane.id, now, input.outcome),
   ]);
   return { outcome: "closed", state: input.outcome };
 }
