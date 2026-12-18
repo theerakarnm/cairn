@@ -190,3 +190,30 @@ describe("project page content", () => {
     expect(await screen.findByText(th.projectPage.featuresEmpty)).toBeTruthy();
   });
 });
+
+describe("project page stale badges", () => {
+  it("marks a feature with a stale lane, and only that one", async () => {
+    answerProject(projectPage({ features: [feature("f1", { title: "Gateway", hasStale: true }), feature("f2", { title: "Quiet" })] }));
+    await openPage("/p/khon");
+
+    expect((await screen.findByRole("button", { name: /Gateway/ })).textContent).toContain(th.projectShell.stale);
+    expect(screen.getByRole("button", { name: /Quiet/ }).textContent).not.toContain(th.projectShell.stale);
+  });
+
+  it("marks a stale lane inside a feature and in the unfiled lanes, keeping its state badge", async () => {
+    answerProject(
+      projectPage({
+        features: [feature("f1", { title: "Gateway", hasStale: true, lanes: [laneSummary("a", { isStale: true }), laneSummary("b")] })],
+        unfiledLanes: [laneSummary("c", { isStale: true, state: "idle" })],
+      }),
+    );
+    await openPage("/p/khon");
+    fireEvent.click(await screen.findByRole("button", { name: /Gateway/ }));
+
+    const laneA = screen.getByRole("link", { name: /Lane a/ });
+    expect(laneA.textContent).toContain(th.projectShell.staleShort);
+    expect(laneA.textContent).toContain(th.laneState.running);
+    expect(screen.getByRole("link", { name: /Lane b/ }).textContent).not.toContain(th.projectShell.staleShort);
+    expect(screen.getByRole("link", { name: /Lane c/ }).textContent).toContain(th.projectShell.staleShort);
+  });
+});

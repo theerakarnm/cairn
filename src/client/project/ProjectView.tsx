@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import type { Feature, LaneSummary, ProjectCounts, ProjectPage, WaitingCard } from "../../worker/board/shape-project";
 import { useNow } from "../lib/use-now";
 import { WAITING_LINK } from "../overview/waiting-anchor";
-import { agoText, LaneKeyLabel, LaneStateBadge, ProgressBar, WaitingPill } from "./Badges";
+import { agoText, LaneKeyLabel, LaneStateBadge, ProgressBar, StaleBadge, WaitingPill } from "./Badges";
 import { lanePath } from "./paths";
 
 const TABS = ["features", "lanes", "done"] as const;
@@ -105,7 +105,10 @@ function LaneRow({ projectSlug, lane, isNested }: { projectSlug: string; lane: L
       </span>
       <span className="em-lane-name em-body-s">{lane.name}</span>
       <span className="em-lane-tasks em-caption em-muted">{t("projectPage.laneTasks", { done: lane.tasksDone, total: lane.tasksTotal })}</span>
-      <span className="em-lane-badge">{lane.isWaiting ? <WaitingPill /> : <LaneStateBadge state={lane.state} />}</span>
+      <span className="em-lane-badge">
+        {lane.isStale && <StaleBadge short />}
+        {lane.isWaiting ? <WaitingPill /> : <LaneStateBadge state={lane.state} />}
+      </span>
     </Link>
   );
 }
@@ -135,7 +138,10 @@ function FeatureRow({ projectSlug, feature }: { projectSlug: string; feature: Fe
             {t("projectPage.lanesClosed")}
           </span>
         </span>
-        <span className="em-feature-flags">{feature.isWaiting ? <WaitingPill /> : <span className="em-caption em-subtle">{t("projectPage.normal")}</span>}</span>
+        <span className="em-feature-flags">
+          {feature.hasStale && <StaleBadge />}
+          {feature.isWaiting ? <WaitingPill /> : <span className="em-caption em-subtle">{t("projectPage.normal")}</span>}
+        </span>
       </button>
       {isOpen &&
         feature.lanes.map((lane) => <LaneRow key={lane.id} projectSlug={projectSlug} lane={lane} isNested />)}

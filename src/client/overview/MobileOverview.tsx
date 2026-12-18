@@ -97,14 +97,14 @@ export function MobileOverview({ overview, counts, rows, isFiltered }: Props) {
         <div className="em-m-running">
           <Badge tone="indigo">{t("laneState.running")}</Badge>
           <span className="em-caption em-m-running-name">
-            {running.projectName} · <Link to={running.path}>{running.laneName}</Link>
+            {running.projectName} · <Link to={running.path} className="em-link">{running.laneName}</Link>
           </span>
           <span className="em-data em-muted">{t("overview.mobile.until", { time: formatClock(running.leaseExpiresAt) })}</span>
         </div>
       )}
       {isFiltered && (
         <p className="em-caption em-muted">
-          {t("overview.mobile.filtered", { shown: rows.length, total: overview.projects.length })} <Link to="/">{t("overview.mobile.clearFilters")}</Link>
+          {t("overview.mobile.filtered", { shown: rows.length, total: overview.projects.length })} <Link to="/" className="em-link">{t("overview.mobile.clearFilters")}</Link>
         </p>
       )}
       {isFiltered && rows.length === 0 && <p className="em-empty">{t("overview.empty")}</p>}

@@ -196,3 +196,21 @@ describe("lane page content", () => {
     expect(await screen.findByText(th.lanePage.tasksEmpty)).toBeTruthy();
   });
 });
+
+describe("lane page stale badge", () => {
+  it("shows the stale badge next to the state badge", async () => {
+    answerLane(lanePage({}, { isStale: true }));
+    await openPage("/p/khon/l/h-2");
+
+    expect(await screen.findByText(th.projectShell.stale)).toBeTruthy();
+    expect(screen.getByText(th.laneState.running)).toBeTruthy();
+  });
+
+  it("shows no stale badge on a lane that is not stale", async () => {
+    answerLane(lanePage());
+    await openPage("/p/khon/l/h-2");
+
+    await screen.findByRole("heading", { level: 1, name: "Merge approved detector branches" });
+    expect(screen.queryByText(th.projectShell.stale)).toBeNull();
+  });
+});

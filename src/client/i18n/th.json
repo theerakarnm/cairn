@@ -75,43 +75,72 @@
     "flagTitle": "รอคุณ: {{title}}",
     "genericBody": "มีการแจ้งเตือนใหม่"
   },
-  "lanes": {
-    "title": "เลน",
-    "loading": "กำลังโหลดเลน...",
-    "retry": "ลองอีกครั้ง",
-    "banner": {
-      "free": "ไม่มีงานใดถือล็อกการรันอยู่",
-      "blocked": "การรันถูกบล็อกทั้งระบบ จะรันต่อได้หลัง {{time}}",
-      "running": "กำลังรัน: เลน {{lane}}",
-      "project": "โปรเจกต์: {{name}}",
-      "repo": "รีโป: {{repo}}",
-      "path": "พาธ: {{path}}",
-      "leaseEnds": "ล็อกหมดอายุ {{time}}"
-    },
+  "system": {
+    "title": "ระบบ",
+    "subtitle": "ล็อกรันและ worktree ทุกโปรเจกต์ งานของแต่ละโปรเจกต์ดูได้ในหน้าโปรเจกต์นั้น",
     "waitingLink": "ดูรายการที่รอคุณในภาพรวม",
-    "noRepo": "ไม่ระบุรีโป",
-    "pausedTitle": "หยุดเพราะถึงลิมิต ({{count}})",
-    "pausedEmpty": "ไม่มีเลนที่หยุดเพราะถึงลิมิต",
-    "checkpointAt": "เช็กพอยต์ล่าสุด {{time}}",
-    "noCheckpoint": "ยังไม่มีเช็กพอยต์",
-    "resumeAt": "รันต่อได้หลัง {{time}}",
-    "resumeUnknown": "ยังไม่ทราบเวลารันต่อ",
-    "deletableTitle": "ลบได้ ({{count}})",
-    "deletableEmpty": "ไม่มีเลนที่ลบได้",
-    "outcome": {
-      "merged": "รวมแล้ว",
-      "dropped": "ทิ้งแล้ว"
+    "cols": {
+      "lane": "เลน",
+      "project": "โปรเจกต์"
     },
-    "closedAt": "ปิดเมื่อ {{time}}",
-    "staleTitle": "ค้างนาน ({{count}})",
-    "staleEmpty": "ไม่มีเลนที่ค้างนาน",
-    "reason": {
-      "run_expired": "การรันหมดอายุโดยไม่จบ",
-      "unpushed_old": "มีคอมมิตที่ยังไม่ push มานานแล้ว"
+    "lock": {
+      "label": "สถานะล็อก",
+      "title": "ล็อกรัน",
+      "free": "ไม่มีเลนที่กำลังรัน",
+      "blocked": "การรันถูกบล็อกจนถึงลิมิตรีเซ็ต {{time}} น.",
+      "running": "กำลังรันเลน {{lane}}",
+      "meta": "{{project}} · {{repo}} · เริ่ม {{start}} · {{model}}",
+      "noRepo": "ไม่ระบุรีโป",
+      "minutes": "นาที",
+      "untilExpiry": "ก่อนล็อกหมด",
+      "pausedLanes": "เลนพักรอลิมิต",
+      "limitReset": "ลิมิตรีเซ็ต"
     },
-    "unpushed": "คอมมิตที่ยังไม่ push: {{count}}",
-    "noPath": "ไม่มีพาธ",
-    "laneName": "เลน {{name}}"
+    "paused": {
+      "title": "หยุดเพราะลิมิต",
+      "empty": "ไม่มีเลนที่หยุดเพราะลิมิต",
+      "resume": "รันต่อได้",
+      "resumeAt": "{{time}} น.",
+      "resumeUnknown": "ยังไม่ทราบเวลา"
+    },
+    "stale": {
+      "title": "ค้างนาน",
+      "empty": "ไม่มีเลนที่ค้างนาน",
+      "checkpoint": "checkpoint ล่าสุด",
+      "noCheckpoint": "ยังไม่มี checkpoint",
+      "reason": {
+        "run_expired": "การรันหมดอายุโดยไม่จบ",
+        "unpushed_old": "มีคอมมิตที่ยังไม่ push มานานแล้ว"
+      },
+      "unpushed": "ยังไม่ push {{count}} คอมมิต"
+    },
+    "deletable": {
+      "title": "Worktree ที่ลบได้",
+      "note": "เลนที่ปิดแล้ว ไม่มีไฟล์ค้าง",
+      "empty": "ไม่มี worktree ที่ลบได้",
+      "path": "พาธ",
+      "closed": "ปิดเมื่อ",
+      "outcome": {
+        "merged": "merged",
+        "dropped": "ยกเลิก"
+      }
+    },
+    "runs": {
+      "title": "ล็อกรันวันนี้",
+      "empty": "วันนี้ยังไม่มีการรัน",
+      "time": "เวลา",
+      "duration": "ใช้เวลา",
+      "resultCol": "ผล",
+      "result": {
+        "running": "กำลังรัน",
+        "stale": "ค้าง",
+        "ended": "จบรอบ",
+        "paused_usage_limit": "ติดลิมิต",
+        "merged": "merged",
+        "dropped": "ยกเลิก",
+        "superseded": "ถูกแทนที่"
+      }
+    }
   },
   "projectShell": {
     "navLabel": "เมนูหลัก",
@@ -130,7 +159,9 @@
       "minutes": "{{n}} นาทีที่แล้ว",
       "hours": "{{n}} ชม.ที่แล้ว",
       "days": "{{n}} วันที่แล้ว"
-    }
+    },
+    "stale": "เลนค้าง",
+    "staleShort": "ค้าง"
   },
   "laneState": {
     "new": "ใหม่",
@@ -271,6 +302,7 @@
     "waitingTitle": "ต้องตัดสินใจ",
     "waitingCount": "{{count}} รายการ",
     "raisedAt": "ยกเมื่อ {{age}}",
+    "laneName": "เลน {{name}}",
     "reason": "เหตุผล:",
     "openChat": "เปิดแชต",
     "openChatLabel": "เปิดแชต: {{title}}",

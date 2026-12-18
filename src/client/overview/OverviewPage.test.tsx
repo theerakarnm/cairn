@@ -103,6 +103,7 @@ describe("decision cards", () => {
     const section = within(await screen.findByRole("region", { name: th.overview.waitingTitle }));
     expect(section.getByRole("link", { name: "Project proj" }).getAttribute("href")).toBe("/p/proj");
     expect(section.getByText("Set the secret")).toBeTruthy();
+    expect(section.getByText(th.overview.laneName.replace("{{name}}", "lane-w1"))).toBeTruthy();
     expect(section.getByText(/CI fails without it/)).toBeTruthy();
     expect(section.getByText(th.overview.raisedAt.replace("{{age}}", th.projectShell.ago.hours.replace("{{n}}", "2")))).toBeTruthy();
     const chat = section.getByRole("link", { name: th.overview.openChatLabel.replace("{{title}}", "Set the secret") });

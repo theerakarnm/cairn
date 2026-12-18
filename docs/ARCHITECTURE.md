@@ -116,7 +116,7 @@ Details and operator steps: [MCP.md](MCP.md).
 
 ## Board read
 `GET /api/board` is the only read of the board and has no write method.
-`GET /api/lanes` is the read behind the lanes page, also with no write method.
+`GET /api/lanes` is the read behind the system page, also with no write method.
 It sits behind `requireSession`, so a writer token gets 401 and no notes leave the worker.
 `readLaneRows` (`src/worker/db/board.ts`) reads the lanes with a worktree, the one run lock and the run log rows that overlap today in Bangkok in one `db.batch`, and the pure `shapeLanes(rows, now)` returns the banner and the paused, deletable, stale and run log lists.
 The running banner carries the `model` and `startedAt` of the holder lane's open run, or null when it has none.
@@ -160,7 +160,7 @@ One rule decides stale everywhere: `isStale(lane, runner, now)` in `src/worker/b
 A running lane is stale unless the lock holds a live lease for it.
 An idle or paused lane is stale when it has unpushed commits and its last checkpoint is at least 24 hours old, or it has none.
 A merged, dropped or new lane is never stale.
-The lanes page, the project and lane pages and the overview all use it.
+The system page, the project and lane pages and the overview all use it.
 
 ## Overview read
 `GET /api/overview` (`src/worker/routes/overview.ts`) is the read behind the overview, behind `requireSession`, with no write method; a writer token gets 401.
@@ -205,12 +205,16 @@ The projects tab can be followed only inside a project.
 There is no theme choice: `ThemeProvider` follows the system light or dark setting, ignores any saved choice, and removes the `cairn-theme` key an older version saved.
 `public/theme-init.js` sets the same theme before the first paint.
 
-## Lanes client
-`src/client/lanes/` renders `/lanes`, for the signed-in owner only, behind the same guard as the overview.
-`useLanes` polls `GET /api/lanes` like `useOverview`, with the same error and 401 handling.
-The page shows, in order, the run lock banner, a link to the waiting section on the overview, and the paused, deletable and stale lists.
-Each list has a count in its heading and a line when it is empty.
-All times show in Bangkok time.
+## System client
+`src/client/system/` renders the system page at `/lanes`, for the signed-in owner only, behind the same guard as the overview.
+`useLanes` polls `GET /api/lanes` like `useOverview`, with the same error and 401 handling; the page uses `AppHeader` and the `.em-*` styles.
+The page shows, in order: a link to the waiting section on the overview, the dark run lock panel, the paused and stale tables side by side, the deletable worktrees, and today's run log.
+The lock panel shows who holds the lock (or that it is free, or blocked until the limit resets) and three numbers: minutes before the lock expires, the count of paused lanes, and the limit reset time.
+There is no lock queue, so the second number counts paused lanes and is labelled so.
+A run log row shows a duration only when the run ended; its result badge comes from `status` and `reason`.
+The lanes payload has no project or lane slug, so rows are plain text and do not link to the lane pages.
+Below 640px each table row stacks into labelled lines (the `data-label` of each cell).
+Each table has a line when it is empty, and all times show in Bangkok time.
 The done heading shows `doneTotal`, and a line says so when only the latest are listed.
 
 ## Project and lane client
@@ -218,6 +222,7 @@ The done heading shows `doneTotal`, and a line says so when only the latest are 
 They poll like the overview, and a 404 shows a not-found page.
 Links encode each path part with `encodeURIComponent`; a lane without a slug is linked by its id and labelled as having no identity.
 The project page has three views in the `tab` query: open features (rows open in place to show their lanes), every lane, and done features.
+A feature with a stale lane shows a danger badge "เลนค้าง"; a stale lane row shows "ค้าง" (no age: the payload has none); the lane page head shows "เลนค้าง" next to the state badge.
 Task rows show "ยังไม่มี checklist" until checklists exist.
 The pages use the Everymeet look from the redesign: `src/client/styles/everymeet.css` sets its tokens as `--em-*` on the `.em` wrapper only, so the app's own tokens stay as they are.
 A deep link reloads like any page: `run_worker_first` covers only `/api/*`, so the asset handler serves `index.html` (`src/shared/spa-fallback.test.ts` checks the config).

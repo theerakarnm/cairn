@@ -5,7 +5,7 @@ import type { LanePage, LanePageTask } from "../../worker/board/shape-project";
 import { ExternalLink } from "../components/ExternalLink";
 import { formatFinishedAt } from "../lib/format-date";
 import { useNow } from "../lib/use-now";
-import { agoText, LaneKeyLabel, LaneStateBadge, ProgressBar, TaskStatusBadge, WaitingPill } from "./Badges";
+import { agoText, LaneKeyLabel, LaneStateBadge, ProgressBar, StaleBadge, TaskStatusBadge, WaitingPill } from "./Badges";
 import { taskPath } from "./paths";
 
 type Lane = LanePage["lane"];
@@ -42,6 +42,7 @@ function Head({ lane, tasks }: { lane: Lane; tasks: readonly LanePageTask[] }) {
         <LaneKeyLabel lane={lane} />
         {lane.isWaiting && <WaitingPill />}
         <LaneStateBadge state={lane.state} />
+        {lane.isStale && <StaleBadge />}
       </div>
       <h1 className="em-heading-l">{lane.name}</h1>
       <div className="em-progress-row">

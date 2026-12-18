@@ -15,7 +15,7 @@ test("sign in, see the board, open a lane address directly, then sign out", asyn
   await page.getByRole("button", { name: "เข้าสู่ระบบ", exact: true }).click();
 
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1, name: "บอร์ด" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "ตอนนี้ต้องทำอะไรไหม" })).toBeVisible();
 
   // A lane address typed in or reloaded is served the app, which then asks the API (no such lane here).
   await page.goto("/p/e2e-no-project/l/lane-a");

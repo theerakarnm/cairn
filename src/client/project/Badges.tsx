@@ -47,6 +47,12 @@ export function Badge({ tone, children }: { tone: Tone; children: string }) {
   );
 }
 
+/** The danger badge for a lane that stopped without finishing; `short` drops "lane" where the row already says it. */
+export function StaleBadge({ short = false }: { short?: boolean }) {
+  const { t } = useTranslation();
+  return <Badge tone="danger">{t(short ? "projectShell.staleShort" : "projectShell.stale")}</Badge>;
+}
+
 /** A word as well as a colour, so "waiting" reads the same without colour vision. */
 export function WaitingPill() {
   const { t } = useTranslation();

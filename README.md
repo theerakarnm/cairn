@@ -7,7 +7,7 @@ The UI is Thai only.
 > **Status: shell, the MCP write path and the board.**
 > Sign-in, password reset and push work, and the app follows the system light or dark setting.
 > Bots can write the board data through the MCP server at `/api/mcp`, see [docs/MCP.md](docs/MCP.md).
-> The owner reads the overview at `/` and the lanes page at `/lanes`, and the page header links between them.
+> The owner reads the overview at `/` and the system page at `/lanes`, and the page header links between them.
 > Each project has a page at `/p/<project slug>` and each lane at `/p/<project slug>/l/<lane slug>`.
 > Bots of every role can read lanes and tasks over MCP.
 > The owner gets a web push when a bot raises a flag, and turns push on or off per device in the page header.

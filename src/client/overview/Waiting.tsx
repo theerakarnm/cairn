@@ -17,7 +17,7 @@ function WaitingCard({ card, now }: { card: OverviewWaiting; now: number }) {
         {card.laneName !== null && (
           <>
             <span aria-hidden="true">/</span>
-            <span>{t("lanes.laneName", { name: card.laneName })}</span>
+            <span>{t("overview.laneName", { name: card.laneName })}</span>
           </>
         )}
         <span aria-hidden="true">·</span>
