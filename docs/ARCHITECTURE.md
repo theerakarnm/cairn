@@ -4,7 +4,7 @@ Cairn is one Cloudflare Worker.
 Hono serves the API under `/api/*`.
 The React and Vite client is served as static assets by the same Worker.
 
-The shell, the MCP write path, the board read API, the board UI and flag push exist today.
+The shell, the MCP write path, the board read API, the overview UI and flag push exist today.
 
 ## Stack
 - Worker and Hono (`src/worker`)
@@ -178,31 +178,44 @@ The pure `shapeOverview(rows, now)` (`src/worker/board/shape-overview.ts`) retur
 Bangkok days come from `bangkokDayBounds` (`src/worker/board/bangkok-day.ts`), a fixed +07:00 offset.
 Paths follow `src/shared/app-paths.ts`: `/p/<project>`, `/l/<lane slug, or id without one>`, `/t/<task>`, each part URL-encoded.
 
-## Board client
-`src/client/board/` renders the board.
-`useBoard` polls every 30 seconds while the tab is visible and refetches on focus.
-A failed refresh keeps the board on screen with the error above it.
+## Overview client
+`src/client/overview/` renders `/`, the overview, for the signed-in owner only.
+`useOverview` polls `GET /api/overview` every 30 seconds while the tab is visible and refetches on focus.
+A failed refresh keeps the page on screen with the error above it.
 A 401 invalidates the `me` query, so the route guard moves to Login.
+The page shows five status tiles, the flags that wait on the owner, the lane that runs now and the paused lanes, and a project table.
+A tile counts projects (flag, running, paused, stale, open PR); a click filters the table, one tile at a time.
+"Needs attention" means a flag, a paused lane or a stale lane. An open PR or a run alone does not.
+All filter state is in the query: `s` (`flag`, `run`, `limit`, `stale`, `pr`), `focus=1`, `q`, `project`, `repo` and `done` (`1`, `7` or `30`, default 7).
+`parseFilters` reads it and falls back to the default for anything unknown.
+The search matches the project name, its repos and every item title, because the overview carries full lists.
+`done` only sets the window of the "finished" line at the bottom, counted from `doneRecent` in Bangkok days.
+At 640px and below, CSS swaps the tiles and the table for a phone layout: a summary line, the newest flag, the running lane and an accordion of projects.
+Projects with a flag start open, each shows at most five items of the chosen column, and the filters do not apply there.
+Both layouts are in the page; CSS hides one.
 Chat links render for https URLs without a user name or password, or for an OpenMausBot thread link (`openmausbot://thread/<thread uuid>?bot=<bot uuid>`), because the text comes from bots.
 A thread link renders in place, without a new tab; other links that fail these rules render nothing.
 PR links render only for https URLs without a user name or password.
-Finish times show in Bangkok time.
-Both pages share one layout (`AppShell`), and its header links between `/` and `/lanes`.
-A task card shows its worktree path and how long ago its last checkpoint was, when the lane has them.
-The age uses a clock (`useNow`) that ticks once a minute.
-A link such as `/#board-flagged` scrolls the board to the waiting section.
+Times show in Bangkok time. Relative ages use a clock (`useNow`) that ticks once a minute.
+A link such as `/#overview-waiting` scrolls to the waiting section.
+
+## Header and theme
+`AppHeader` (`src/client/components/AppHeader.tsx`) is the top bar of every signed-in page: brand, the tabs for the overview, the project and the system page, the time of the last successful fetch, the push control (`PushChoice`) and sign-out.
+The projects tab can be followed only inside a project.
+There is no theme choice: `ThemeProvider` follows the system light or dark setting, ignores any saved choice, and removes the `cairn-theme` key an older version saved.
+`public/theme-init.js` sets the same theme before the first paint.
 
 ## Lanes client
-`src/client/lanes/` renders `/lanes`, for the signed-in owner only, behind the same guard as the board.
-`useLanes` polls `GET /api/lanes` like `useBoard`, with the same error and 401 handling.
-The page shows, in order, the run lock banner, a link to the waiting section on the board, and the paused, deletable and stale lists.
+`src/client/lanes/` renders `/lanes`, for the signed-in owner only, behind the same guard as the overview.
+`useLanes` polls `GET /api/lanes` like `useOverview`, with the same error and 401 handling.
+The page shows, in order, the run lock banner, a link to the waiting section on the overview, and the paused, deletable and stale lists.
 Each list has a count in its heading and a line when it is empty.
 All times show in Bangkok time.
 The done heading shows `doneTotal`, and a line says so when only the latest are listed.
 
 ## Project and lane client
 `src/client/project/` renders `/p/:project` and `/p/:project/l/:lane`, for the signed-in owner only.
-They poll like the board, and a 404 shows a not-found page.
+They poll like the overview, and a 404 shows a not-found page.
 Links encode each path part with `encodeURIComponent`; a lane without a slug is linked by its id and labelled as having no identity.
 The project page has three views in the `tab` query: open features (rows open in place to show their lanes), every lane, and done features.
 Task rows show "ยังไม่มี checklist" until checklists exist.
@@ -215,7 +228,7 @@ A deep link reloads like any page: `run_worker_first` covers only `/api/*`, so t
 - `DELETE /api/push/subscribe` removes the owner's subscription for an endpoint.
 - `src/worker/push/send-push.ts` encrypts a payload (aes128gcm) and posts it to the push service with a VAPID header. It posts with a 10 second timeout.
 - The client side is `use-browser-push` and `push-message`, and `sw.ts` shows the notification and opens the app path.
-- The board page header has a control (`PushChoice`) to turn push on or off for this device. It shows only a reason where push cannot work.
+- The header of every signed-in page has a button (`PushChoice`) to turn push on or off for this device. It shows only a reason where push cannot work.
 - `scripts/generate-vapid-keys.ts` makes a key pair.
 
 `raise_flag` answers `raised` exactly once per flag, because it is one conditional update.

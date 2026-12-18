@@ -23,3 +23,11 @@ export function formatAge(epochMs: number, nowMs: number): Age {
   if (minutes < 60 * 24) return { unit: "hours", count: Math.floor(minutes / 60) };
   return { unit: "days", count: Math.floor(minutes / (60 * 24)) };
 }
+
+const weekdayFormat = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", weekday: "long" });
+const dayMonthFormat = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short" });
+
+/** A short day heading such as "ศุกร์ 11 ธ.ค.", in Bangkok time. */
+export function formatKickerDate(epochMs: number) {
+  return `${weekdayFormat.format(epochMs).replace(/^วัน/, "")} ${dayMonthFormat.format(epochMs)}`;
+}

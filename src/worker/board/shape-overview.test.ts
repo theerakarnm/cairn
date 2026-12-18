@@ -214,7 +214,13 @@ describe("running and paused", () => {
       attempt: 3,
       startedAt: NOW - HOUR,
       leaseExpiresAt: NOW + HOUR,
+      path: "/p/alpha/l/lane-a",
     });
+  });
+
+  it("links a running lane without a slug by its id", () => {
+    const page = shape({ lanes: [lane("a", { state: "running", slug: null })], runner: { laneId: "a", leaseExpiresAt: NOW + HOUR, blockedUntil: null } });
+    expect(page.running?.path).toBe("/p/alpha/l/a");
   });
 
   it("has null run facts without an open run, and is null once the lease ran out", () => {

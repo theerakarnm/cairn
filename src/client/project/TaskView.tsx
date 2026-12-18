@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { TaskPage, TimelineEntry } from "../../worker/board/shape-project";
-import { ChatLink, ExternalLink } from "../board/ExternalLink";
-import { formatClock, formatFinishedAt } from "../board/format-date";
+import { ChatLink, ExternalLink } from "../components/ExternalLink";
+import { formatClock, formatFinishedAt } from "../lib/format-date";
 import { ProgressBar, TaskStatusBadge, WaitingPill } from "./Badges";
 
 type Task = TaskPage["task"];

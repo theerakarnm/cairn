@@ -19,11 +19,6 @@
       "backHome": "กลับหน้าแรก"
     }
   },
-  "theme": {
-    "light": "สว่าง",
-    "dark": "มืด",
-    "system": "ตามระบบ"
-  },
   "errors": {
     "generic": "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
     "network": "เชื่อมต่อไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต",
@@ -80,66 +75,8 @@
     "flagTitle": "รอคุณ: {{title}}",
     "genericBody": "มีการแจ้งเตือนใหม่"
   },
-  "board": {
-    "themeLegend": "ธีม",
-    "pushLegend": "การแจ้งเตือน",
-    "pushOn": "เปิด",
-    "pushOff": "ปิด",
-    "pushNeedsHomeScreen": "บน iPhone ต้องเพิ่มแอปนี้ไว้ที่หน้าจอโฮมก่อน จึงจะรับการแจ้งเตือนได้",
-    "pushUnsupported": "เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน",
-    "pushDenied": "เบราว์เซอร์บล็อกการแจ้งเตือนไว้ เปิดได้ที่การตั้งค่าของเว็บไซต์",
-    "pushTurnOnFailed": "เปิดการแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง",
-    "pushTurnOffFailed": "ปิดการแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง",
-    "signOut": "ออกจากระบบ",
-    "title": "บอร์ด",
-    "loading": "กำลังโหลดบอร์ด...",
-    "retry": "ลองอีกครั้ง",
-    "empty": "ยังไม่มีโปรเจกต์บนบอร์ด",
-    "noOpenWork": "ไม่มีงานค้าง",
-    "flag": "รอคุณ",
-    "columnTitle": "{{title}} ({{count}})",
-    "cardMeta": "{{first}} - {{second}}",
-    "flaggedTitle": "รอคุณ ({{count}})",
-    "reason": "เหตุผล: {{reason}}",
-    "flagChat": "เปิดแชตเพื่อตอบ",
-    "flagChatLabel": "เปิดแชตเพื่อตอบ: {{title}}",
-    "chat": "เปิดแชต",
-    "chatLabel": "เปิดแชต: {{title}}",
-    "pr": "ดู PR",
-    "prLabel": "ดู PR: {{title}}",
-    "lane": "เลน {{name}}",
-    "columns": {
-      "queue": "คิว",
-      "spec": "สเปก",
-      "inProgress": "กำลังทำ",
-      "prOpen": "เปิด PR"
-    },
-    "status": {
-      "queue": "อยู่ในคิว",
-      "spec": "อยู่ในสเปก",
-      "hasLanes": "แตกเป็นเลนแล้ว",
-      "in_progress": "กำลังทำ",
-      "pr_open": "เปิด PR แล้ว",
-      "done": "เสร็จแล้ว",
-      "cancelled": "ยกเลิกแล้ว"
-    },
-    "doneTitle": "เสร็จแล้ว ({{count}})",
-    "doneLatestOnly": "แสดงเฉพาะ {{count}} รายการล่าสุด",
-    "cancelled": "ยกเลิก",
-    "finishedAt": "เสร็จเมื่อ {{date}}",
-    "cancelledAt": "ยกเลิกเมื่อ {{date}}",
-    "lanesLink": "เลนและเครื่องรัน",
-    "worktreePath": "พาธ: {{path}}",
-    "checkpointAge": {
-      "now": "เช็กพอยต์ล่าสุดเมื่อครู่",
-      "minutes": "เช็กพอยต์ล่าสุด {{n}} นาทีที่แล้ว",
-      "hours": "เช็กพอยต์ล่าสุด {{n}} ชั่วโมงที่แล้ว",
-      "days": "เช็กพอยต์ล่าสุด {{n}} วันที่แล้ว"
-    }
-  },
   "lanes": {
     "title": "เลน",
-    "boardLink": "กลับไปบอร์ด",
     "loading": "กำลังโหลดเลน...",
     "retry": "ลองอีกครั้ง",
     "banner": {
@@ -151,7 +88,7 @@
       "path": "พาธ: {{path}}",
       "leaseEnds": "ล็อกหมดอายุ {{time}}"
     },
-    "waitingLink": "ดูรายการที่รอคุณบนบอร์ด",
+    "waitingLink": "ดูรายการที่รอคุณในภาพรวม",
     "noRepo": "ไม่ระบุรีโป",
     "pausedTitle": "หยุดเพราะถึงลิมิต ({{count}})",
     "pausedEmpty": "ไม่มีเลนที่หยุดเพราะถึงลิมิต",
@@ -173,7 +110,8 @@
       "unpushed_old": "มีคอมมิตที่ยังไม่ push มานานแล้ว"
     },
     "unpushed": "คอมมิตที่ยังไม่ push: {{count}}",
-    "noPath": "ไม่มีพาธ"
+    "noPath": "ไม่มีพาธ",
+    "laneName": "เลน {{name}}"
   },
   "projectShell": {
     "navLabel": "เมนูหลัก",
@@ -305,5 +243,111 @@
       "checklist_ticked": "ติ๊ก checklist",
       "unknown": "มีความเคลื่อนไหว"
     }
+  },
+  "header": {
+    "updatedAt": "อัปเดต {{time}} น.",
+    "signOut": "ออกจากระบบ",
+    "pushOn": "Push เปิดอยู่",
+    "pushOff": "เปิด Push",
+    "pushTurnOn": "กดเพื่อเปิดการแจ้งเตือนบนอุปกรณ์นี้",
+    "pushTurnOff": "กดเพื่อปิดการแจ้งเตือนบนอุปกรณ์นี้",
+    "pushNeedsHomeScreen": "บน iPhone ต้องเพิ่มแอปนี้ไว้ที่หน้าจอโฮมก่อน จึงจะรับการแจ้งเตือนได้",
+    "pushUnsupported": "เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน",
+    "pushDenied": "เบราว์เซอร์บล็อกการแจ้งเตือนไว้ เปิดได้ที่การตั้งค่าของเว็บไซต์",
+    "pushTurnOnFailed": "เปิดการแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง",
+    "pushTurnOffFailed": "ปิดการแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง"
+  },
+  "overview": {
+    "title": "ตอนนี้ต้องทำอะไรไหม",
+    "nothingWaiting": "ไม่มีอะไรรอคุณ บอทจัดการส่วนที่เหลืออยู่ กดตัวเลขด้านล่างเพื่อกรองตาราง",
+    "tilesLabel": "กรองตามสถานะ",
+    "tiles": {
+      "flag": "รอคุณ",
+      "run": "กำลังรัน",
+      "limit": "หยุดเพราะลิมิต",
+      "stale": "ค้างนาน",
+      "pr": "PR รอรีวิว"
+    },
+    "waitingTitle": "ต้องตัดสินใจ",
+    "waitingCount": "{{count}} รายการ",
+    "raisedAt": "ยกเมื่อ {{age}}",
+    "reason": "เหตุผล:",
+    "openChat": "เปิดแชต",
+    "openChatLabel": "เปิดแชต: {{title}}",
+    "openTask": "ดูงาน",
+    "openTaskLabel": "ดูงาน: {{title}}",
+    "nowTitle": "ตอนนี้กำลังทำอะไร",
+    "nothingRunning": "ไม่มีเลนที่กำลังรัน",
+    "lockEnds": "ล็อกหมด {{time}} ({{left}})",
+    "lockLeft": {
+      "minutes": "อีก {{n}} นาที",
+      "hours": "อีก {{n}} ชม.",
+      "now": "ใกล้หมดแล้ว"
+    },
+    "runningMeta": "{{project}} · {{repo}} · {{model}} · รันครั้งที่ {{attempt}}",
+    "pausedMeta": "{{project}} · {{repo}} · {{checkpoint}}",
+    "resumeAt": "รันต่อได้ {{time}} น.",
+    "resumeUnknown": "ยังไม่ทราบเวลารันต่อ",
+    "checkpointAge": "checkpoint ล่าสุด {{age}}",
+    "noCheckpoint": "ยังไม่มี checkpoint",
+    "allRuns": "ดูล็อกรันทั้งหมดในหน้าระบบ →",
+    "projectsTitle": "โปรเจกต์",
+    "filters": {
+      "label": "ตัวกรองโปรเจกต์",
+      "search": "ค้นหาชื่อ",
+      "searchPlaceholder": "เช่น Khon, pawn",
+      "project": "โปรเจกต์:",
+      "repo": "รีโป:",
+      "all": "ทั้งหมด",
+      "done": "เสร็จเมื่อ:",
+      "doneOption": "{{days}} วัน",
+      "focus": "แสดงเฉพาะที่ต้องสนใจ"
+    },
+    "columns": {
+      "project": "โปรเจกต์",
+      "repo": "รีโป",
+      "queue": "คิว",
+      "spec": "สเปก",
+      "doing": "กำลังทำ",
+      "pr": "เปิด PR",
+      "attention": "ต้องดู",
+      "last": "ล่าสุด"
+    },
+    "noRepo": "ไม่ระบุรีโป",
+    "quiet": "ไม่มีอะไรค้าง",
+    "flagCount": "รอคุณ {{count}}",
+    "paused": "หยุดเพราะลิมิต",
+    "stale": "ค้างนาน",
+    "runningNow": "กำลังรัน",
+    "noActivity": "ยังไม่มีความเคลื่อนไหว",
+    "empty": "ไม่มีโปรเจกต์ที่ตรงกับตัวกรองนี้",
+    "noProjects": "ยังไม่มีโปรเจกต์",
+    "doneFooter": "เสร็จแล้วใน {{days}} วัน: {{count}} งาน",
+    "mobile": {
+      "filtered": "กำลังกรองจากลิงก์: แสดง {{shown}} จาก {{total}} โปรเจกต์",
+      "clearFilters": "ล้างตัวกรอง",
+      "waitingFrom": "รอคุณ · {{project}}",
+      "accordionHint": "โปรเจกต์ที่มี flag เปิดไว้ให้แล้ว ที่เหลือแตะเพื่อเปิด",
+      "workCount": "{{count}} งาน",
+      "more": "และอีก {{count}} งาน",
+      "noItems": "ไม่มีงานในสถานะนี้",
+      "until": "ถึง {{time}}",
+      "columnsLabel": "สถานะ",
+      "columns": {
+        "queue": "คิว",
+        "spec": "สเปก",
+        "doing": "กำลังทำ",
+        "pr": "PR"
+      },
+      "lead": "มี",
+      "waitingStrong": "{{count}} เรื่องรอคุณ",
+      "rest": "· รัน {{running}} · ติดลิมิต {{paused}} · ค้าง {{stale}}",
+      "nothingWaiting": "ไม่มีอะไรรอคุณ"
+    },
+    "itemFlag": "รอคุณ",
+    "itemStale": "ค้าง",
+    "waitingLead": "มี",
+    "waitingStrong": "{{count}} เรื่องรอคุณตัดสินใจ",
+    "waitingRest": "ส่วนที่เหลือบอทจัดการอยู่ กดตัวเลขด้านล่างเพื่อกรองตาราง"
   }
 }

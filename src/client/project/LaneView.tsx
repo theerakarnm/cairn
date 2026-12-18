@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { LanePage, LanePageTask } from "../../worker/board/shape-project";
-import { ExternalLink } from "../board/ExternalLink";
-import { formatFinishedAt } from "../board/format-date";
-import { useNow } from "../board/use-now";
+import { ExternalLink } from "../components/ExternalLink";
+import { formatFinishedAt } from "../lib/format-date";
+import { useNow } from "../lib/use-now";
 import { agoText, LaneKeyLabel, LaneStateBadge, ProgressBar, TaskStatusBadge, WaitingPill } from "./Badges";
 import { taskPath } from "./paths";
 

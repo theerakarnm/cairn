@@ -2,9 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { LanePage, ProjectPage, TaskPage } from "../../worker/board/shape-project";
 import { api } from "../api/client";
-import { readJson } from "../api/request-error";
+import { isUnauthorized, readJson } from "../api/request-error";
 import { meQuery } from "../auth/use-me";
-import { isUnauthorized } from "../board/use-board";
 
 // The client does not encode path params, and a lane key may be any id.
 async function fetchProjectPage(projectSlug: string): Promise<ProjectPage> {

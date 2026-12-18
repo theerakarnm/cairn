@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type { ErrorCode } from "../../shared/error-codes";
 import type { Me } from "../auth/use-me";
+import { emptyOverview } from "./overview";
 
 type Method = "GET" | "POST" | "DELETE";
 /** A route such as "PATCH /api/tasks/:id"; `:name` matches one path segment. */
@@ -111,7 +112,7 @@ export function installFakeApi() {
   calls.length = 0;
   signedInAs(testMe());
   answer("GET /api/config", { turnstileSiteKey: TEST_TURNSTILE_SITE_KEY });
-  answer("GET /api/board", { projects: [], flagged: [], done: [], doneTotal: 0 });
+  answer("GET /api/overview", emptyOverview());
   answer("GET /api/lanes", { banner: { kind: "free" }, paused: [], deletable: [], stale: [] });
 
   vi.stubGlobal(

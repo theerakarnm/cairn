@@ -2,9 +2,8 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { LanesPage } from "../../worker/board/shape-lanes";
 import { api } from "../api/client";
-import { readJson } from "../api/request-error";
+import { isUnauthorized, readJson } from "../api/request-error";
 import { meQuery } from "../auth/use-me";
-import { isUnauthorized } from "../board/use-board";
 
 async function fetchLanes(): Promise<LanesPage> {
   return readJson(await api.api.lanes.$get());

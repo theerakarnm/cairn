@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Banner, DeletableLane, LanesPage, PausedLane, StaleLane } from "../../worker/board/shape-lanes";
-import { formatFinishedAt } from "../board/format-date";
+import { WAITING_LINK } from "../overview/waiting-anchor";
+import { formatFinishedAt } from "../lib/format-date";
 
 const ITEM = "min-w-0 border border-rule p-3";
 const LINE = "muted wrap-anywhere m-0 text-sm";
@@ -43,7 +44,7 @@ function LaneHead({ lane }: { lane: { laneName: string; projectName: string; rep
   const { t } = useTranslation();
   return (
     <>
-      <p className="wrap-anywhere m-0 font-semibold">{t("board.lane", { name: lane.laneName })}</p>
+      <p className="wrap-anywhere m-0 font-semibold">{t("lanes.laneName", { name: lane.laneName })}</p>
       <p className={LINE}>{lane.projectName}</p>
       <p className={LINE}>{lane.repo ?? t("lanes.noRepo")}</p>
     </>
@@ -94,7 +95,7 @@ export function LanesView({ page }: { page: LanesPage }) {
     <>
       <BannerView banner={page.banner} />
       <p className="mb-10 mt-0">
-        <Link to="/#board-flagged" className="inline-flex min-h-11 items-center">
+        <Link to={WAITING_LINK} className="inline-flex min-h-11 items-center">
           {t("lanes.waitingLink")}
         </Link>
       </p>

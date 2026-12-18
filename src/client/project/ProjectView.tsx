@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import type { Feature, LaneSummary, ProjectCounts, ProjectPage, WaitingCard } from "../../worker/board/shape-project";
-import { useNow } from "../board/use-now";
+import { useNow } from "../lib/use-now";
+import { WAITING_LINK } from "../overview/waiting-anchor";
 import { agoText, LaneKeyLabel, LaneStateBadge, ProgressBar, WaitingPill } from "./Badges";
 import { lanePath } from "./paths";
 
@@ -42,7 +43,7 @@ function WaitingCallout({ projectSlug, waiting }: { projectSlug: string; waiting
   const [newest] = waiting;
   if (newest === undefined) return null;
   return (
-    <Link to={newest.kind === "task" ? lanePath(projectSlug, newest.lane) : "/#board-flagged"} className="em-callout">
+    <Link to={newest.kind === "task" ? lanePath(projectSlug, newest.lane) : WAITING_LINK} className="em-callout">
       <span className="em-dot em-dot--signal" aria-hidden="true" />
       <span className="em-caption">
         <strong>{t("projectPage.waitingCount", { count: waiting.length })}</strong> {newest.reason}

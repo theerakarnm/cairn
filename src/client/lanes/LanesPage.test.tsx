@@ -13,12 +13,12 @@ const count = (text: string, n: number) => text.replace("{{count}}", String(n));
 const section = (name: string) => screen.findByRole("region", { name });
 
 describe("lanes page states", () => {
-  it("shows the title, the board link and a loading line while it loads", async () => {
+  it("shows the title, the overview tab and a loading line while it loads", async () => {
     answer("GET /api/lanes", () => new Promise(() => {}));
     await openPage("/lanes");
 
     expect(screen.getByRole("heading", { level: 1, name: th.lanes.title })).toBeTruthy();
-    expect(screen.getByRole("link", { name: th.lanes.boardLink }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: th.projectShell.overview }).getAttribute("href")).toBe("/");
     expect(screen.getByRole("status").textContent).toBe(th.lanes.loading);
   });
 
@@ -64,7 +64,7 @@ describe("lanes page content", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([th.lanes.banner.free, count(th.lanes.pausedTitle, 1), count(th.lanes.deletableTitle, 1), count(th.lanes.staleTitle, 1)]);
     const waiting = screen.getByRole("link", { name: th.lanes.waitingLink });
-    expect(waiting.getAttribute("href")).toBe("/#board-flagged");
+    expect(waiting.getAttribute("href")).toBe("/#overview-waiting");
     const banner = screen.getByRole("heading", { name: th.lanes.banner.free });
     const paused = screen.getByRole("heading", { name: count(th.lanes.pausedTitle, 1) });
     expect(banner.compareDocumentPosition(waiting) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

@@ -54,6 +54,7 @@ export type OverviewRunning = {
   attempt: number | null;
   startedAt: number | null;
   leaseExpiresAt: number;
+  path: string;
 };
 
 export type OverviewPaused = {
@@ -196,6 +197,7 @@ function running(rows: OverviewRows, ctx: Ctx, now: number): OverviewRunning | n
     attempt: run?.attempt ?? null,
     startedAt: run?.startedAt ?? null,
     leaseExpiresAt: runner.leaseExpiresAt,
+    path: lanePath(project.slug, lane),
   };
 }
 

@@ -25,3 +25,7 @@ export async function readJson<R extends JsonResponse>(response: R): Promise<Awa
   await throwIfFailed(response);
   return (await response.json()) as Awaited<ReturnType<R["json"]>>;
 }
+
+export function isUnauthorized(error: unknown) {
+  return error instanceof ApiRequestError && error.status === 401;
+}

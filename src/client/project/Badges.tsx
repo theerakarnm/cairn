@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import type { LaneState } from "../../worker/db/lane-states";
 import type { TaskStatus } from "../../worker/db/task-moves";
 import type { LaneRef } from "../../worker/board/shape-project";
-import { formatAge } from "../board/format-date";
+import { formatAge } from "../lib/format-date";
 
-type Tone = "neutral" | "indigo" | "positive" | "warning";
+type Tone = "neutral" | "indigo" | "positive" | "warning" | "danger";
 
 const LANE_STATES = {
   new: { label: "laneState.new", tone: "neutral" },
@@ -38,7 +38,7 @@ export function agoText(t: TFunction, epochMs: number, now: number) {
   return t(AGO[unit], { n: count });
 }
 
-function Badge({ tone, children }: { tone: Tone; children: string }) {
+export function Badge({ tone, children }: { tone: Tone; children: string }) {
   return (
     <span className={`em-badge em-badge--${tone}`}>
       <span className="em-dot" aria-hidden="true" />

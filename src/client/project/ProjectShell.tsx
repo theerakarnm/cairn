@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { AppHeader } from "../components/AppHeader";
 import { projectPath } from "./paths";
 
 export type Crumb = { label: string; to?: string };
@@ -12,22 +13,7 @@ export function ProjectShell({ projectSlug, crumbs, children }: Props) {
   const { t } = useTranslation();
   return (
     <div className="em" lang="th">
-      <header className="em-header">
-        <Link to="/" className="em-brand">
-          {t("app.name")}
-        </Link>
-        <nav aria-label={t("projectShell.navLabel")} className="em-tabs">
-          <Link to="/" className="em-tab">
-            {t("projectShell.overview")}
-          </Link>
-          <Link to={projectPath(projectSlug)} className="em-tab" aria-current="page">
-            {t("projectShell.projects")}
-          </Link>
-          <Link to="/lanes" className="em-tab">
-            {t("projectShell.system")}
-          </Link>
-        </nav>
-      </header>
+      <AppHeader current="project" projectPath={projectPath(projectSlug)} />
       <main className="em-main">
         <nav aria-label={t("projectShell.breadcrumb")} className="em-crumbs em-caption">
           <Link to="/">{t("projectShell.overview")}</Link>

@@ -34,3 +34,24 @@ describe("Everymeet tokens", () => {
     expect(dark?.names.filter((name) => !light?.names.includes(name))).toEqual([]);
   });
 });
+
+function luminance(hex: string) {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
+    const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+describe("danger badge", () => {
+  it.each([
+    ["light", 0],
+    ["dark", 1],
+  ])("keeps its text at AA contrast (4.5:1) on its background in the %s theme", (_theme, index) => {
+    const block = everymeetCss.match(/(?:^|\n)(?:\.em|\[data-theme="dark"\] \.em) \{[^}]*\}/g)?.[index] ?? "";
+    const color = (name: string) => block.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6})`))?.[1] ?? "";
+    const [lighter = 0, darker = 0] = [luminance(color("--em-danger")), luminance(color("--em-danger-soft"))].sort((a, b) => b - a);
+
+    expect((lighter + 0.05) / (darker + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+});
