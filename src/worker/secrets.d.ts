@@ -14,6 +14,8 @@ interface CairnSecrets {
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
+  /** The secret of the GitHub webhooks that call /api/github/webhook. When unset, every delivery is refused with 500. */
+  GITHUB_WEBHOOK_SECRET?: string;
 }
 
 // Both Env types: the global one (Hono's c.env) and Cloudflare.Env (cloudflare:test, cloudflare:workers).
