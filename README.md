@@ -8,7 +8,7 @@ The UI is Thai only.
 > Sign-in, password reset and push work, and the app follows the system light or dark setting.
 > Bots can write the board data through the MCP server at `/api/mcp`, see [docs/MCP.md](docs/MCP.md).
 > The owner reads the overview at `/` and the system page at `/lanes`, and the page header links between them.
-> The owner issues, binds and revokes the bots' writer tokens on the settings page at `/settings`.
+> The owner issues, binds and revokes the bots' writer tokens, and links each project to its GitHub repo, on the settings page at `/settings`.
 > Each project has a page at `/p/<project slug>` and each lane at `/p/<project slug>/l/<lane slug>`.
 > Bots of every role can read lanes and tasks over MCP.
 > The owner gets a web push when a bot raises a flag, and turns push on or off per device in the page header.
@@ -68,7 +68,7 @@ Before a deploy the owner must create a real D1 database, put its id in `wrangle
 The board follows each linked repo's branches and pull requests through `POST /api/github/webhook` (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#github-webhook)).
 
 1. Make a long random secret (e.g. `openssl rand -hex 32`) and set it with `wrangler secret put GITHUB_WEBHOOK_SECRET`. Without it every delivery answers 500.
-2. Link the repo to its project: `create_project` takes `repo` as `owner/name` (see [docs/MCP.md](docs/MCP.md)).
+2. Link the repo to its project: set it as `owner/name` in the project's row under "รีโป GitHub ของโปรเจกต์" on the settings page, or pass `repo` to `create_project` (see [docs/MCP.md](docs/MCP.md)).
 3. On the repo, add a webhook: payload URL `https://<your host>/api/github/webhook`, content type `application/json`, the same secret, and the events "Pushes" and "Pull requests".
    From the command line, `gh api repos/<owner>/<name>/hooks --input hook.json` with a `hook.json` you keep out of git, so the secret is never a command argument.
 4. GitHub sends a `ping` first; the hook shows it answered 200.

@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import type { SettingsProject } from "../../shared/schemas/project-repo";
 import type { IssueWriterTokenInput, IssueWriterTokenResult, WriterTokenList, WriterTokenView } from "../../shared/schemas/writer-tokens";
 import { api } from "../api/client";
 import { isUnauthorized, readJson } from "../api/request-error";
@@ -11,7 +12,7 @@ async function fetchWriterTokens(): Promise<WriterTokenList> {
 
 const writerTokensQuery = queryOptions({ queryKey: ["settings", "tokens"], queryFn: fetchWriterTokens });
 
-/** The owner's writer tokens and every project for the picker. A 401 sends the user back through the sign-in guard. */
+/** The owner's writer tokens and every project, for the picker and the repo list. A 401 sends the user back through the sign-in guard. */
 export function useWriterTokens() {
   const queryClient = useQueryClient();
   const query = useQuery(writerTokensQuery);
@@ -54,6 +55,16 @@ export function useRevokeWriterToken() {
   const refresh = useRefreshTokens();
   return useMutation({
     mutationFn: async (id: string): Promise<WriterTokenView> => readJson(await api.api.settings.tokens[":id"].revoke.$post({ param: { id } })),
+    onSettled: refresh,
+  });
+}
+
+/** Links a project to its GitHub repo, or clears it with null. `repo` is already trimmed and lowercase. */
+export function useSetProjectRepo() {
+  const refresh = useRefreshTokens();
+  return useMutation({
+    mutationFn: async ({ slug, repo }: { slug: string; repo: string | null }): Promise<SettingsProject> =>
+      readJson(await api.api.projects[":project"].repo.$put({ param: { project: slug }, json: { repo } })),
     onSettled: refresh,
   });
 }

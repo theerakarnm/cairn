@@ -269,13 +269,15 @@ The done heading shows `doneTotal`, and a line says so when only the latest are 
 ## Settings client
 `src/client/settings/` renders the settings page at `/settings`, for the signed-in owner only, behind the same guard as the overview.
 `useWriterTokens` reads `GET /api/settings/tokens` with the same error and 401 handling as `useLanes`, without polling.
-The page has the issue form, the active tokens and the revoked tokens.
+The page has the issue form, the active tokens, the revoked tokens and each project's GitHub repo.
 The form checks the name with `WRITER_TOKEN_NAME_PATTERN` and builds the body with `issueWriterTokenSchema` (both in `src/shared`), and shows the project picker only for a coordinator or engineer.
 A coordinator or engineer with no projects can be issued or saved, with a warning.
 The plain token is shown once, in a panel outside the form, and lives only in that panel's React state.
 The issue mutation has `gcTime: 0` and is reset when the panel closes, so the answer that holds the token leaves the React Query cache at once; it is never put in a query key, the URL or storage.
 Each active coordinator or engineer row has an inline project editor that sends the full new list; every row has an inline revoke confirm.
 Every mutation refetches the list when it settles, so a 404 or 409 from a stale row refreshes the page, and its Thai error stays on screen after the row moves.
+Each project row has an inline repo editor: it checks the repo with `setProjectRepoSchema` before sending, saves through `PUT /api/projects/:project/repo`, and has a button to clear a repo that is set.
+A 409 says another project has the repo, a 400 says the repo is not `owner/name`, in Thai.
 
 ## Project and lane client
 `src/client/project/` renders `/p/:project` and `/p/:project/l/:lane`, for the signed-in owner only.
