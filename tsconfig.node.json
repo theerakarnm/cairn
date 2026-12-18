@@ -13,6 +13,7 @@
     "playwright.config.ts",
     "e2e",
     "scripts",
+    "src/client/i18n/th.json",
     "src/worker/email/layout.ts",
     "src/worker/email/templates.ts",
     "src/worker/mcp/token-admin.ts",
