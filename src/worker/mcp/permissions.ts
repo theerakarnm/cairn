@@ -21,6 +21,9 @@ export const TOOL_ROLES = {
   list_projects: ["front_desk", "ba", "coordinator", "engineer"],
   get_project: ["front_desk", "ba", "coordinator", "engineer"],
   get_backlog_item: ["front_desk", "ba", "coordinator", "engineer"],
+  list_lanes: ["front_desk", "ba", "coordinator", "engineer"],
+  get_lane: ["front_desk", "ba", "coordinator", "engineer"],
+  get_task: ["front_desk", "ba", "coordinator", "engineer"],
 } as const satisfies Record<string, readonly WriterRole[]>;
 
 export type ToolName = keyof typeof TOOL_ROLES;

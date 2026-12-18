@@ -38,6 +38,7 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 | `raise_flag(target, reason, chat_url)` | yes | yes | yes | |
 | `clear_flag(target)` | yes | | | |
 | `list_projects`, `get_project(project_id)`, `get_backlog_item(backlog_item_id)` | yes | yes | yes | yes |
+| `list_lanes(project_id, limit?)`, `get_lane(lane_id)`, `get_task(task_id)` | yes | yes | yes | yes |
 
 - `target` is `{ "kind": "backlog_item" | "task", "id": "..." }`.
 - A coordinator or engineer works only in the projects bound to its token. An id from another project answers `not_found`, the same as an id that does not exist.
@@ -48,6 +49,15 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 - Only `raised` sends the owner a web push. The tool answers without waiting for it, and a failed push never changes the answer.
 - Finishing or cancelling a task does not clear its flag.
 - `get_project` lists backlog items without spec text, lanes, and the tasks that are open or flagged. `get_backlog_item` includes the spec text.
+
+### Lane and task reads
+Every role may read, inside the projects its token may see.
+A lane or task of another project answers `not_found`, exactly as an id that does not exist.
+
+- `list_lanes` answers `{ lanes, truncated }`: the project's lanes, newest first, with the same fields as the lanes of `get_project`.
+  `limit` defaults to 50 and may be 1 to 200. `truncated` is true when the project has more lanes than were listed.
+- `get_lane` answers `{ lane, tasks }`: the lane and all its tasks, finished and cancelled ones included, oldest first.
+- `get_task` answers the task with the same fields as the tasks of `get_project`, its flag included.
 
 ### Lane run tools
 The lane stores the worktree facts. Cairn never reads git or the disk: the engineer reports them.

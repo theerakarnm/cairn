@@ -3,14 +3,14 @@ import type { z } from "zod";
 import { createBacklogItem, getBacklogItem, writeSpec } from "../db/backlog-items";
 import type { Db } from "../db/client";
 import { clearFlag, raiseFlag } from "../db/flags";
-import { createLane } from "../db/lanes";
+import { createLane, getLane, listLanes } from "../db/lanes";
 import { claimLane, checkpoint, closeLane, type LaneRefusal, markWorktreeDeleted, pauseForLimit } from "../db/lane-runs";
 import { createProject, getProjectOverview, listProjects } from "../db/projects";
 import type { Scope } from "../db/scope";
-import { createTask, type MoveTaskResult, moveTask } from "../db/tasks";
+import { createTask, getTask, type MoveTaskResult, moveTask } from "../db/tasks";
 import { logError } from "../log";
 import { notifyFlagRaised } from "../push/notify-flag";
-import { TOOL_INPUTS } from "./inputs";
+import { LIST_LANES_LIMIT, TOOL_INPUTS } from "./inputs";
 import type { ToolName } from "./permissions";
 import { conflict, done, invalidInput, notFound, toCallToolResult, type ToolResult } from "./tool-result";
 import { backlogItemView, laneView, projectView, taskView } from "./views";
@@ -262,5 +262,24 @@ export const TOOLS: Record<ToolName, Register> = {
   get_backlog_item: defineTool("Get a backlog item with its spec text.", TOOL_INPUTS.get_backlog_item, async ({ db, scope }, input) => {
     const item = await getBacklogItem(db, scope, input.backlog_item_id);
     return item ? done({ ...backlogItemView(item), spec: item.spec }) : notFound("backlog item");
+  }),
+
+  list_lanes: defineTool(
+    `List the lanes of a project, newest first. limit defaults to ${LIST_LANES_LIMIT.default} and is at most ${LIST_LANES_LIMIT.max}; truncated is true when the project has more lanes.`,
+    TOOL_INPUTS.list_lanes,
+    async ({ db, scope }, input) => {
+      const listed = await listLanes(db, scope, { projectId: input.project_id, limit: input.limit });
+      return listed ? done({ lanes: listed.lanes.map(laneView), truncated: listed.truncated }) : notFound("project");
+    },
+  ),
+
+  get_lane: defineTool("Get a lane with all its tasks, oldest first, finished ones included.", TOOL_INPUTS.get_lane, async ({ db, scope }, input) => {
+    const found = await getLane(db, scope, input.lane_id);
+    return found ? done({ lane: laneView(found.lane), tasks: found.tasks.map(taskView) }) : notFound("lane");
+  }),
+
+  get_task: defineTool("Get a task.", TOOL_INPUTS.get_task, async ({ db, scope }, input) => {
+    const task = await getTask(db, scope, input.task_id);
+    return task ? done(taskView(task)) : notFound("task");
   }),
 };

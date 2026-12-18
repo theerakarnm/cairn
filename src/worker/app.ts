@@ -9,6 +9,7 @@ import { lanesRoutes } from "./routes/lanes";
 import { healthRoutes } from "./routes/health";
 import { mcpRoutes } from "./routes/mcp";
 import { meRoutes } from "./routes/me";
+import { projectRoutes } from "./routes/projects";
 import { pushRoutes } from "./routes/push";
 import type { AppEnv } from "./types";
 
@@ -23,6 +24,7 @@ export const app = new Hono<AppEnv>()
   .route("/api/lanes", lanesRoutes)
   .route("/api/mcp", mcpRoutes)
   .route("/api/me", meRoutes)
+  .route("/api/projects", projectRoutes)
   .route("/api/push", pushRoutes);
 
 app.notFound(handleNotFound);

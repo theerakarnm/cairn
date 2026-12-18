@@ -174,5 +174,103 @@
     },
     "unpushed": "คอมมิตที่ยังไม่ push: {{count}}",
     "noPath": "ไม่มีพาธ"
+  },
+  "projectShell": {
+    "navLabel": "เมนูหลัก",
+    "overview": "ภาพรวม",
+    "projects": "โปรเจกต์",
+    "system": "ระบบ",
+    "breadcrumb": "เส้นทาง",
+    "loading": "กำลังโหลด...",
+    "retry": "ลองอีกครั้ง",
+    "notFoundHint": "ลิงก์อาจไม่ถูกต้อง หรือข้อมูลนี้ถูกย้ายไปแล้ว",
+    "backToOverview": "กลับไปภาพรวม",
+    "waiting": "รอคุณ",
+    "unidentified": "ไม่ระบุตัวตน",
+    "ago": {
+      "now": "เมื่อครู่",
+      "minutes": "{{n}} นาทีที่แล้ว",
+      "hours": "{{n}} ชม.ที่แล้ว",
+      "days": "{{n}} วันที่แล้ว"
+    }
+  },
+  "laneState": {
+    "new": "ใหม่",
+    "running": "กำลังรัน",
+    "paused_usage_limit": "หยุดรอลิมิต",
+    "idle": "พักอยู่",
+    "merged": "รวมแล้ว",
+    "dropped": "ทิ้งแล้ว",
+    "unknown": "ไม่ทราบสถานะ"
+  },
+  "taskState": {
+    "in_progress": "กำลังทำ",
+    "pr_open": "เปิด PR",
+    "done": "เสร็จ",
+    "cancelled": "ยกเลิก"
+  },
+  "projectPage": {
+    "notFound": "ไม่พบโปรเจกต์นี้",
+    "noRepo": "ยังไม่ระบุรีโป",
+    "size": "{{features}} ฟีเจอร์ · {{lanes}} เลน",
+    "lastActivity": "กิจกรรมล่าสุด {{age}}",
+    "waitingCount": "รอคุณ {{count}} เรื่อง:",
+    "counts": {
+      "queue": "คิว",
+      "spec": "สเปก",
+      "inProgress": "กำลังทำ",
+      "prOpen": "เปิด PR"
+    },
+    "tabs": {
+      "label": "มุมมอง",
+      "features": "ฟีเจอร์",
+      "lanes": "เลนทั้งหมด",
+      "done": "เสร็จแล้ว ({{count}})"
+    },
+    "expandHint": "กดแถวเพื่อดูเลนในฟีเจอร์",
+    "featureLanes": "{{count}} เลน",
+    "column": {
+      "queue": "อยู่ในคิว ยังไม่มีเลน",
+      "spec": "อยู่ในสเปก ยังไม่มีเลน"
+    },
+    "lanesClosed": "เลนปิดแล้ว",
+    "normal": "ปกติ",
+    "laneTasks": "task {{done}}/{{total}}",
+    "unfiled": "เลนที่ไม่มีฟีเจอร์",
+    "unfiledHint": "ไม่พบฟีเจอร์ของเลนเหล่านี้",
+    "featuresEmpty": "ไม่มีฟีเจอร์ที่ยังไม่เสร็จ",
+    "lanesEmpty": "ยังไม่มีเลน",
+    "doneEmpty": "ยังไม่มีฟีเจอร์ที่เสร็จ"
+  },
+  "lanePage": {
+    "notFound": "ไม่พบเลนนี้",
+    "progress": "task เสร็จ {{done}}/{{total}}",
+    "run": "การรัน",
+    "repo": "รีโป",
+    "branch": "Branch",
+    "pr": "PR",
+    "model": "โมเดล",
+    "attempts": "รันมาแล้ว",
+    "checkpoint": "Checkpoint ล่าสุด",
+    "attemptsValue": "{{count}} ครั้ง",
+    "modelValue": "{{model}} · {{effort}}",
+    "checkpointValue": "{{time}} ({{age}})",
+    "prLink": "ดู PR ↗",
+    "prLabel": "ดู PR ของเลน {{name}}",
+    "machine": "บนเครื่อง",
+    "worktree": "Worktree",
+    "dirty": "ยังไม่ commit",
+    "dirtyValue": "{{count}} ไฟล์",
+    "unpushed": "ยังไม่ push",
+    "unpushedValue": "{{count}} commit",
+    "note": "โน้ตล่าสุดจากบอท",
+    "noteAt": "โน้ตล่าสุดจากบอท · {{time}}",
+    "noNote": "ยังไม่มีโน้ตจากบอท",
+    "none": "ยังไม่มี",
+    "unknown": "ไม่ทราบ",
+    "tasks": "Task ในเลนนี้",
+    "taskCount": "{{count}} task · เสร็จ {{done}}",
+    "noChecklist": "ยังไม่มี checklist",
+    "tasksEmpty": "ยังไม่มี task ในเลนนี้"
   }
 }
