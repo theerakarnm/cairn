@@ -36,12 +36,13 @@ function selectBindings(db: Db, where?: SQL) {
 
 /** Active tokens newest first, then revoked ones last revoked first. */
 export async function listWriterTokens(db: Db): Promise<WriterTokenList> {
-  const [active, revoked, bindings] = await db.batch([
+  const [active, revoked, bindings, everyProject] = await db.batch([
     db.select(TOKEN_COLUMNS).from(writerTokens).where(isNull(writerTokens.revokedAt)).orderBy(desc(writerTokens.createdAt), desc(writerTokens.id)),
     db.select(TOKEN_COLUMNS).from(writerTokens).where(isNotNull(writerTokens.revokedAt)).orderBy(desc(writerTokens.revokedAt), desc(writerTokens.id)),
     selectBindings(db),
+    db.select({ id: projects.id, name: projects.name, slug: projects.slug }).from(projects).orderBy(asc(projects.name), asc(projects.id)),
   ]);
-  return { active: active.map((row) => toView(row, bindings)), revoked: revoked.map((row) => toView(row, bindings)) };
+  return { active: active.map((row) => toView(row, bindings)), revoked: revoked.map((row) => toView(row, bindings)), projects: everyProject };
 }
 
 /** One token with its projects, or null when there is no such id. */

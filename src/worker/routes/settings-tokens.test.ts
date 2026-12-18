@@ -258,7 +258,9 @@ describe("GET /api/settings/tokens", () => {
     const response = await api.get(BASE);
 
     expect(response.status).toBe(200);
-    const { active, revoked } = await bodyOf<WriterTokenList>(response);
+    const { active, revoked, projects } = await bodyOf<WriterTokenList>(response);
+    expect(projects).toContainEqual({ id: project.id, name: project.name, slug: project.slug });
+    expect(projects.map((entry) => entry.name)).toEqual([...projects.map((entry) => entry.name)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     const activeIds = active.map((token) => token.id);
     expect(activeIds.indexOf(coordinator.token.id)).toBeLessThan(activeIds.indexOf(frontDesk.token.id));
     expect(activeIds).not.toContain(gone.token.id);
