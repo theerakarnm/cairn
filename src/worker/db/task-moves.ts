@@ -3,7 +3,7 @@ export const TASK_STATUSES = ["in_progress", "pr_open", "done", "cancelled"] as 
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 // The table has no CHECK on kind, so a later kind needs no table rebuild; writers only use these.
-export const TASK_EVENT_KINDS = ["created", "pr_opened", "pr_updated", "finished", "cancelled", "updated"] as const;
+export const TASK_EVENT_KINDS = ["created", "pr_opened", "pr_updated", "finished", "cancelled", "updated", "checklist_set", "checklist_ticked"] as const;
 
 export type TaskEventKind = (typeof TASK_EVENT_KINDS)[number];
 

@@ -149,6 +149,38 @@ describe("lane page content", () => {
     expect(within(screen.getByRole("heading", { level: 1 }).parentElement as HTMLElement).getByText(th.projectShell.waiting)).toBeTruthy();
   });
 
+  it("shows a task's checklist progress, and the no-checklist caption when it has none", async () => {
+    answerLane(
+      lanePage({
+        tasks: [laneTask("t1", { title: "Half done", checklist: { done: 1, total: 2 } }), laneTask("t2", { title: "All done", checklist: { done: 3, total: 3 } }), laneTask("t3", { title: "Bare" })],
+      }),
+    );
+    await openPage("/p/khon/l/h-2");
+
+    const tasks = within(await screen.findByRole("region", { name: th.lanePage.tasks }));
+    const rows = tasks.getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([`Half done1/2${th.taskState.in_progress}`, `All done3/3${th.taskState.in_progress}`, `Bare${th.lanePage.noChecklist}${th.taskState.in_progress}`]);
+    expect(rows[0]?.querySelector(".em-bar-fill--complete")).toBeNull();
+    expect(rows[1]?.querySelector(".em-bar-fill--complete")).not.toBeNull();
+  });
+
+  it("sums the checklists of the tasks that have one in the head, leaving out cancelled tasks", async () => {
+    answerLane(
+      lanePage({
+        tasks: [
+          laneTask("t1", { checklist: { done: 1, total: 2 } }),
+          laneTask("t2", { checklist: { done: 2, total: 3 } }),
+          laneTask("t3", { checklist: { done: 4, total: 4 }, status: "cancelled" }),
+          laneTask("t4"),
+        ],
+      }),
+    );
+    await openPage("/p/khon/l/h-2");
+
+    expect(await screen.findByText(fill(th.lanePage.checklistProgress, { done: 3, total: 5, count: 2 }))).toBeTruthy();
+    expect(screen.queryByText(/task เสร็จ/)).toBeNull();
+  });
+
   it("links each task row to its task page", async () => {
     answerLane(lanePage({ tasks: [laneTask("t 1", { title: "Sync branches" })] }));
     await openPage("/p/khon/l/h-2");

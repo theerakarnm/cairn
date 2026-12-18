@@ -2,6 +2,7 @@ import type { McpServer, StandardSchemaWithJSON } from "@modelcontextprotocol/se
 import type { z } from "zod";
 import type { WriterRole } from "../../shared/writer-roles";
 import { createBacklogItem, getBacklogItem, writeSpec } from "../db/backlog-items";
+import { setChecklist, tickItem } from "../db/checklists";
 import type { Db } from "../db/client";
 import { clearFlag, raiseFlag } from "../db/flags";
 import { createLane, getLane, listLanes } from "../db/lanes";
@@ -11,7 +12,7 @@ import type { Scope } from "../db/scope";
 import { createTask, getTask, type MoveTaskResult, moveTask, updateTask } from "../db/tasks";
 import { logError } from "../log";
 import { notifyFlagRaised } from "../push/notify-flag";
-import { LIST_LANES_LIMIT, TOOL_INPUTS } from "./inputs";
+import { LIST_LANES_LIMIT, MAX_CHECKLIST_ITEMS, TOOL_INPUTS } from "./inputs";
 import type { ToolName } from "./permissions";
 import { conflict, done, invalidInput, notFound, toCallToolResult, type ToolResult } from "./tool-result";
 import { backlogItemView, laneView, projectView, taskView } from "./views";
@@ -243,6 +244,28 @@ export const TOOLS: Record<ToolName, Register> = {
     moveResult(await moveTask(db, scope, role, { taskId: input.task_id, move: "cancel" })),
   ),
 
+  set_checklist: defineTool(
+    `Replace the checklist of a task with these items, in order, at most ${MAX_CHECKLIST_ITEMS}. Ticked items must stay with the same text; they keep their id and tick. Every unticked item is replaced by a new one with a new id. Sending the same items in the same order changes nothing.`,
+    TOOL_INPUTS.set_checklist,
+    async ({ db, scope, role }, input) => {
+      const result = await setChecklist(db, scope, role, { taskId: input.task_id, texts: input.items });
+      if (result.outcome === "not_found") return notFound("task");
+      if (result.outcome === "conflict") return conflict(result.reason);
+      return done({ outcome: result.outcome });
+    },
+  ),
+
+  tick_item: defineTool(
+    "Tick a checklist item of a task in the lane whose run lock you hold. A tick cannot be undone. Get item ids from get_task.",
+    TOOL_INPUTS.tick_item,
+    async ({ db, scope, role, holder }, input) => {
+      const result = await tickItem(db, scope, role, holder, Date.now(), { taskId: input.task_id, itemId: input.item_id });
+      if (result.outcome === "not_found") return notFound("checklist item");
+      if (result.outcome === "not_claimed") return conflict("not_claimed");
+      return done({ outcome: result.outcome });
+    },
+  ),
+
   raise_flag: defineTool(
     "Flag a backlog item or task as waiting on the owner. A flag that is already up is left as it is.",
     TOOL_INPUTS.raise_flag,
@@ -298,13 +321,14 @@ export const TOOLS: Record<ToolName, Register> = {
     return found ? done({ lane: laneView(found.lane), tasks: found.tasks.map(taskView) }) : notFound("lane");
   }),
 
-  get_task: defineTool("Get a task with its description and its events, oldest first.", TOOL_INPUTS.get_task, async ({ db, scope }, input) => {
+  get_task: defineTool("Get a task with its description, its events oldest first, and its checklist in order.", TOOL_INPUTS.get_task, async ({ db, scope }, input) => {
     const found = await getTask(db, scope, input.task_id);
     if (!found) return notFound("task");
     return done({
       ...taskView(found.task),
       description: found.task.description,
       events: found.events.map((event) => ({ kind: event.kind, at: event.at, actor_role: event.actorRole, note: event.note })),
+      checklist: found.checklist.map(({ id, position, text, doneAt, doneByRole }) => ({ id, position, text, done_at: doneAt, done_by_role: doneByRole })),
     });
   }),
 };

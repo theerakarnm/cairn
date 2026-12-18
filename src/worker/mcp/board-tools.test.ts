@@ -91,6 +91,7 @@ describe("tools per role", () => {
       "list_projects",
       "open_pr",
       "raise_flag",
+      "set_checklist",
       "update_task",
     ]);
     expect(await (await bot("engineer")).toolNames()).toEqual([
@@ -104,6 +105,7 @@ describe("tools per role", () => {
       "list_lanes",
       "list_projects",
       "pause_for_limit",
+      "tick_item",
       "worktree_deleted",
     ]);
   });

@@ -20,6 +20,7 @@ describe("D1 migrations", () => {
       "push_subscriptions",
       "runner",
       "session",
+      "task_checklist_items",
       "task_events",
       "tasks",
       "user",
@@ -45,6 +46,7 @@ describe("D1 migrations", () => {
         "tasks_lane_idx",
         "tasks_project_idx",
         "task_events_task_at_idx",
+        "task_checklist_items_task_position_idx",
         "writer_token_projects_project_idx",
         "writer_tokens_active_name_unique",
         "writer_tokens_token_hash_unique",
@@ -96,13 +98,33 @@ describe("board table constraints", () => {
     expect(row).toEqual({ slug: null, repo: null, state: null, attempts: null, worktree_deleted_at: null });
   });
 
-  it("accepts a task inserted with only the original columns, leaving its description null", async () => {
+  it("accepts a task inserted with only the original columns, leaving its description null and its checklist rev 0", async () => {
     const seeded = await seedLane();
     await insertTask(seeded, "in_progress", null).run();
 
-    const rows = await env.DB.prepare("SELECT description FROM tasks WHERE lane_id = ?1").bind(seeded.lane).all<{ description: string | null }>();
+    const rows = await env.DB.prepare("SELECT description, checklist_rev FROM tasks WHERE lane_id = ?1")
+      .bind(seeded.lane)
+      .all<{ description: string | null; checklist_rev: number }>();
 
-    expect(rows.results).toEqual([{ description: null }]);
+    expect(rows.results).toEqual([{ description: null, checklist_rev: 0 }]);
+  });
+
+  it("refuse a checklist item ticked without its role or a role without its tick, and an item without its task", async () => {
+    const seeded = await seedLane();
+    await insertTask(seeded, "in_progress", null).run();
+    const task = await env.DB.prepare("SELECT id FROM tasks WHERE lane_id = ?1").bind(seeded.lane).first<{ id: string }>();
+    const insertItem = (taskId: string, doneAt: number | null, doneByRole: string | null) =>
+      env.DB.prepare("INSERT INTO task_checklist_items (id, task_id, position, text, done_at, done_by_role) VALUES (?1, ?2, 0, 'Item', ?3, ?4)").bind(
+        crypto.randomUUID(),
+        taskId,
+        doneAt,
+        doneByRole,
+      );
+
+    await expect(insertItem(task?.id ?? "", now, null).run()).rejects.toThrow();
+    await expect(insertItem(task?.id ?? "", null, "engineer").run()).rejects.toThrow();
+    await expect(insertItem("missing", null, null).run()).rejects.toThrow();
+    await expect(insertItem(task?.id ?? "", now, "engineer").run()).resolves.toBeDefined();
   });
 
   it("accepts any event kind and actor role, so new kinds need no table rebuild, but no event without its task", async () => {

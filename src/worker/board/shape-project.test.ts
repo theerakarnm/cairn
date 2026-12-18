@@ -197,7 +197,7 @@ describe("lane page", () => {
   const laneTask = (id: string, over: Partial<LaneTask> = {}): LaneTask => ({ id, title: `Task ${id}`, status: "in_progress", prUrl: null, flagRaisedAt: null, createdAt: 1000, ...over });
 
   const shapeLane = (over: Partial<LanePageRows>) =>
-    shapeLanePage({ project: PROJECT, feature: { id: "f1", title: "Item f1" }, lane: laneFields(), tasks: [], ...over });
+    shapeLanePage({ project: PROJECT, feature: { id: "f1", title: "Item f1" }, lane: laneFields(), tasks: [], checklists: [], ...over });
 
   it("is waiting when a task of the lane is flagged, and lists the tasks oldest first, ties by id", () => {
     const page = shapeLane({ tasks: [laneTask("t3", { createdAt: 5 }), laneTask("t2", { createdAt: 9, flagRaisedAt: 70 }), laneTask("t1", { createdAt: 5 })] });
@@ -237,7 +237,23 @@ describe("lane page", () => {
       "unpushedCommits",
       "worktreePath",
     ]);
-    expect(page.tasks).toEqual([{ id: "t1", title: "Task t1", status: "in_progress", prUrl: null, isFlagged: false }]);
+    expect(page.tasks).toEqual([{ id: "t1", title: "Task t1", status: "in_progress", prUrl: null, isFlagged: false, checklist: { done: 0, total: 0 } }]);
+  });
+
+  it("gives each task its own checklist count, and 0 of 0 to a task with no items", () => {
+    const page = shapeLane({
+      tasks: [laneTask("t1", { createdAt: 1 }), laneTask("t2", { createdAt: 2 }), laneTask("t3", { createdAt: 3 })],
+      checklists: [
+        { taskId: "t3", done: 0, total: 4 },
+        { taskId: "t1", done: 2, total: 3 },
+      ],
+    });
+
+    expect(page.tasks.map((entry) => [entry.id, entry.checklist])).toEqual([
+      ["t1", { done: 2, total: 3 }],
+      ["t2", { done: 0, total: 0 }],
+      ["t3", { done: 0, total: 4 }],
+    ]);
   });
 });
 
@@ -266,13 +282,21 @@ describe("task page", () => {
       lane: { id: "l1", slug: "lane-a", name: "Lane A", repo: "example" },
       task: taskFields(),
       events: [],
+      checklist: [],
       ...over,
     });
 
   const kindsAndTimes = (page: ReturnType<typeof shapeTask>) => page.timeline.map((entry) => [entry.kind, entry.at]);
 
   it("sends exactly the fields the page shows", () => {
-    const page = shapeTask({ task: taskFields({ ...flag(30, "Set the token") }), events: [{ kind: "created", at: 10 }] });
+    const page = shapeTask({
+      task: taskFields({ ...flag(30, "Set the token") }),
+      events: [{ kind: "created", at: 10 }],
+      checklist: [
+        { id: "c1", text: "Write the test", doneAt: 20 },
+        { id: "c2", text: "Make it pass", doneAt: null },
+      ],
+    });
 
     expect(page).toEqual({
       project: PROJECT,
@@ -291,6 +315,10 @@ describe("task page", () => {
         createdAt: 10,
         finishedAt: null,
       },
+      checklist: [
+        { id: "c1", text: "Write the test", doneAt: 20 },
+        { id: "c2", text: "Make it pass", doneAt: null },
+      ],
       timeline: [
         { kind: "created", at: 10 },
         { kind: "flag_raised", at: 30 },

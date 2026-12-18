@@ -156,7 +156,9 @@ export function shapeProjectPage(rows: ProjectPageRows): ProjectPage {
 
 type LanePageLane = Omit<LanePageRows["lane"], "backlogItemId">;
 
-export type LanePageTask = { id: string; title: string; status: TaskStatus; prUrl: string | null; isFlagged: boolean };
+export type ChecklistProgress = { done: number; total: number };
+
+export type LanePageTask = { id: string; title: string; status: TaskStatus; prUrl: string | null; isFlagged: boolean; checklist: ChecklistProgress };
 
 export type LanePage = {
   project: { name: string; slug: string };
@@ -170,11 +172,19 @@ export type LanePage = {
 export function shapeLanePage(rows: LanePageRows): LanePage {
   const { backlogItemId: _backlogItemId, ...lane } = rows.lane;
   const tasks = [...rows.tasks].sort(oldestFirst);
+  const checklists = new Map(rows.checklists.map(({ taskId, done, total }) => [taskId, { done, total }]));
   return {
     project: { name: rows.project.name, slug: rows.project.slug },
     feature: rows.feature,
     lane: { ...lane, isWaiting: tasks.some(isFlagged) },
-    tasks: tasks.map((task) => ({ id: task.id, title: task.title, status: task.status, prUrl: task.prUrl, isFlagged: isFlagged(task) })),
+    tasks: tasks.map((task) => ({
+      id: task.id,
+      title: task.title,
+      status: task.status,
+      prUrl: task.prUrl,
+      isFlagged: isFlagged(task),
+      checklist: checklists.get(task.id) ?? { done: 0, total: 0 },
+    })),
   };
 }
 
@@ -198,6 +208,8 @@ export type TaskPage = {
     createdAt: number;
     finishedAt: number | null;
   };
+  /** In position order; `doneAt` is when the item was ticked. */
+  checklist: { id: string; text: string; doneAt: number | null }[];
   timeline: TimelineEntry[];
 };
 
@@ -241,6 +253,7 @@ export function shapeTaskPage(rows: TaskPageRows): TaskPage {
       createdAt: task.createdAt,
       finishedAt: task.finishedAt,
     },
+    checklist: rows.checklist,
     timeline,
   };
 }

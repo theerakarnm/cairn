@@ -21,12 +21,21 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function counted(tasks: readonly LanePageTask[]) {
   const kept = tasks.filter((task) => task.status !== "cancelled");
-  return { done: kept.filter((task) => task.status === "done").length, total: kept.length };
+  const withChecklist = kept.filter((task) => task.checklist.total > 0);
+  return {
+    done: kept.filter((task) => task.status === "done").length,
+    total: kept.length,
+    checklist: {
+      done: withChecklist.reduce((sum, task) => sum + task.checklist.done, 0),
+      total: withChecklist.reduce((sum, task) => sum + task.checklist.total, 0),
+      tasks: withChecklist.length,
+    },
+  };
 }
 
 function Head({ lane, tasks }: { lane: Lane; tasks: readonly LanePageTask[] }) {
   const { t } = useTranslation();
-  const { done, total } = counted(tasks);
+  const { done, total, checklist } = counted(tasks);
   return (
     <div className="em-lane-head">
       <div className="em-row">
@@ -36,8 +45,17 @@ function Head({ lane, tasks }: { lane: Lane; tasks: readonly LanePageTask[] }) {
       </div>
       <h1 className="em-heading-l">{lane.name}</h1>
       <div className="em-progress-row">
-        <ProgressBar done={done} total={total} />
-        <span className="em-caption em-muted">{t("lanePage.progress", { done, total })}</span>
+        {checklist.tasks > 0 ? (
+          <>
+            <ProgressBar done={checklist.done} total={checklist.total} isComplete={checklist.done === checklist.total} />
+            <span className="em-caption em-muted">{t("lanePage.checklistProgress", { done: checklist.done, total: checklist.total, count: checklist.tasks })}</span>
+          </>
+        ) : (
+          <>
+            <ProgressBar done={done} total={total} />
+            <span className="em-caption em-muted">{t("lanePage.progress", { done, total })}</span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -103,7 +121,16 @@ function TaskRow({ to, task }: { to: string; task: LanePageTask }) {
     <li>
       <Link to={to} className={`em-task-row ${task.isFlagged ? "em-task-row--waiting" : ""}`}>
         <span className="em-task-title em-body-s">{task.title}</span>
-        <span className="em-task-checklist em-caption em-subtle">{t("lanePage.noChecklist")}</span>
+        <span className="em-task-checklist">
+          {task.checklist.total === 0 ? (
+            <span className="em-caption em-subtle">{t("lanePage.noChecklist")}</span>
+          ) : (
+            <>
+              <ProgressBar done={task.checklist.done} total={task.checklist.total} isComplete={task.checklist.done === task.checklist.total} />
+              <span className="em-data">{t("taskPage.checklistProgress", task.checklist)}</span>
+            </>
+          )}
+        </span>
         <span className="em-task-badge">{task.isFlagged ? <WaitingPill /> : <TaskStatusBadge status={task.status} />}</span>
       </Link>
     </li>

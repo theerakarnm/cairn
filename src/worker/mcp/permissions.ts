@@ -17,6 +17,8 @@ export const TOOL_ROLES = {
   open_pr: ["coordinator"],
   finish_task: ["coordinator"],
   cancel_task: ["coordinator"],
+  set_checklist: ["coordinator"],
+  tick_item: ["engineer"],
   raise_flag: ["front_desk", "ba", "coordinator"],
   clear_flag: ["front_desk"],
   list_projects: ["front_desk", "ba", "coordinator", "engineer"],
