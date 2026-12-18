@@ -1,5 +1,5 @@
 import { v7 as uuidv7 } from "uuid";
-import { isBoundRole, WRITER_ROLES, type WriterRole } from "../../shared/writer-roles";
+import { isBoundRole, WRITER_ROLES, WRITER_TOKEN_NAME_PATTERN, type WriterRole } from "../../shared/writer-roles";
 import { generateToken, hashToken } from "./token";
 
 /** Runs one SQL statement and returns its rows. A write reports what it changed with `RETURNING`, because wrangler does not give a row count. */
@@ -9,11 +9,10 @@ export type SqlRunner = (sql: string) => Promise<readonly Record<string, unknown
 export class TokenAdminError extends Error {}
 
 // wrangler has no bind parameters, so every value is checked against a strict charset before it goes into SQL text.
-const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function checkName(name: string) {
-  if (!NAME_PATTERN.test(name)) throw new TokenAdminError("The name may only use letters, digits, '_', '.' and '-', and must be 1-64 characters.");
+  if (!WRITER_TOKEN_NAME_PATTERN.test(name)) throw new TokenAdminError("The name may only use letters, digits, '_', '.' and '-', and must be 1-64 characters.");
 }
 
 function checkRole(role: string): WriterRole {
