@@ -1,12 +1,12 @@
 import { and, asc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import type { WriterRole } from "../../shared/writer-roles";
+import type { EventActorRole, WriterRole } from "../../shared/writer-roles";
 import type { Db } from "./client";
 import { lanes, taskChecklistItems, taskEvents, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
 import { isEnding, TASK_MOVES, type TaskEventKind, type TaskMove } from "./task-moves";
 
-type NewEvent = { kind: TaskEventKind; at: number; role: WriterRole; note?: SQL };
+type NewEvent = { kind: TaskEventKind; at: number; role: EventActorRole; note?: SQL };
 
 /**
  * Writes one event for the task row that `where` matches, and none when it matches nothing.
