@@ -92,7 +92,7 @@ export const taskPage = (over: Partial<TaskPage> = {}, task: Partial<TaskPage["t
     ...task,
   },
   checklist: [],
-  timeline: [{ kind: "created", at: 1_700_000_000_000 }],
+  timeline: [{ kind: "created", at: 1_700_000_000_000, actorRole: "coordinator" }],
   ...over,
 });
 

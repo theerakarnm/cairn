@@ -1380,6 +1380,12 @@
     background: transparent;
   }
 
+  .em-timeline-actor {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   @media (max-width: 640px) {
     .em-night {
       padding: 20px 16px;
