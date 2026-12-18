@@ -1,6 +1,6 @@
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "./client";
-import { backlogItems, lanes, projects, tasks } from "./schema";
+import { backlogItems, lanes, projects, taskEvents, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
 
 function findProject(db: Db, scope: Scope, projectSlug: string) {
@@ -117,3 +117,49 @@ export async function readLanePageRows(db: Db, scope: Scope, input: { projectSlu
 }
 
 export type LanePageRows = NonNullable<Awaited<ReturnType<typeof readLanePageRows>>>;
+
+/**
+ * Everything the task page shows, as stored, or null unless the whole chain matches:
+ * the project, the lane in that project (found as on the lane page), and the task in that lane and project.
+ */
+export async function readTaskPageRows(db: Db, scope: Scope, input: { projectSlug: string; laneKey: string; taskId: string }) {
+  const [project] = await findProject(db, scope, input.projectSlug);
+  if (!project) return null;
+  const [lane] = await findLane(db, project.id, input.laneKey);
+  if (!lane) return null;
+  const [itemRows, taskRows, eventRows] = await db.batch([
+    db.select({ id: backlogItems.id, title: backlogItems.title }).from(backlogItems).where(eq(backlogItems.id, lane.backlogItemId)),
+    db
+      .select({
+        id: tasks.id,
+        title: tasks.title,
+        status: tasks.status,
+        description: tasks.description,
+        prUrl: tasks.prUrl,
+        chatUrl: tasks.chatUrl,
+        flagReason: tasks.flagReason,
+        flagRaisedAt: tasks.flagRaisedAt,
+        movedAt: tasks.movedAt,
+        createdAt: tasks.createdAt,
+        finishedAt: tasks.finishedAt,
+      })
+      .from(tasks)
+      .where(and(eq(tasks.id, input.taskId), eq(tasks.laneId, lane.id), eq(tasks.projectId, project.id))),
+    db
+      .select({ kind: taskEvents.kind, at: taskEvents.at })
+      .from(taskEvents)
+      .where(eq(taskEvents.taskId, input.taskId))
+      .orderBy(asc(taskEvents.at), sql`${taskEvents}.rowid`),
+  ]);
+  const [task] = taskRows;
+  if (!task) return null;
+  return {
+    project,
+    feature: itemRows[0] ?? null,
+    lane: { id: lane.id, slug: lane.slug, name: lane.name, repo: lane.repo },
+    task,
+    events: eventRows,
+  };
+}
+
+export type TaskPageRows = NonNullable<Awaited<ReturnType<typeof readTaskPageRows>>>;

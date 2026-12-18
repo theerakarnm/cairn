@@ -4,7 +4,7 @@ import th from "../i18n/th.json";
 // The project and lane pages, as source text: every component file in this folder.
 const sources = import.meta.glob<string>(["./*.tsx", "!./*.test.tsx"], { query: "?raw", import: "default", eager: true });
 
-const KEY = /["'`]((?:app|projectShell|projectPage|lanePage|laneState|taskState)\.[\w.]+)["'`]/g;
+const KEY = /["'`]((?:app|projectShell|projectPage|lanePage|taskPage|laneState|taskState)\.[\w.]+)["'`]/g;
 
 function textAt(key: string): unknown {
   return key.split(".").reduce<unknown>((node, part) => (typeof node === "object" && node !== null ? (node as Record<string, unknown>)[part] : undefined), th);
@@ -13,7 +13,7 @@ function textAt(key: string): unknown {
 describe("project and lane page text", () => {
   it("reads the page sources", () => {
     expect(Object.keys(sources).sort()).toEqual(
-      expect.arrayContaining(["./Badges.tsx", "./LaneContent.tsx", "./LaneView.tsx", "./PageStatus.tsx", "./ProjectContent.tsx", "./ProjectShell.tsx", "./ProjectView.tsx"]),
+      expect.arrayContaining(["./Badges.tsx", "./LaneContent.tsx", "./LaneView.tsx", "./PageStatus.tsx", "./ProjectContent.tsx", "./ProjectShell.tsx", "./ProjectView.tsx", "./TaskContent.tsx", "./TaskView.tsx"]),
     );
   });
 

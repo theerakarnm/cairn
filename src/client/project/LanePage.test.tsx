@@ -149,6 +149,14 @@ describe("lane page content", () => {
     expect(within(screen.getByRole("heading", { level: 1 }).parentElement as HTMLElement).getByText(th.projectShell.waiting)).toBeTruthy();
   });
 
+  it("links each task row to its task page", async () => {
+    answerLane(lanePage({ tasks: [laneTask("t 1", { title: "Sync branches" })] }));
+    await openPage("/p/khon/l/h-2");
+
+    const tasks = within(await screen.findByRole("region", { name: th.lanePage.tasks }));
+    expect(tasks.getByRole("link", { name: /Sync branches/ }).getAttribute("href")).toBe("/p/khon/l/h-2/t/t%201");
+  });
+
   it("says so when the lane has no tasks", async () => {
     answerLane(lanePage());
     await openPage("/p/khon/l/h-2");

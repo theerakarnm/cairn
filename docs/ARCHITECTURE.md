@@ -36,7 +36,7 @@ An `/api/*` request goes through `src/worker/app.ts`:
 | `/api/me` | signed-in owner |
 | `/api/board` | signed-in owner, `GET` only |
 | `/api/lanes` | signed-in owner, `GET` only |
-| `/api/projects/:project`, `/api/projects/:project/lanes/:lane` | signed-in owner, `GET` only |
+| `/api/projects/:project`, `/api/projects/:project/lanes/:lane`, `/api/projects/:project/lanes/:lane/tasks/:task` | signed-in owner, `GET` only |
 | `/api/push/*` | signed-in owner |
 | `/api/mcp` | bot with a writer token, see [MCP.md](MCP.md) |
 
@@ -63,7 +63,11 @@ Board tables (`src/worker/db/schema.ts`):
 - `backlog_items`: `project_id`, `title`, `spec`, `column` (`queue` or `spec`), `chat_url`, the flag fields, `moved_at`, `created_at`.
 - `lanes`: `backlog_item_id`, `project_id` (copied from the backlog item), `name`, `created_at`, and the nullable worktree fields `slug` (unique per project when set), `repo`, `branch`, `worktree_path`, `state` (`new`, `running`, `paused_usage_limit`, `idle`, `merged`, `dropped`, or null on an old row), `state_at`, `last_wip_sha`, `last_wip_at`, `dirty_files`, `unpushed_commits`, `notes`, `model`, `effort`, `attempts`, `pr_url`, `worktree_deleted_at`.
 - `runner`: one row with `id = 1`, holding the machine-wide run lock: `lane_id`, `holder`, `lease_expires_at`, `blocked_until`, `blocked_reason`.
-- `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`.
+- `tasks`: `lane_id`, `project_id` (copied from the lane), `title`, `description` (nullable), `status` (`in_progress`, `pr_open`, `done`, `cancelled`), `pr_url`, `finished_at`, `chat_url`, the flag fields, `moved_at`, `created_at`.
+- `task_events`: `task_id`, `kind` (`created`, `pr_opened`, `pr_updated`, `finished`, `cancelled`, `updated`), `at`, `actor_role` (the writer's role), `note` (the changed field names of an `updated` event, never their text).
+  Each event is written in the same `db.batch` as its change, under the same `WHERE`, so it exists exactly when the change happened.
+  `kind` and `actor_role` have no `CHECK`, so a new kind needs no table rebuild; the writers only use the listed values.
+  Tasks made before this table existed have no events.
 - `writer_tokens`: `name`, `role` (`front_desk`, `ba`, `coordinator`, `engineer`), `token_hash` (unique), `created_at`, `revoked_at`. One active token per name.
 - `writer_token_projects`: the projects a coordinator or engineer token is bound to.
 
@@ -114,8 +118,9 @@ The board read still loads every task, so it grows with the done tasks.
 A project is named by its slug.
 A lane is named by its slug inside that project; only a lane with no slug is named by its id, and a slug match always wins.
 A lane of another project is never found through this project, and every miss answers 404 `NOT_FOUND`.
+`GET /api/projects/:project/lanes/:lane/tasks/:task` finds the task only inside that lane and project, and answers its timeline: its events, plus its stored times for a creation or move that has no event, plus its flag.
 `src/worker/db/project-page.ts` reads the rows (one `db.batch` for the project's items, lanes and tasks), never the spec text.
-The pure `shapeProjectPage` and `shapeLanePage` (`src/worker/board/shape-project.ts`) shape them:
+The pure `shapeProjectPage`, `shapeLanePage` and `shapeTaskPage` (`src/worker/board/shape-project.ts`) shape them:
 
 - A feature is a backlog item. It is done when it has at least one lane and every lane is merged or dropped. There is no column for it.
 - A lane is waiting when one of its tasks is flagged, by the board's own flag check (`isFlagged` in `shape-board.ts`). A feature is waiting when its item is flagged or one of its lanes is waiting.

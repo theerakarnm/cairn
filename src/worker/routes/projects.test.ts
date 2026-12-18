@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { app } from "../app";
-import type { LanePage, ProjectPage } from "../board/shape-project";
+import type { LanePage, ProjectPage, TaskPage } from "../board/shape-project";
 import { apiAs, bodyOf } from "../test/api";
 import { connectMcp, issueToken } from "../test/mcp";
 import { testEnv } from "../test/test-browser";
@@ -172,5 +172,99 @@ describe("GET /api/projects/:project/lanes/:lane", () => {
     const { slug } = await seedProject();
 
     expect((await app.request(`https://cairn.test/api/projects/${slug}/lanes/lane-a`, {}, testEnv)).status).toBe(401);
+  });
+});
+
+describe("GET /api/projects/:project/lanes/:lane/tasks/:task", () => {
+  const PR = "https://git.example.com/example/repo/pull/1";
+
+  async function taskPage(projectSlug: string, laneKey: string, taskId: string) {
+    const response = await ownerGet(`/api/projects/${projectSlug}/lanes/${laneKey}/tasks/${taskId}`);
+    expect(response.status).toBe(200);
+    return bodyOf<TaskPage>(response);
+  }
+
+  async function expectNotFound(path: string) {
+    const response = await ownerGet(path);
+    expect(response.status).toBe(404);
+    expect((await bodyOf<{ error: { code: string } }>(response)).error.code).toBe("NOT_FOUND");
+  }
+
+  it("gives the owner the task with its description, lane, feature and timeline", async () => {
+    const { coordinator, slug, projectId, itemId, laneId, taskId } = await seedProject();
+    await coordinator.call("update_task", { task_id: taskId, description: "Use the staging key" });
+    await coordinator.call("open_pr", { task_id: taskId, pr_url: PR });
+
+    const page = await taskPage(slug, "lane-a", taskId);
+
+    expect(page).toMatchObject({
+      project: { id: projectId, name: `Project ${slug}`, slug },
+      feature: { id: itemId, title: "Detector hardening" },
+      lane: { id: laneId, slug: "lane-a", name: "Merge branches" },
+      repo: "example",
+      task: {
+        id: taskId,
+        title: "Set the secret",
+        status: "pr_open",
+        description: "Use the staging key",
+        prUrl: PR,
+        chatUrl: CHAT,
+        isFlagged: true,
+        flag: { reason: "Set the token", raisedAt: expect.any(Number) },
+        createdAt: expect.any(Number),
+        finishedAt: null,
+      },
+    });
+    expect(page.timeline.map((entry) => entry.kind).sort()).toEqual(["created", "flag_raised", "pr_opened", "updated"]);
+  });
+
+  it("still shows when a task made before events existed was created", async () => {
+    const { coordinator, slug, projectId, itemId } = await seedProject();
+    const oldLane = await insertLaneWithoutSlug(projectId, itemId);
+    const oldTask = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO tasks (id, lane_id, project_id, title, status, chat_url, moved_at, created_at) VALUES (?1, ?2, ?3, 'Old task', 'in_progress', ?4, ?5, ?5)",
+    )
+      .bind(oldTask, oldLane, projectId, CHAT, 1_700_000_000_000)
+      .run();
+    await coordinator.call("open_pr", { task_id: oldTask, pr_url: PR });
+
+    const page = await taskPage(slug, oldLane, oldTask);
+
+    expect(page.task).toMatchObject({ id: oldTask, description: null, status: "pr_open" });
+    expect(page.timeline).toEqual([
+      { kind: "created", at: 1_700_000_000_000 },
+      { kind: "pr_opened", at: expect.any(Number) },
+    ]);
+  });
+
+  it("answers 404 for a task of another lane of the same project", async () => {
+    const { coordinator, slug, itemId } = await seedProject();
+    const otherLane = await idOf(coordinator.call("create_lane", { backlog_item_id: itemId, name: "Other", slug: "lane-b", repo: "example" }));
+    const otherTask = await idOf(coordinator.call("create_task", { lane_id: otherLane, title: "Elsewhere", chat_url: CHAT }));
+
+    expect((await taskPage(slug, "lane-b", otherTask)).task.id).toBe(otherTask);
+    await expectNotFound(`/api/projects/${slug}/lanes/lane-a/tasks/${otherTask}`);
+  });
+
+  it("answers 404 for a task of another project, even under a lane with the same slug", async () => {
+    const projectA = await seedProject();
+    const projectB = await seedProject();
+
+    await expectNotFound(`/api/projects/${projectA.slug}/lanes/lane-a/tasks/${projectB.taskId}`);
+  });
+
+  it("answers 404 for an unknown task, lane or project", async () => {
+    const { slug, taskId } = await seedProject();
+
+    await expectNotFound(`/api/projects/${slug}/lanes/lane-a/tasks/no-such-task`);
+    await expectNotFound(`/api/projects/${slug}/lanes/no-such-lane/tasks/${taskId}`);
+    await expectNotFound(`/api/projects/no-such-project/lanes/lane-a/tasks/${taskId}`);
+  });
+
+  it("answers 401 without a session", async () => {
+    const { slug, taskId } = await seedProject();
+
+    expect((await app.request(`https://cairn.test/api/projects/${slug}/lanes/lane-a/tasks/${taskId}`, {}, testEnv)).status).toBe(401);
   });
 });

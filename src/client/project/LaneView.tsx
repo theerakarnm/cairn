@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import type { LanePage, LanePageTask } from "../../worker/board/shape-project";
 import { ExternalLink } from "../board/ExternalLink";
 import { formatFinishedAt } from "../board/format-date";
 import { useNow } from "../board/use-now";
 import { agoText, LaneKeyLabel, LaneStateBadge, ProgressBar, TaskStatusBadge, WaitingPill } from "./Badges";
+import { taskPath } from "./paths";
 
 type Lane = LanePage["lane"];
 
@@ -95,18 +97,21 @@ function MachinePanel({ lane }: { lane: Lane }) {
   );
 }
 
-function TaskRow({ task }: { task: LanePageTask }) {
+function TaskRow({ to, task }: { to: string; task: LanePageTask }) {
   const { t } = useTranslation();
   return (
-    <li className={`em-task-row ${task.isFlagged ? "em-task-row--waiting" : ""}`}>
-      <span className="em-task-title em-body-s">{task.title}</span>
-      <span className="em-task-checklist em-caption em-subtle">{t("lanePage.noChecklist")}</span>
-      <span className="em-task-badge">{task.isFlagged ? <WaitingPill /> : <TaskStatusBadge status={task.status} />}</span>
+    <li>
+      <Link to={to} className={`em-task-row ${task.isFlagged ? "em-task-row--waiting" : ""}`}>
+        <span className="em-task-title em-body-s">{task.title}</span>
+        <span className="em-task-checklist em-caption em-subtle">{t("lanePage.noChecklist")}</span>
+        <span className="em-task-badge">{task.isFlagged ? <WaitingPill /> : <TaskStatusBadge status={task.status} />}</span>
+      </Link>
     </li>
   );
 }
 
-function Tasks({ tasks }: { tasks: readonly LanePageTask[] }) {
+function Tasks({ page }: { page: LanePage }) {
+  const { tasks } = page;
   const { t } = useTranslation();
   const done = tasks.filter((task) => task.status === "done").length;
   return (
@@ -122,7 +127,7 @@ function Tasks({ tasks }: { tasks: readonly LanePageTask[] }) {
       ) : (
         <ul className="em-card">
           {tasks.map((task) => (
-            <TaskRow key={task.id} task={task} />
+            <TaskRow key={task.id} to={taskPath(page.project.slug, page.lane, task.id)} task={task} />
           ))}
         </ul>
       )}
@@ -139,7 +144,7 @@ export function LaneView({ page }: { page: LanePage }) {
         <RunPanel lane={page.lane} />
         <MachinePanel lane={page.lane} />
       </div>
-      <Tasks tasks={page.tasks} />
+      <Tasks page={page} />
     </>
   );
 }

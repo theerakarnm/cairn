@@ -1,0 +1,157 @@
+import { useTranslation } from "react-i18next";
+import type { TaskPage, TimelineEntry } from "../../worker/board/shape-project";
+import { ChatLink, ExternalLink } from "../board/ExternalLink";
+import { formatFinishedAt } from "../board/format-date";
+import { ProgressBar, TaskStatusBadge, WaitingPill } from "./Badges";
+
+type Task = TaskPage["task"];
+
+const EVENTS = {
+  created: "taskPage.event.created",
+  pr_opened: "taskPage.event.pr_opened",
+  pr_updated: "taskPage.event.pr_updated",
+  updated: "taskPage.event.updated",
+  flag_raised: "taskPage.event.flag_raised",
+  finished: "taskPage.event.finished",
+  cancelled: "taskPage.event.cancelled",
+} as const satisfies Record<TimelineEntry["kind"], string>;
+
+// A newer server may send a kind this client does not know yet.
+function eventLabel(kind: string) {
+  return Object.hasOwn(EVENTS, kind) ? EVENTS[kind as TimelineEntry["kind"]] : "taskPage.event.unknown";
+}
+
+function Arrow() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Head({ task, repo }: { task: Task; repo: string | null }) {
+  const { t } = useTranslation();
+  return (
+    <div className="em-task-head">
+      <div className="em-lane-head em-task-title-block">
+        <div className="em-row">
+          {task.isFlagged && <WaitingPill />}
+          <TaskStatusBadge status={task.status} />
+        </div>
+        <h1 className="em-heading-l">{task.title}</h1>
+        {(task.prUrl !== null || repo !== null) && (
+          <div className="em-meta em-caption em-muted">
+            {task.prUrl !== null && (
+              <ExternalLink url={task.prUrl} label={t("taskPage.prLinkLabel", { title: task.title })} className="em-link">
+                {t("taskPage.prLink")}
+              </ExternalLink>
+            )}
+            {task.prUrl !== null && repo !== null && <span aria-hidden="true">·</span>}
+            {repo !== null && <span className="em-data">{repo}</span>}
+          </div>
+        )}
+      </div>
+      <div className="em-task-actions">
+        <ChatLink url={task.chatUrl} label={t("taskPage.chatLabel", { title: task.title })} className="em-button">
+          {t("taskPage.chat")}
+          <Arrow />
+        </ChatLink>
+        {task.prUrl !== null && (
+          <ExternalLink url={task.prUrl} label={t("taskPage.prButtonLabel", { title: task.title })} className="em-button em-button--secondary">
+            {t("taskPage.prButton")}
+          </ExternalLink>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FlagNote({ flag }: { flag: NonNullable<Task["flag"]> }) {
+  const { t } = useTranslation();
+  return (
+    <div role="note" className="em-flag-note">
+      <span className="em-dot em-dot--signal em-flag-note-dot" aria-hidden="true" />
+      <div className="em-flag-note-body">
+        <strong>{t("taskPage.flagTitle", { time: formatFinishedAt(flag.raisedAt) })}</strong>
+        <p className="em-flag-note-reason">{flag.reason}</p>
+      </div>
+    </div>
+  );
+}
+
+function Description({ description }: { description: string | null }) {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="task-description" className="em-panel em-panel--full">
+      <h2 id="task-description" className="em-heading-s em-thai">
+        {t("taskPage.description")}
+      </h2>
+      {description === null ? <p className="em-caption em-muted">{t("taskPage.descriptionEmpty")}</p> : <p className="em-note-text">{description}</p>}
+    </section>
+  );
+}
+
+// Lane C fills the checklist; until then every task shows the empty state.
+function Checklist() {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="task-checklist" className="em-panel em-panel--wide">
+      <div className="em-checklist-head">
+        <h2 id="task-checklist" className="em-heading-s em-thai">
+          {t("taskPage.checklist")}
+        </h2>
+        <ProgressBar done={0} total={0} />
+        <span className="em-data">{t("taskPage.checklistProgress", { done: 0, total: 0 })}</span>
+      </div>
+      <p className="em-caption em-muted">{t("taskPage.checklistEmpty")}</p>
+    </section>
+  );
+}
+
+function Timeline({ entries, isOpen }: { entries: readonly TimelineEntry[]; isOpen: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="task-timeline" className="em-panel em-panel--sunken em-panel--narrow">
+      <h2 id="task-timeline" className="em-heading-s em-thai">
+        {t("taskPage.timeline")}
+      </h2>
+      <ol className="em-timeline">
+        {entries.map((entry, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: entries never reorder, and two may share a kind and a time
+          <li key={index} className="em-timeline-item">
+            <span className={`em-timeline-dot ${entry.kind === "flag_raised" ? "em-timeline-dot--signal" : ""}`} aria-hidden="true" />
+            <div>
+              <div className="em-body-s em-thai">{t(eventLabel(entry.kind))}</div>
+              <div className="em-caption em-data em-subtle">{formatFinishedAt(entry.at)}</div>
+            </div>
+          </li>
+        ))}
+        {isOpen && (
+          <li className="em-timeline-item">
+            <span className="em-timeline-dot em-timeline-dot--pending" aria-hidden="true" />
+            <div>
+              <div className="em-body-s em-thai em-subtle">{t("taskPage.event.finished")}</div>
+              <div className="em-caption em-subtle">{t("taskPage.notFinished")}</div>
+            </div>
+          </li>
+        )}
+      </ol>
+    </section>
+  );
+}
+
+/** One task: its status and links, the flag waiting on the owner, what it is for, its checklist and its history. */
+export function TaskView({ page }: { page: TaskPage }) {
+  const { task } = page;
+  return (
+    <>
+      <Head task={task} repo={page.repo} />
+      {task.flag !== null && <FlagNote flag={task.flag} />}
+      <Description description={task.description} />
+      <div className="em-panels">
+        <Checklist />
+        <Timeline entries={page.timeline} isOpen={task.status === "in_progress" || task.status === "pr_open"} />
+      </div>
+    </>
+  );
+}

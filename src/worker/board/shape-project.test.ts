@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LaneState } from "../db/lane-states";
-import type { LanePageRows, ProjectPageRows } from "../db/project-page";
-import { shapeLanePage, shapeProjectPage } from "./shape-project";
+import type { LanePageRows, ProjectPageRows, TaskPageRows } from "../db/project-page";
+import { shapeLanePage, shapeProjectPage, shapeTaskPage } from "./shape-project";
 
 type ItemRow = ProjectPageRows["backlogItems"][number];
 type LaneRow = ProjectPageRows["lanes"][number];
@@ -238,5 +238,109 @@ describe("lane page", () => {
       "worktreePath",
     ]);
     expect(page.tasks).toEqual([{ id: "t1", title: "Task t1", status: "in_progress", prUrl: null, isFlagged: false }]);
+  });
+});
+
+describe("task page", () => {
+  type TaskFields = TaskPageRows["task"];
+
+  const taskFields = (over: Partial<TaskFields> = {}): TaskFields => ({
+    id: "t1",
+    title: "Task t1",
+    status: "in_progress",
+    description: "Use the staging key",
+    prUrl: null,
+    chatUrl: "https://chat.example.com/1",
+    flagReason: null,
+    flagRaisedAt: null,
+    movedAt: 10,
+    createdAt: 10,
+    finishedAt: null,
+    ...over,
+  });
+
+  const shapeTask = (over: Partial<TaskPageRows>) =>
+    shapeTaskPage({
+      project: PROJECT,
+      feature: { id: "f1", title: "Item f1" },
+      lane: { id: "l1", slug: "lane-a", name: "Lane A", repo: "example" },
+      task: taskFields(),
+      events: [],
+      ...over,
+    });
+
+  const kindsAndTimes = (page: ReturnType<typeof shapeTask>) => page.timeline.map((entry) => [entry.kind, entry.at]);
+
+  it("sends exactly the fields the page shows", () => {
+    const page = shapeTask({ task: taskFields({ ...flag(30, "Set the token") }), events: [{ kind: "created", at: 10 }] });
+
+    expect(page).toEqual({
+      project: PROJECT,
+      feature: { id: "f1", title: "Item f1" },
+      lane: { id: "l1", slug: "lane-a", name: "Lane A" },
+      repo: "example",
+      task: {
+        id: "t1",
+        title: "Task t1",
+        status: "in_progress",
+        description: "Use the staging key",
+        prUrl: null,
+        chatUrl: "https://chat.example.com/1",
+        isFlagged: true,
+        flag: { reason: "Set the token", raisedAt: 30 },
+        createdAt: 10,
+        finishedAt: null,
+      },
+      timeline: [
+        { kind: "created", at: 10 },
+        { kind: "flag_raised", at: 30 },
+      ],
+    });
+  });
+
+  it("shows when a task from before the events was created, beside the events it does have", () => {
+    const page = shapeTask({ task: taskFields({ status: "pr_open", createdAt: 5, movedAt: 20 }), events: [{ kind: "pr_opened", at: 20 }] });
+
+    expect(kindsAndTimes(page)).toEqual([
+      ["created", 5],
+      ["pr_opened", 20],
+    ]);
+  });
+
+  it("fills in the move of a task with no events from its stored times", () => {
+    expect(kindsAndTimes(shapeTask({ task: taskFields({ status: "pr_open", createdAt: 5, movedAt: 20 }) }))).toEqual([
+      ["created", 5],
+      ["pr_opened", 20],
+    ]);
+    expect(kindsAndTimes(shapeTask({ task: taskFields({ status: "done", createdAt: 5, movedAt: 30, finishedAt: 30 }) }))).toEqual([
+      ["created", 5],
+      ["finished", 30],
+    ]);
+    expect(kindsAndTimes(shapeTask({ task: taskFields({ status: "cancelled", createdAt: 5, movedAt: 30, finishedAt: 30 }) }))).toEqual([
+      ["created", 5],
+      ["cancelled", 30],
+    ]);
+  });
+
+  it("does not repeat a move that has its event, and keeps the event order on equal times", () => {
+    const page = shapeTask({
+      task: taskFields({ status: "done", createdAt: 5, movedAt: 40, finishedAt: 40, ...flag(15) }),
+      events: [
+        { kind: "created", at: 5 },
+        { kind: "updated", at: 20 },
+        { kind: "pr_opened", at: 20 },
+        { kind: "pr_updated", at: 30 },
+        { kind: "finished", at: 40 },
+      ],
+    });
+
+    expect(kindsAndTimes(page)).toEqual([
+      ["created", 5],
+      ["flag_raised", 15],
+      ["updated", 20],
+      ["pr_opened", 20],
+      ["pr_updated", 30],
+      ["finished", 40],
+    ]);
   });
 });

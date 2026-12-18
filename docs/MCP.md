@@ -32,7 +32,8 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 | `pause_for_limit(lane_id, commit_sha, notes, dirty_files, unpushed_commits, resume_after?)` | | | | yes |
 | `close_lane(lane_id, outcome, pr_url?, dirty_files, unpushed_commits)` | | | yes | yes |
 | `worktree_deleted(lane_id)` | | | | yes |
-| `create_task(lane_id, title, chat_url)` | | | yes | |
+| `create_task(lane_id, title, chat_url, description?)` | | | yes | |
+| `update_task(task_id, title?, description?)` | | | yes | |
 | `open_pr(task_id, pr_url)` | | | yes | |
 | `finish_task(task_id)`, `cancel_task(task_id)` | | | yes | |
 | `raise_flag(target, reason, chat_url)` | yes | yes | yes | |
@@ -48,6 +49,12 @@ A role that may not call a tool does not see it. For that role the tool is unkno
 - `raise_flag` answers `raised` or `already_raised`. An existing flag and its reason are never overwritten.
 - Only `raised` sends the owner a web push. The tool answers without waiting for it, and a failed push never changes the answer.
 - Finishing or cancelling a task does not clear its flag.
+- `update_task` changes the title, the description or both, on a task of any status. At least one of them is required.
+  It answers `updated`, or `unchanged` when nothing differs.
+  A blank or null `description` clears it.
+- Every task change writes one event: `created` (`create_task`), `pr_opened` and `pr_updated` (`open_pr`), `finished`, `cancelled`, and `updated` (`update_task`).
+  A call that changes nothing, a conflict and a `not_found` write no event.
+  The note of an `updated` event names the changed fields, such as `title,description`, never their text.
 - `get_project` lists backlog items without spec text, lanes, and the tasks that are open or flagged. `get_backlog_item` includes the spec text.
 
 ### Lane and task reads
@@ -57,7 +64,9 @@ A lane or task of another project answers `not_found`, exactly as an id that doe
 - `list_lanes` answers `{ lanes, truncated }`: the project's lanes, newest first, with the same fields as the lanes of `get_project`.
   `limit` defaults to 50 and may be 1 to 200. `truncated` is true when the project has more lanes than were listed.
 - `get_lane` answers `{ lane, tasks }`: the lane and all its tasks, finished and cancelled ones included, oldest first.
-- `get_task` answers the task with the same fields as the tasks of `get_project`, its flag included.
+- `get_task` answers the task with the same fields as the tasks of `get_project`, its flag included, plus `description` and `events`.
+  `events` is a list of `{ kind, at, actor_role, note }`, oldest first. A task made before events existed has none for its earlier changes.
+  The tasks of `get_project` and `get_lane` have no `description` and no `events`.
 
 ### Lane run tools
 The lane stores the worktree facts. Cairn never reads git or the disk: the engineer reports them.
@@ -102,7 +111,7 @@ Refusals are tool errors with a stable code and, for a conflict, the facts the b
 - `internal_error` for an unexpected failure.
 
 ### Limits
-- Names 100, titles 200, flag reasons 500, specs 20000 characters.
+- Names 100, titles 200, flag reasons 500, task descriptions 10000, specs 20000 characters.
 - Chat links are https URLs (with no user name or password) or `openmausbot://thread/<thread uuid>?bot=<bot uuid>`, and PR links are https URLs (with no user name or password).
   Both are at most 2048 characters.
 - Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 64 characters.

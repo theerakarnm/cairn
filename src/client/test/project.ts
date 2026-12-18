@@ -1,4 +1,4 @@
-import type { Feature, LanePage, LanePageTask, LaneSummary, ProjectPage } from "../../worker/board/shape-project";
+import type { Feature, LanePage, LanePageTask, LaneSummary, ProjectPage, TaskPage } from "../../worker/board/shape-project";
 import { answer } from "./fake-api";
 
 export const laneSummary = (id: string, over: Partial<LaneSummary> = {}): LaneSummary => ({
@@ -69,10 +69,36 @@ export const lanePage = (over: Partial<LanePage> = {}, lane: Partial<LanePage["l
   ...over,
 });
 
+export const taskPage = (over: Partial<TaskPage> = {}, task: Partial<TaskPage["task"]> = {}): TaskPage => ({
+  project: { id: "p1", name: "Khon", slug: "khon" },
+  feature: { id: "f1", title: "Detector hardening" },
+  lane: { id: "l1", slug: "h-2", name: "Merge approved detector branches" },
+  repo: "example/khon",
+  task: {
+    id: "t1",
+    title: "Set the CI secret",
+    status: "in_progress",
+    description: null,
+    prUrl: null,
+    chatUrl: "https://chat.example.com/thread/1",
+    isFlagged: false,
+    flag: null,
+    createdAt: 1_700_000_000_000,
+    finishedAt: null,
+    ...task,
+  },
+  timeline: [{ kind: "created", at: 1_700_000_000_000 }],
+  ...over,
+});
+
 export function answerProject(page: ProjectPage) {
   answer("GET /api/projects/:project", page);
 }
 
 export function answerLane(page: LanePage) {
   answer("GET /api/projects/:project/lanes/:lane", page);
+}
+
+export function answerTask(page: TaskPage) {
+  answer("GET /api/projects/:project/lanes/:lane/tasks/:task", page);
 }

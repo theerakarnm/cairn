@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { LanePage, ProjectPage } from "../../worker/board/shape-project";
+import type { LanePage, ProjectPage, TaskPage } from "../../worker/board/shape-project";
 import { api } from "../api/client";
 import { readJson } from "../api/request-error";
 import { meQuery } from "../auth/use-me";
@@ -14,6 +14,11 @@ async function fetchProjectPage(projectSlug: string): Promise<ProjectPage> {
 async function fetchLanePage(projectSlug: string, laneKey: string): Promise<LanePage> {
   const param = { project: encodeURIComponent(projectSlug), lane: encodeURIComponent(laneKey) };
   return readJson(await api.api.projects[":project"].lanes[":lane"].$get({ param }));
+}
+
+async function fetchTaskPage(projectSlug: string, laneKey: string, taskId: string): Promise<TaskPage> {
+  const param = { project: encodeURIComponent(projectSlug), lane: encodeURIComponent(laneKey), task: encodeURIComponent(taskId) };
+  return readJson(await api.api.projects[":project"].lanes[":lane"].tasks[":task"].$get({ param }));
 }
 
 /** Kept fresh like the board. */
@@ -36,5 +41,10 @@ export function useProjectPage(projectSlug: string) {
 
 export function useLanePage(projectSlug: string, laneKey: string) {
   const query = useQuery({ queryKey: ["lane", projectSlug, laneKey], queryFn: () => fetchLanePage(projectSlug, laneKey), ...POLLING });
+  return { ...query, signedOut: useSignedOut(query.error) };
+}
+
+export function useTaskPage(projectSlug: string, laneKey: string, taskId: string) {
+  const query = useQuery({ queryKey: ["task", projectSlug, laneKey, taskId], queryFn: () => fetchTaskPage(projectSlug, laneKey, taskId), ...POLLING });
   return { ...query, signedOut: useSignedOut(query.error) };
 }
