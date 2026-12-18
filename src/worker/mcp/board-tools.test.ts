@@ -148,6 +148,28 @@ describe("front desk and BA writes", () => {
     expect(again.data).toEqual({ error: { code: "conflict", message: "A project with this slug already exists" } });
   });
 
+  it("creates a project with its GitHub repo in lowercase, rejecting a repo another project has", async () => {
+    const frontDesk = await bot("front_desk");
+    const repo = unique("Example-Owner/Example-Repo");
+    const id = await idOf(frontDesk.call("create_project", { name: "Linked", slug: unique("example-linked"), repo }));
+
+    const { projects } = (await frontDesk.call("list_projects")).data as { projects: { id: string; repo: string | null }[] };
+    expect(projects.find((project) => project.id === id)?.repo).toBe(repo.toLowerCase());
+
+    const again = await frontDesk.call("create_project", { name: "Second", slug: unique("example-second"), repo: repo.toUpperCase() });
+    expect(again.data).toEqual({ error: { code: "conflict", message: "repo_taken" } });
+    const after = (await frontDesk.call("list_projects")).data as { projects: unknown[] };
+    expect(after.projects).toHaveLength(projects.length);
+  });
+
+  it("creates a project with no repo when none is sent", async () => {
+    const frontDesk = await bot("front_desk");
+    const id = await idOf(frontDesk.call("create_project", { name: "Unlinked", slug: unique("example-unlinked") }));
+
+    const { projects } = (await frontDesk.call("list_projects")).data as { projects: { id: string; repo: string | null }[] };
+    expect(projects.find((project) => project.id === id)?.repo).toBeNull();
+  });
+
   it("creates a backlog item in the queue, and answers not_found for an unknown project", async () => {
     const world = await buildWorld();
     const id = await idOf(world.frontDesk.call("create_backlog_item", { project_id: world.projectA, title: "  Padded title ", chat_url: CHAT }));
@@ -397,6 +419,11 @@ describe("input limits", () => {
     ["a slug with a double dash", "create_project", { name: "x", slug: "ex--ample" }],
     ["a slug over 64 characters", "create_project", { name: "x", slug: long(65) }],
     ["an unknown argument", "create_project", { name: "x", slug: "example-slug", admin: true }],
+    ["a repo with no owner", "create_project", { name: "x", slug: "example-slug", repo: "example-repo" }],
+    ["a repo with two slashes", "create_project", { name: "x", slug: "example-slug", repo: "example-owner/example/repo" }],
+    ["a repo owner that starts with a dash", "create_project", { name: "x", slug: "example-slug", repo: "-owner/example-repo" }],
+    ["a repo named ..", "create_project", { name: "x", slug: "example-slug", repo: "example-owner/.." }],
+    ["a repo given as a URL", "create_project", { name: "x", slug: "example-slug", repo: "https://github.com/example-owner/example-repo" }],
   ])("refuses %s and creates no project", async (_label, tool, args) => {
     const frontDesk = await bot("front_desk");
     const before = (await frontDesk.call("list_projects")).data;

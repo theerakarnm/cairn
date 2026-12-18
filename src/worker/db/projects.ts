@@ -4,16 +4,19 @@ import type { Db } from "./client";
 import { backlogItems, lanes, projects, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
 
-export type CreateProjectResult = { outcome: "created"; id: string } | { outcome: "slug_taken" };
+export type CreateProjectResult = { outcome: "created"; id: string } | { outcome: "slug_taken" } | { outcome: "repo_taken" };
 
-export async function createProject(db: Db, input: { name: string; slug: string }): Promise<CreateProjectResult> {
+/** `repo` is lowercase `owner/name`. When the insert hits a unique column, one read tells which one. */
+export async function createProject(db: Db, input: { name: string; slug: string; repo?: string }): Promise<CreateProjectResult> {
   const id = uuidv7();
   const inserted = await db
     .insert(projects)
     .values({ id, ...input, createdAt: Date.now() })
-    .onConflictDoNothing({ target: projects.slug })
+    .onConflictDoNothing()
     .returning({ id: projects.id });
-  return inserted.length === 1 ? { outcome: "created", id } : { outcome: "slug_taken" };
+  if (inserted.length === 1) return { outcome: "created", id };
+  const [sameSlug] = await db.select({ id: projects.id }).from(projects).where(eq(projects.slug, input.slug));
+  return sameSlug ? { outcome: "slug_taken" } : { outcome: "repo_taken" };
 }
 
 export function listProjects(db: Db, scope: Scope) {

@@ -5,10 +5,10 @@ function flagView({ flagReason, flagChatUrl, flagRaisedAt }: FlagFields) {
   return { reason: flagReason, chat_url: flagChatUrl, raised_at: flagRaisedAt };
 }
 
-type ProjectRow = { id: string; name: string; slug: string; createdAt: number };
+type ProjectRow = { id: string; name: string; slug: string; repo: string | null; createdAt: number };
 
 export function projectView(row: ProjectRow) {
-  return { id: row.id, name: row.name, slug: row.slug, created_at: row.createdAt };
+  return { id: row.id, name: row.name, slug: row.slug, repo: row.repo, created_at: row.createdAt };
 }
 
 type BacklogItemRow = FlagFields & {

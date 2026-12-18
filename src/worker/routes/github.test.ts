@@ -24,15 +24,13 @@ async function sendGithub(event: string, payload: unknown, { deliveryId = crypto
   return app.request(WEBHOOK_URL, { method: "POST", headers, body }, bindings);
 }
 
-/** A project made by the front desk and linked to its own made-up repo. */
+/** A project the front desk made with its own made-up repo, written in GitHub's mixed case. */
 async function linkedProject() {
   const slug = unique("example-github");
-  const frontDesk = await connectMcp(await issueToken(unique("example-front-desk"), "front_desk"));
-  const created = await frontDesk.call("create_project", { name: "Example", slug });
-  const projectId = String(created.data.id);
   const fullName = `Example-Owner/${slug}`;
-  await env.DB.prepare("UPDATE projects SET repo = ?1 WHERE id = ?2").bind(fullName.toLowerCase(), projectId).run();
-  return { projectId, slug, fullName };
+  const frontDesk = await connectMcp(await issueToken(unique("example-front-desk"), "front_desk"));
+  const created = await frontDesk.call("create_project", { name: "Example", slug, repo: fullName });
+  return { projectId: String(created.data.id), slug, fullName };
 }
 
 type Project = Awaited<ReturnType<typeof linkedProject>>;

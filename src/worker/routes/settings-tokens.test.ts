@@ -96,7 +96,7 @@ describe("POST /api/settings/tokens", () => {
     expect(issued.warning).toBeNull();
     expect(issued.token).toMatchObject({ role: "coordinator", projects: [project], revokedAt: null });
     const bot = await connectMcp(issued.plainToken);
-    expect((await bot.call("list_projects")).data).toEqual({ projects: [{ ...project, created_at: expect.any(Number) }] });
+    expect((await bot.call("list_projects")).data).toEqual({ projects: [{ ...project, repo: null, created_at: expect.any(Number) }] });
     expect((await bot.call("get_project", { project_id: other.id })).data).toEqual(NOT_FOUND);
     expect(await bot.toolNames()).toEqual(toolsOf("coordinator"));
   });
