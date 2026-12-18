@@ -1,5 +1,6 @@
 import { and, eq, gte, inArray, isNotNull, isNull, max, or } from "drizzle-orm";
 import type { Db } from "./client";
+import { lastRunStartedAt } from "./lane-runs";
 import { backlogItems, laneRunLog, lanes, projects, runner, tasks } from "./schema";
 import { inScope, type Scope } from "./scope";
 
@@ -9,7 +10,7 @@ import { inScope, type Scope } from "./scope";
  */
 export async function readOverviewRows(db: Db, scope: Scope, doneSince: number) {
   const [projectRows, itemRows, laneRows, taskRows, activityRows, doneRows, runnerRows, openRunRows] = await db.batch([
-    db.select({ id: projects.id, name: projects.name, slug: projects.slug }).from(projects).where(inScope(scope, projects.id)),
+    db.select({ id: projects.id, name: projects.name, slug: projects.slug, repo: projects.repo }).from(projects).where(inScope(scope, projects.id)),
     db
       .select({
         id: backlogItems.id,
@@ -34,6 +35,7 @@ export async function readOverviewRows(db: Db, scope: Scope, doneSince: number) 
         repo: lanes.repo,
         state: lanes.state,
         stateAt: lanes.stateAt,
+        lastRunStartedAt: lastRunStartedAt(db),
         lastWipAt: lanes.lastWipAt,
         unpushedCommits: lanes.unpushedCommits,
       })

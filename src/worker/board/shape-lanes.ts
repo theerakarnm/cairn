@@ -5,8 +5,15 @@ type LaneRow = LaneRows["lanes"][number];
 type RunnerRow = NonNullable<LaneRows["runner"]>;
 type RunRow = LaneRows["runLog"][number];
 
-/** What the stale rule reads of a lane and of the run lock. */
-export type StaleLaneFacts = { id: string; state: LaneState | null; lastWipAt: number | null; unpushedCommits: number | null };
+/** What the stale rule reads of a lane and of the run lock. `lastRunStartedAt` is the start of the lane's latest run, open or ended. */
+export type StaleLaneFacts = {
+  id: string;
+  state: LaneState | null;
+  stateAt: number | null;
+  lastRunStartedAt: number | null;
+  lastWipAt: number | null;
+  unpushedCommits: number | null;
+};
 export type LeaseFacts = { laneId: string | null; leaseExpiresAt: number | null };
 
 export const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
@@ -58,8 +65,9 @@ export type LanesPage = { banner: Banner; paused: PausedLane[]; deletable: Delet
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** The repo a lane shows is its project's own, else the one the lane stores. */
 function identity(lane: LaneRow): Identity {
-  return { laneId: lane.id, laneName: lane.name, projectName: lane.projectName, repo: lane.repo };
+  return { laneId: lane.id, laneName: lane.name, projectName: lane.projectName, repo: lane.projectRepo ?? lane.repo };
 }
 
 function stateTime(lane: LaneRow) {
@@ -88,7 +96,7 @@ function banner(rows: LaneRows, now: number): Banner {
     kind: "running",
     laneName: holder.name,
     projectName: holder.projectName,
-    repo: holder.repo,
+    repo: identity(holder).repo,
     worktreePath: holder.worktreePath,
     leaseExpiresAt: runner.leaseExpiresAt,
     model: run?.model ?? null,
@@ -121,14 +129,23 @@ function deletable(rows: LaneRows, now: number): DeletableLane[] {
   return closed.sort((a, b) => b.closedAt - a.closedAt || compareText(a.laneId, b.laneId));
 }
 
+/**
+ * A claim sets a lane running and opens its run at the same instant. The GitHub webhook sets a lane running with no run,
+ * so a lane whose latest run started before its state changed, or that has no run, was not started by a claim.
+ */
+function isClaimedRun(lane: StaleLaneFacts) {
+  return lane.lastRunStartedAt !== null && (lane.stateAt === null || lane.lastRunStartedAt >= lane.stateAt);
+}
+
 function staleReason(lane: StaleLaneFacts, runner: LeaseFacts | null, now: number): StaleLane["reason"] | null {
-  if (lane.state === "running") return holdsLease(runner, lane.id, now) ? null : "run_expired";
+  // Only a claimed run has a lease that can run out.
+  if (lane.state === "running") return holdsLease(runner, lane.id, now) || !isClaimedRun(lane) ? null : "run_expired";
   const waiting = lane.state === "idle" || lane.state === "paused_usage_limit";
   if (!waiting || lane.unpushedCommits === null || lane.unpushedCommits <= 0) return null;
   return lane.lastWipAt === null || now - lane.lastWipAt >= STALE_AFTER_MS ? "unpushed_old" : null;
 }
 
-/** The one stale rule every page uses: a run whose lease is gone, or a waiting lane with unpushed commits a day old. Pure. */
+/** The one stale rule every page uses: a claimed run whose lease is gone, or a waiting lane with unpushed commits a day old. Pure. */
 export function isStale(lane: StaleLaneFacts, runner: LeaseFacts | null, now: number) {
   return staleReason(lane, runner, now) !== null;
 }

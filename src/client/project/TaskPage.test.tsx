@@ -221,8 +221,29 @@ describe("task page content", () => {
     ]);
   });
 
+  it("marks the moves GitHub made, and names no one for other writers or a role it does not know", async () => {
+    const timeline = [
+      { kind: "created", at: AT, actorRole: "github" },
+      { kind: "pr_opened", at: AT + HOUR, actorRole: "coordinator" },
+      { kind: "pr_updated", at: AT + 2 * HOUR, actorRole: "release_bot" },
+      { kind: "finished", at: AT + 3 * HOUR, actorRole: "github" },
+    ] as unknown as TimelineEntry[];
+    answerTask(taskPage({ timeline }, { status: "done", finishedAt: AT + 3 * HOUR }));
+    await openPage("/p/khon/l/h-2/t/t1");
+
+    const items = (await screen.findByRole("region", { name: th.taskPage.timeline })).querySelectorAll("li");
+    expect([...items].map((item) => item.textContent)).toEqual([
+      `${th.taskPage.event.created}${AT_TEXT}${th.taskPage.actor.github}`,
+      `${th.taskPage.event.pr_opened}15 พ.ย. 2566 06:13`,
+      `${th.taskPage.event.pr_updated}15 พ.ย. 2566 07:13`,
+      `${th.taskPage.event.finished}15 พ.ย. 2566 08:13${th.taskPage.actor.github}`,
+    ]);
+    expect(document.body.textContent).not.toContain("release_bot");
+    expect(document.body.textContent).not.toContain("coordinator");
+  });
+
   it("ends the timeline at the finish of a done task", async () => {
-    answerTask(taskPage({ timeline: [{ kind: "created", at: AT }, { kind: "finished", at: AT + HOUR }] }, { status: "done", finishedAt: AT + HOUR }));
+    answerTask(taskPage({ timeline: [{ kind: "created", at: AT, actorRole: "coordinator" }, { kind: "finished", at: AT + HOUR, actorRole: "coordinator" }] }, { status: "done", finishedAt: AT + HOUR }));
     await openPage("/p/khon/l/h-2/t/t1");
 
     const items = (await screen.findByRole("region", { name: th.taskPage.timeline })).querySelectorAll("li");

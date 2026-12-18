@@ -15,6 +15,7 @@ describe("D1 migrations", () => {
     expect(appTables.sort()).toEqual([
       "account",
       "backlog_items",
+      "github_deliveries",
       "lane_run_log",
       "lanes",
       "projects",
@@ -54,6 +55,8 @@ describe("D1 migrations", () => {
         "writer_tokens_active_name_unique",
         "writer_tokens_token_hash_unique",
         "projects_slug_unique",
+        "projects_repo_unique",
+        "lanes_repo_branch_idx",
       ]),
     );
   });
@@ -143,6 +146,27 @@ describe("board table constraints", () => {
 
     await expect(insertEvent(task?.id ?? "").run()).resolves.toBeDefined();
     await expect(insertEvent("missing").run()).rejects.toThrow();
+  });
+
+  it("let many projects have no repo but no two projects share one", async () => {
+    const insertProject = (repo: string | null) =>
+      env.DB.prepare("INSERT INTO projects (id, name, slug, created_at, repo) VALUES (?1, 'Example', ?1, ?2, ?3)").bind(crypto.randomUUID(), now, repo);
+    const repo = `example-owner/${crypto.randomUUID()}`;
+
+    await expect(insertProject(null).run()).resolves.toBeDefined();
+    await expect(insertProject(null).run()).resolves.toBeDefined();
+    await expect(insertProject(repo).run()).resolves.toBeDefined();
+    await expect(insertProject(repo).run()).rejects.toThrow();
+  });
+
+  it("refuse a GitHub delivery id that was already stored, and a delivery stored without its outcome", async () => {
+    const insertDelivery = (id: string) =>
+      env.DB.prepare("INSERT INTO github_deliveries (id, received_at, outcome, reason) VALUES (?1, ?2, 'ignored', 'task_done')").bind(id, now);
+    const id = crypto.randomUUID();
+
+    await expect(insertDelivery(id).run()).resolves.toBeDefined();
+    await expect(insertDelivery(id).run()).rejects.toThrow();
+    await expect(env.DB.prepare("INSERT INTO github_deliveries (id, received_at) VALUES (?1, ?2)").bind(crypto.randomUUID(), now).run()).rejects.toThrow();
   });
 
   it("refuse a flag with only some of its fields", async () => {

@@ -14,7 +14,7 @@ const MIDNIGHT = Date.UTC(2027, 0, 14, 17);
 const NOW = MIDNIGHT + 2 * HOUR;
 const CHAT = "https://chat.example.com/room/1";
 
-const PROJECT = { id: "p1", name: "Alpha", slug: "alpha" };
+const PROJECT = { id: "p1", name: "Alpha", slug: "alpha", repo: null };
 
 const item = (id: string, over: Partial<ItemRow> = {}): ItemRow => ({
   id,
@@ -38,6 +38,7 @@ const lane = (id: string, over: Partial<LaneRow> = {}): LaneRow => ({
   repo: "example",
   state: "idle",
   stateAt: 1000,
+  lastRunStartedAt: 1000,
   lastWipAt: null,
   unpushedCommits: 0,
   ...over,
@@ -100,7 +101,7 @@ describe("project counts and items", () => {
   it("links an item to its project page and a task to its task page, each segment encoded", () => {
     const page = shapeOverview(
       {
-        projects: [{ id: "p1", name: "Alpha", slug: "al pha" }],
+        projects: [{ id: "p1", name: "Alpha", slug: "al pha", repo: null }],
         backlogItems: [item("q1")],
         lanes: [lane("a", { slug: null, id: "a/b" })],
         tasks: [task("t 1", { laneId: "a/b" })],
@@ -120,7 +121,7 @@ describe("project counts and items", () => {
 
   it("orders projects by name, and takes the last activity from items, lanes and the latest task move", () => {
     const page = shape({
-      projects: [PROJECT, { id: "p0", name: "Zulu", slug: "zulu" }, { id: "p2", name: "Beta", slug: "beta" }],
+      projects: [PROJECT, { id: "p0", name: "Zulu", slug: "zulu", repo: null }, { id: "p2", name: "Beta", slug: "beta", repo: null }],
       backlogItems: [item("q1", { movedAt: 10 })],
       lanes: [lane("a", { stateAt: 20, lastWipAt: 30 })],
       lastTaskMoves: [{ projectId: "p1", movedAt: 40 }],
@@ -191,6 +192,34 @@ describe("waiting", () => {
       path: "/p/alpha/l/lane-a/t/t1",
     });
     expect(page.waiting[1]).toMatchObject({ kind: "backlog_item", laneName: null, path: "/p/alpha" });
+  });
+});
+
+describe("repos", () => {
+  const linked = { ...PROJECT, repo: "example-org/alpha" };
+
+  it("shows the project's own repo in place of its lanes' repos", () => {
+    const page = shape({ projects: [linked], lanes: [lane("a", { repo: "zeta" }), lane("b", { repo: "alpha" })] });
+
+    expect(project(page).repos).toEqual(["example-org/alpha"]);
+  });
+
+  it("falls back to its lanes' repos, once each and sorted, when the project has none", () => {
+    const page = shape({ lanes: [lane("a", { repo: "zeta" }), lane("b", { repo: null }), lane("c", { repo: "alpha" }), lane("d", { repo: "zeta" })] });
+
+    expect(project(page).repos).toEqual(["alpha", "zeta"]);
+    expect(project(shape({})).repos).toEqual([]);
+  });
+
+  it("names the project's repo for the running and paused lanes, else the lane's own", () => {
+    const lanes = [lane("a", { state: "running" }), lane("b", { state: "paused_usage_limit", repo: null })];
+    const live = { laneId: "a", leaseExpiresAt: NOW + HOUR, blockedUntil: null };
+
+    const page = shape({ projects: [linked], lanes, runner: live });
+    expect([page.running?.repo, page.paused[0]?.repo]).toEqual(["example-org/alpha", "example-org/alpha"]);
+
+    const unlinked = shape({ lanes, runner: live });
+    expect([unlinked.running?.repo, unlinked.paused[0]?.repo]).toEqual(["example", null]);
   });
 });
 

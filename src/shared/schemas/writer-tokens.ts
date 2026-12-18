@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SettingsProject } from "./project-repo";
 import { isBoundRole, WRITER_ROLES, WRITER_TOKEN_NAME_PATTERN, type WriterRole } from "../writer-roles";
 
 const MAX_PROJECTS = 200;
@@ -36,7 +37,7 @@ export type WriterTokenView = {
   revokedAt: number | null;
 };
 
-export type WriterTokenList = { active: WriterTokenView[]; revoked: WriterTokenView[]; projects: WriterTokenProject[] };
+export type WriterTokenList = { active: WriterTokenView[]; revoked: WriterTokenView[]; projects: SettingsProject[] };
 
 /** `plainToken` is shown once and cannot be read again. "unbound" marks a coordinator or engineer with no projects yet. */
 export type IssueWriterTokenResult = { token: WriterTokenView; plainToken: string; warning: "unbound" | null };

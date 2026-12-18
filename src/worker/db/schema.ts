@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import { WRITER_ROLES } from "../../shared/writer-roles";
+import { EVENT_ACTOR_ROLES, WRITER_ROLES } from "../../shared/writer-roles";
 import { user } from "./auth-schema";
 import { LANE_STATES, RUN_END_REASONS } from "./lane-states";
 import { TASK_EVENT_KINDS, TASK_STATUSES } from "./task-moves";
@@ -29,6 +29,8 @@ export const projects = sqliteTable("projects", {
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   createdAt: integer("created_at", { mode: "number" }).notNull(),
+  // The GitHub repo as lowercase `owner/name`, so webhook deliveries find their project. Null until the owner links one.
+  repo: text("repo").unique(),
 });
 
 export const backlogItems = sqliteTable(
@@ -95,6 +97,8 @@ export const lanes = sqliteTable(
     uniqueIndex("lanes_project_slug_unique")
       .on(table.projectId, table.slug)
       .where(sql`${table.slug} IS NOT NULL`),
+    // A GitHub delivery finds its lane by repo and branch.
+    index("lanes_repo_branch_idx").on(table.repo, table.branch),
   ],
 );
 
@@ -176,11 +180,20 @@ export const taskEvents = sqliteTable(
       .references(() => tasks.id),
     kind: text("kind", { enum: TASK_EVENT_KINDS }).notNull(),
     at: integer("at", { mode: "number" }).notNull(),
-    actorRole: text("actor_role", { enum: WRITER_ROLES }).notNull(),
+    actorRole: text("actor_role", { enum: EVENT_ACTOR_ROLES }).notNull(),
     note: text("note"),
   },
   (table) => [index("task_events_task_at_idx").on(table.taskId, table.at)],
 );
+
+// One row per GitHub webhook delivery the board took in, so a redelivery writes nothing. Rows older than 30 days are pruned.
+export const githubDeliveries = sqliteTable("github_deliveries", {
+  id: text("id").primaryKey(),
+  receivedAt: integer("received_at", { mode: "number" }).notNull(),
+  outcome: text("outcome", { enum: ["applied", "ignored"] }).notNull(),
+  // Why an ignored delivery wrote nothing to the board; null when it was applied.
+  reason: text("reason"),
+});
 
 // A task's checklist, in position order. Only the coordinator adds or removes items; a tick is never undone.
 export const taskChecklistItems = sqliteTable(

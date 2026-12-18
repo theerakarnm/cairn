@@ -40,7 +40,7 @@ export async function listWriterTokens(db: Db): Promise<WriterTokenList> {
     db.select(TOKEN_COLUMNS).from(writerTokens).where(isNull(writerTokens.revokedAt)).orderBy(desc(writerTokens.createdAt), desc(writerTokens.id)),
     db.select(TOKEN_COLUMNS).from(writerTokens).where(isNotNull(writerTokens.revokedAt)).orderBy(desc(writerTokens.revokedAt), desc(writerTokens.id)),
     selectBindings(db),
-    db.select({ id: projects.id, name: projects.name, slug: projects.slug }).from(projects).orderBy(asc(projects.name), asc(projects.id)),
+    db.select({ id: projects.id, name: projects.name, slug: projects.slug, repo: projects.repo }).from(projects).orderBy(asc(projects.name), asc(projects.id)),
   ]);
   return { active: active.map((row) => toView(row, bindings)), revoked: revoked.map((row) => toView(row, bindings)), projects: everyProject };
 }

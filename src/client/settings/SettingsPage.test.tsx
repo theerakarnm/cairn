@@ -6,14 +6,14 @@ import th from "../i18n/th.json";
 import { formatFinishedAt } from "../lib/format-date";
 import { answer, apiError, lastJsonSentTo, requestsTo, signedOut } from "../test/fake-api";
 import { findPageAlert, openPage } from "../test/render-app";
-import { answerTokens, fakePlainToken, token, tokenList, tokenProject } from "../test/writer-tokens";
+import { answerTokens, fakePlainToken, settingsProject, token, tokenList, tokenProject } from "../test/writer-tokens";
 
 const AT = 1_700_000_000_000;
 const fill = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((result, [name, value]) => result.replace(`{{${name}}}`, String(value)), text);
 const table = (name: string) => screen.findByRole("table", { name });
 const bodyRows = (list: HTMLElement) => within(list).getAllByRole("row").slice(1) as HTMLTableRowElement[];
-const projects = [tokenProject("p1"), tokenProject("p2"), tokenProject("p3")];
+const projects = [settingsProject("p1"), settingsProject("p2"), settingsProject("p3")];
 
 const nameField = () => screen.getByRole("textbox", { name: th.settings.issue.name });
 const roleField = () => screen.getByRole("combobox", { name: th.settings.issue.role });
@@ -425,5 +425,104 @@ describe("revoking a token", () => {
     await waitFor(() => expect(requestsTo("GET /api/settings/tokens")).toHaveLength(2));
     expect(bodyRows(await table(th.settings.revoked.title))[0]?.textContent).toContain("eng");
     expect((await findPageAlert()).textContent).toContain(th.errors.api.CONFLICT);
+  });
+});
+
+describe("a project's GitHub repo", () => {
+  const linked = settingsProject("p1", { repo: "example-org/board" });
+  const unlinked = settingsProject("p2");
+  const reposTable = () => table(th.settings.repos.title);
+  const editButton = (name: string) => screen.getByRole("button", { name: fill(th.settings.repos.buttonLabel, { name }) });
+  const repoField = (name: string) => screen.getByRole("textbox", { name: fill(th.settings.repos.label, { name }) });
+  const save = () => fireEvent.click(screen.getByRole("button", { name: th.settings.repos.save }));
+
+  async function openEditor(project: typeof linked) {
+    await openPage("/settings");
+    await reposTable();
+    fireEvent.click(editButton(project.name));
+    return repoField(project.name);
+  }
+
+  it("lists every project with its repo, and says so when it has none", async () => {
+    answerTokens({ projects: [linked, unlinked] });
+    await openPage("/settings");
+
+    const [first, second] = bodyRows(await reposTable());
+    expect(first?.textContent).toContain("Project p1");
+    expect(first?.textContent).toContain("example-org/board");
+    expect(second?.textContent).toContain("Project p2");
+    expect(second?.textContent).toContain(th.settings.repos.none);
+    expect([...(first?.querySelectorAll("[data-label]") ?? [])].map((cell) => cell.getAttribute("data-label"))).toEqual([
+      th.settings.cols.project,
+      th.settings.cols.repo,
+      th.settings.cols.actions,
+    ]);
+  });
+
+  it("sets a repo, trimmed and in lowercase, then closes the editor and shows the new repo", async () => {
+    answerTokensThen({ projects: [unlinked] }, { projects: [{ ...unlinked, repo: "example-org/new-board" }] });
+    answer("PUT /api/projects/:project/repo", () => ({ ...unlinked, repo: "example-org/new-board" }));
+    const field = await openEditor(unlinked);
+
+    expect(field).toHaveProperty("value", "");
+    expect(screen.queryByRole("button", { name: th.settings.repos.clear })).toBeNull();
+    fireEvent.change(field, { target: { value: "  Example-Org/New-Board " } });
+    save();
+
+    expect(await lastJsonSentTo("PUT /api/projects/project-p2/repo")).toEqual({ repo: "example-org/new-board" });
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: fill(th.settings.repos.label, { name: unlinked.name }) })).toBeNull());
+    await waitFor(() => expect(bodyRows(screen.getByRole("table", { name: th.settings.repos.title }))[0]?.textContent).toContain("example-org/new-board"));
+  });
+
+  it("clears a repo", async () => {
+    answerTokensThen({ projects: [linked] }, { projects: [{ ...linked, repo: null }] });
+    answer("PUT /api/projects/:project/repo", () => ({ ...linked, repo: null }));
+    const field = await openEditor(linked);
+
+    expect(field).toHaveProperty("value", "example-org/board");
+    fireEvent.click(screen.getByRole("button", { name: th.settings.repos.clear }));
+
+    expect(await lastJsonSentTo("PUT /api/projects/project-p1/repo")).toEqual({ repo: null });
+    await waitFor(() => expect(bodyRows(screen.getByRole("table", { name: th.settings.repos.title }))[0]?.textContent).toContain(th.settings.repos.none));
+  });
+
+  it("refuses a repo that is not owner/name in Thai and sends nothing", async () => {
+    answerTokens({ projects: [unlinked] });
+    const field = await openEditor(unlinked);
+
+    fireEvent.change(field, { target: { value: "https://github.com/example-org/board" } });
+    save();
+
+    expect((await findPageAlert()).textContent).toContain(th.settings.repos.invalid);
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(requestsTo("PUT /api/projects/project-p2/repo")).toEqual([]);
+  });
+
+  it("says the repo belongs to another project on 409, and keeps the editor open", async () => {
+    answerTokens({ projects: [unlinked] });
+    answer("PUT /api/projects/:project/repo", apiError(409, "CONFLICT"));
+    const field = await openEditor(unlinked);
+
+    fireEvent.change(field, { target: { value: "example-org/board" } });
+    save();
+
+    const text = (await findPageAlert()).textContent;
+    expect(text).toContain(th.settings.repos.taken);
+    expect(text).not.toContain(th.errors.api.CONFLICT);
+    expect(repoField(unlinked.name)).toHaveProperty("value", "example-org/board");
+  });
+
+  it.each([
+    ["400", apiError(400, "VALIDATION_ERROR"), th.settings.repos.invalid],
+    ["500", apiError(500, "INTERNAL_ERROR"), th.errors.api.INTERNAL_ERROR],
+  ])("shows the Thai text for a %s answer", async (_status, reply, message) => {
+    answerTokens({ projects: [unlinked] });
+    answer("PUT /api/projects/:project/repo", reply);
+    const field = await openEditor(unlinked);
+
+    fireEvent.change(field, { target: { value: "example-org/board" } });
+    save();
+
+    expect((await findPageAlert()).textContent).toContain(message);
   });
 });

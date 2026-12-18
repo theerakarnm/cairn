@@ -15,10 +15,13 @@ const lane = (id: string, over: Partial<LaneRow> = {}): LaneRow => ({
   id,
   name: `lane-${id}`,
   projectName: "Example project",
+  projectRepo: null,
   repo: "example",
   worktreePath: `~/wt/example/${id}`,
   state: "idle",
   stateAt: NOW - 5 * HOUR,
+  // A claim opens its run at the instant it sets the state.
+  lastRunStartedAt: NOW - 5 * HOUR,
   lastWipAt: NOW - HOUR,
   dirtyFiles: 0,
   unpushedCommits: 0,
@@ -55,6 +58,14 @@ describe("banner", () => {
     ["a block and a live lease", [lane("a", { state: "running" })], runner({ laneId: "a", leaseExpiresAt: FUTURE, blockedUntil: FUTURE }), { kind: "blocked", resumeAfter: FUTURE }],
   ])("shows %s", (_name, lanes, theRunner, expected) => {
     expect(shape(lanes, theRunner).banner).toEqual(expected);
+  });
+
+  it("names the project's repo for the lane holding the lock, else the lane's own", () => {
+    const holder = (over: Partial<LaneRow>) => shape([lane("a", { state: "running", ...over })], runner({ laneId: "a", leaseExpiresAt: FUTURE })).banner;
+
+    expect(holder({ projectRepo: "example-org/example" })).toMatchObject({ kind: "running", repo: "example-org/example" });
+    expect(holder({ projectRepo: "example-org/example", repo: null })).toMatchObject({ kind: "running", repo: "example-org/example" });
+    expect(holder({ repo: null })).toMatchObject({ kind: "running", repo: null });
   });
 
   it("fails loudly when the lane holding the lock is not in the rows", () => {
@@ -167,6 +178,22 @@ describe("stale", () => {
     const lanes = [lane("a", { state: "running" }), lane("b", { state: "running" })];
 
     expect(shape(lanes, runner({ laneId: "b", leaseExpiresAt: FUTURE })).stale.map((entry) => entry.laneId)).toEqual(["a"]);
+  });
+
+  it("leaves out a lane GitHub set running, which no claim has run since its state changed", () => {
+    const lanes = [
+      lane("a", { state: "running", stateAt: PAST, lastRunStartedAt: null }),
+      lane("b", { state: "running", stateAt: PAST, lastRunStartedAt: PAST - HOUR }),
+    ];
+
+    expect(shape(lanes).stale).toEqual([]);
+    expect(lanes.map((row) => isStale(row, null, NOW))).toEqual([false, false]);
+  });
+
+  it("lists a claimed run with no lease, also once a later claim on another lane ended it", () => {
+    const lanes = [lane("a", { state: "running", stateAt: PAST, lastRunStartedAt: PAST }), lane("b", { state: "running", stateAt: NOW, lastRunStartedAt: NOW })];
+
+    expect(shape(lanes, runner({ laneId: "b", leaseExpiresAt: FUTURE })).stale.map((entry) => [entry.laneId, entry.reason])).toEqual([["a", "run_expired"]]);
   });
 
   it("lists the oldest checkpoint first, ties by id, falling back to the state time", () => {

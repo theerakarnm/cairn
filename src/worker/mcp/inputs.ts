@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isHttpsLink, isThreadLink, MAX_LINK_LENGTH } from "../../shared/links";
+import { githubRepoSchema } from "../../shared/schemas/project-repo";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const id = z.string().trim().min(1).max(64);
@@ -43,7 +44,7 @@ export const LIST_LANES_LIMIT = { default: 50, max: 200 } as const;
 
 /** Tool arguments by tool name. Unknown arguments are refused. */
 export const TOOL_INPUTS = {
-  create_project: z.strictObject({ name: text(100), slug: pathSegment }),
+  create_project: z.strictObject({ name: text(100), slug: pathSegment, repo: githubRepoSchema.optional() }),
   create_backlog_item: z.strictObject({ project_id: id, title: text(200), chat_url: chatUrl }),
   write_spec: z.strictObject({ backlog_item_id: id, spec: text(20000) }),
   create_lane: z.strictObject({ backlog_item_id: id, name: text(100), slug: pathSegment, repo: pathSegment, branch: branch.optional() }),

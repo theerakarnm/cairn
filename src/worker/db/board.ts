@@ -3,6 +3,7 @@ import { backlogItems, laneRunLog, lanes, projects, runner, tasks } from "./sche
 import { eq, and, desc, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import type { DayBounds } from "../board/bangkok-day";
 import type { Db } from "./client";
+import { lastRunStartedAt } from "./lane-runs";
 import { inScope, type Scope } from "./scope";
 
 /** Everything the board shows, as stored. The spec text is never selected. */
@@ -72,6 +73,7 @@ export async function readLaneRows(db: Db, scope: Scope, today: DayBounds) {
         worktreePath: lanes.worktreePath,
         state: lanes.state,
         stateAt: lanes.stateAt,
+        lastRunStartedAt: lastRunStartedAt(db),
         lastWipAt: lanes.lastWipAt,
         dirtyFiles: lanes.dirtyFiles,
         unpushedCommits: lanes.unpushedCommits,
@@ -79,7 +81,7 @@ export async function readLaneRows(db: Db, scope: Scope, today: DayBounds) {
       })
       .from(lanes)
       .where(and(inArray(lanes.state, LANE_PAGE_STATES), isNull(lanes.worktreeDeletedAt), inScope(scope, lanes.projectId))),
-    db.select({ id: projects.id, name: projects.name }).from(projects).where(inScope(scope, projects.id)),
+    db.select({ id: projects.id, name: projects.name, repo: projects.repo }).from(projects).where(inScope(scope, projects.id)),
     db.select({ laneId: runner.laneId, leaseExpiresAt: runner.leaseExpiresAt, blockedUntil: runner.blockedUntil }).from(runner).where(eq(runner.id, 1)),
     db
       .select({
@@ -101,13 +103,17 @@ export async function readLaneRows(db: Db, scope: Scope, today: DayBounds) {
       .from(lanes)
       .where(and(inArray(lanes.id, runsToday), inScope(scope, lanes.projectId))),
   ]);
-  const projectNames = new Map(projectRows.map((project) => [project.id, project.name]));
-  const projectNameOf = (laneId: string, projectId: string) => {
-    const projectName = projectNames.get(projectId);
-    if (projectName === undefined) throw new Error(`Lane data is inconsistent: lane ${laneId} has no project`);
-    return projectName;
+  const projectsById = new Map(projectRows.map((project) => [project.id, project]));
+  const projectOf = (laneId: string, projectId: string) => {
+    const project = projectsById.get(projectId);
+    if (project === undefined) throw new Error(`Lane data is inconsistent: lane ${laneId} has no project`);
+    return project;
   };
-  const withProject = laneRows.map(({ projectId, ...lane }) => ({ ...lane, projectName: projectNameOf(lane.id, projectId) }));
+  const projectNameOf = (laneId: string, projectId: string) => projectOf(laneId, projectId).name;
+  const withProject = laneRows.map(({ projectId, ...lane }) => {
+    const project = projectOf(lane.id, projectId);
+    return { ...lane, projectName: project.name, projectRepo: project.repo };
+  });
   const runLanes = new Map(runLaneRows.map((lane) => [lane.id, lane]));
   const runLog = runRows.map((run) => {
     const lane = runLanes.get(run.laneId);
