@@ -20,6 +20,7 @@
     "src/worker/mcp/token-command.ts",
     "src/worker/mcp/token.ts",
     "src/worker/push/base64url.ts",
+    "src/worker/sha256.ts",
     "src/shared/**/*.test.ts"
   ],
   "references": [{ "path": "./tsconfig.shared.json" }]

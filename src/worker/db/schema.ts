@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import { WRITER_ROLES } from "../../shared/writer-roles";
+import { EVENT_ACTOR_ROLES, WRITER_ROLES } from "../../shared/writer-roles";
 import { user } from "./auth-schema";
 import { LANE_STATES, RUN_END_REASONS } from "./lane-states";
 import { TASK_EVENT_KINDS, TASK_STATUSES } from "./task-moves";
@@ -180,7 +180,7 @@ export const taskEvents = sqliteTable(
       .references(() => tasks.id),
     kind: text("kind", { enum: TASK_EVENT_KINDS }).notNull(),
     at: integer("at", { mode: "number" }).notNull(),
-    actorRole: text("actor_role", { enum: WRITER_ROLES }).notNull(),
+    actorRole: text("actor_role", { enum: EVENT_ACTOR_ROLES }).notNull(),
     note: text("note"),
   },
   (table) => [index("task_events_task_at_idx").on(table.taskId, table.at)],

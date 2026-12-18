@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { Db } from "./client";
 import type { LaneState, RunEndReason } from "./lane-states";
@@ -172,15 +172,16 @@ async function busy(db: Db, now: number): Promise<LaneRefusal> {
   return { outcome: "runner_busy", laneId: occupied.laneId, worktreePath: occupied.worktreePath, holder: occupied.holder };
 }
 
-/** Ends the lane's own open run row, if it has one. */
-function endRun(db: Db, laneId: string, now: number, reason: RunEndReason) {
+/** Ends the lane's own open run row, if it has one. `laneId` may be a subquery that finds the lane. */
+export function endRun(db: Db, laneId: string | SQL, now: number, reason: RunEndReason) {
   return db
     .update(laneRunLog)
     .set({ endedAt: now, endReason: reason })
     .where(and(eq(laneRunLog.laneId, laneId), isNull(laneRunLog.endedAt)));
 }
 
-function releaseLock(db: Db, laneId: string) {
+/** Frees the run lock only while this lane holds it. `laneId` may be a subquery that finds the lane. */
+export function releaseLock(db: Db, laneId: string | SQL) {
   return db
     .update(runner)
     .set({ laneId: null, holder: null, leaseExpiresAt: null })
