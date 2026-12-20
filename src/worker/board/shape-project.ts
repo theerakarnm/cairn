@@ -1,3 +1,4 @@
+import type { EventActorRole } from "../../shared/writer-roles";
 import type { LaneState } from "../db/lane-states";
 import type { LanePageRows, ProjectPageRows, TaskPageRows } from "../db/project-page";
 import type { TaskEventKind, TaskStatus } from "../db/task-moves";
@@ -41,6 +42,7 @@ export type ProjectCounts = { queue: number; spec: number; inProgress: number; p
 
 export type ProjectPage = {
   project: { id: string; name: string; slug: string };
+  /** The project's own repo, or without one its lanes' repos. */
   repos: string[];
   counts: ProjectCounts;
   lastActivityAt: number | null;
@@ -93,8 +95,9 @@ function feature(item: ItemRow, lanes: LaneSummary[]): Feature {
   };
 }
 
-/** Lane repos, once each, in a fixed order. */
-function projectRepos(lanes: readonly { repo: string | null }[]) {
+/** The project's own repo; without one, its lanes' repos, once each, in a fixed order. */
+function projectRepos(project: ProjectPageRows["project"], lanes: readonly { repo: string | null }[]) {
+  if (project.repo !== null) return [project.repo];
   const repos = new Set(lanes.flatMap((lane) => (lane.repo === null ? [] : [lane.repo])));
   return [...repos].sort(compareText);
 }
@@ -150,8 +153,8 @@ export function shapeProjectPage(rows: ProjectPageRows, now: number): ProjectPag
   const itemIds = new Set(rows.backlogItems.map((item) => item.id));
   const lanesOf = (itemId: string) => lanes.filter((lane) => lane.itemId === itemId).map((lane) => lane.summary);
   return {
-    project: rows.project,
-    repos: projectRepos(rows.lanes),
+    project: { id: rows.project.id, name: rows.project.name, slug: rows.project.slug },
+    repos: projectRepos(rows.project, rows.lanes),
     counts: counts(rows),
     lastActivityAt: lastActivityAt(rows),
     waiting: waiting(rows),
@@ -160,7 +163,7 @@ export function shapeProjectPage(rows: ProjectPageRows, now: number): ProjectPag
   };
 }
 
-type LanePageLane = Omit<LanePageRows["lane"], "backlogItemId">;
+type LanePageLane = Omit<LanePageRows["lane"], "backlogItemId" | "stateAt" | "lastRunStartedAt">;
 
 export type ChecklistProgress = { done: number; total: number };
 
@@ -176,7 +179,7 @@ export type LanePage = {
 
 /** Turns the stored rows of one lane into its page. Pure: the caller gives the clock. */
 export function shapeLanePage(rows: LanePageRows, now: number): LanePage {
-  const { backlogItemId: _backlogItemId, ...lane } = rows.lane;
+  const { backlogItemId: _backlogItemId, stateAt: _stateAt, lastRunStartedAt: _lastRunStartedAt, ...lane } = rows.lane;
   const tasks = [...rows.tasks].sort(oldestFirst);
   const checklists = new Map(rows.checklists.map(({ taskId, done, total }) => [taskId, { done, total }]));
   return {
@@ -194,7 +197,8 @@ export function shapeLanePage(rows: LanePageRows, now: number): LanePage {
   };
 }
 
-export type TimelineEntry = { kind: TaskEventKind | "flag_raised"; at: number };
+/** `actorRole` is who wrote the event ("github" for the webhook); null for an entry made from the task's stored times or its flag. */
+export type TimelineEntry = { kind: TaskEventKind | "flag_raised"; at: number; actorRole: EventActorRole | null };
 
 export type TaskPage = {
   project: { id: string; name: string; slug: string };
@@ -223,27 +227,27 @@ const hasEvent = (events: readonly TimelineEntry[], kind: TaskEventKind) => even
 
 // A task made before events existed has no event for its creation or its last move; its stored times stand in for them.
 function legacyCreated(task: TaskPageRows["task"], events: readonly TimelineEntry[]): TimelineEntry[] {
-  return hasEvent(events, "created") ? [] : [{ kind: "created", at: task.createdAt }];
+  return hasEvent(events, "created") ? [] : [{ kind: "created", at: task.createdAt, actorRole: null }];
 }
 
 function legacyMove(task: TaskPageRows["task"], events: readonly TimelineEntry[]): TimelineEntry[] {
-  if (task.status === "pr_open" && !hasEvent(events, "pr_opened")) return [{ kind: "pr_opened", at: task.movedAt }];
+  if (task.status === "pr_open" && !hasEvent(events, "pr_opened")) return [{ kind: "pr_opened", at: task.movedAt, actorRole: null }];
   if (task.finishedAt === null) return [];
-  if (task.status === "done" && !hasEvent(events, "finished")) return [{ kind: "finished", at: task.finishedAt }];
-  if (task.status === "cancelled" && !hasEvent(events, "cancelled")) return [{ kind: "cancelled", at: task.finishedAt }];
+  if (task.status === "done" && !hasEvent(events, "finished")) return [{ kind: "finished", at: task.finishedAt, actorRole: null }];
+  if (task.status === "cancelled" && !hasEvent(events, "cancelled")) return [{ kind: "cancelled", at: task.finishedAt, actorRole: null }];
   return [];
 }
 
 /** Turns the stored rows of one task into its page. Pure: no database, no clock. */
 export function shapeTaskPage(rows: TaskPageRows): TaskPage {
   const { task } = rows;
-  const events = rows.events.map(({ kind, at }) => ({ kind, at }));
+  const events = rows.events.map(({ kind, at, actorRole }) => ({ kind, at, actorRole }));
   const flag = task.flagRaisedAt === null ? null : { reason: flagReason(task), raisedAt: task.flagRaisedAt };
-  const flagEntries: TimelineEntry[] = flag === null ? [] : [{ kind: "flag_raised", at: flag.raisedAt }];
+  const flagEntries: TimelineEntry[] = flag === null ? [] : [{ kind: "flag_raised", at: flag.raisedAt, actorRole: null }];
   // The sort is stable, so equal times keep this order: creation, then events as written, then the rest.
   const timeline = [...legacyCreated(task, events), ...events, ...legacyMove(task, events), ...flagEntries].sort((a, b) => a.at - b.at);
   return {
-    project: rows.project,
+    project: { id: rows.project.id, name: rows.project.name, slug: rows.project.slug },
     feature: rows.feature,
     lane: { id: rows.lane.id, slug: rows.lane.slug, name: rows.lane.name },
     repo: rows.lane.repo,

@@ -13,7 +13,7 @@ function textAt(key: string): unknown {
 describe("settings page text", () => {
   it("reads the sources", () => {
     expect(Object.keys(sources).sort()).toEqual(
-      expect.arrayContaining(["./IssueTokenForm.tsx", "./IssuedTokenPanel.tsx", "./ProjectPicker.tsx", "./SettingsContent.tsx", "./SettingsView.tsx", "./TokenTables.tsx", "./role-labels.ts"]),
+      expect.arrayContaining(["./IssueTokenForm.tsx", "./IssuedTokenPanel.tsx", "./ProjectPicker.tsx", "./ProjectRepos.tsx", "./SettingsContent.tsx", "./SettingsView.tsx", "./TokenTables.tsx", "./role-labels.ts"]),
     );
   });
 

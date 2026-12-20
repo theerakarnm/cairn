@@ -1,9 +1,9 @@
 import { z } from "zod";
+import { ConfigError } from "../errors";
 
 const ownerEmailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
-/** A fixed message naming the setting, never its value: handleError may log it. */
-export class OwnerEmailConfigError extends Error {
+export class OwnerEmailConfigError extends ConfigError {
   constructor() {
     super("OWNER_EMAIL is missing or is not a valid email address");
   }

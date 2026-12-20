@@ -3,7 +3,6 @@ import { HTTPException } from "hono/http-exception";
 import { routePath } from "hono/route";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { ApiErrorBody, ErrorCode } from "../shared/error-codes";
-import { OwnerEmailConfigError } from "./auth/owner";
 import { logError } from "./log";
 import type { AppEnv } from "./types";
 
@@ -13,12 +12,16 @@ const ERRORS: Record<ErrorCode, { status: ContentfulStatusCode; message: string 
   FORBIDDEN: { status: 403, message: "คุณไม่มีสิทธิ์เข้าถึงข้อมูลนี้" },
   NOT_FOUND: { status: 404, message: "ไม่พบข้อมูลที่ต้องการ" },
   CONFLICT: { status: 409, message: "ข้อมูลขัดแย้งกับที่มีอยู่ กรุณาตรวจสอบอีกครั้ง" },
+  PAYLOAD_TOO_LARGE: { status: 413, message: "ข้อมูลที่ส่งมามีขนาดใหญ่เกินไป" },
   RATE_LIMITED: { status: 429, message: "ส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่" },
   TURNSTILE_FAILED: { status: 400, message: "ยืนยันว่าไม่ใช่บอทไม่สำเร็จ กรุณาลองใหม่อีกครั้ง" },
   INVALID_CREDENTIALS: { status: 401, message: "อีเมลหรือรหัสผ่านไม่ถูกต้อง ลองอีกครั้งหรือรีเซ็ตรหัสผ่าน" },
   INVALID_TOKEN: { status: 400, message: "ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่" },
   INTERNAL_ERROR: { status: 500, message: "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง" },
 };
+
+/** A setting the Worker needs is missing or wrong: a 500, not the caller's fault. The message names the setting, never its value, so it is logged. */
+export class ConfigError extends Error {}
 
 /** Throw this from any route to answer with the shared error shape. */
 export class ApiError extends Error {
@@ -58,7 +61,7 @@ function errorCodeFor(error: Error): ErrorCode {
 
 export function handleError(error: Error, c: Context<AppEnv>) {
   // The pattern of the route that threw, e.g. "/api/push/subscribe", never the ids in the real path.
-  const detail = error instanceof OwnerEmailConfigError ? error.message : undefined;
+  const detail = error instanceof ConfigError ? error.message : undefined;
   const messageOverride = error instanceof ApiError ? error.responseMessage : undefined;
   return errorResponse(c, errorCodeFor(error), routePath(c), detail, messageOverride);
 }

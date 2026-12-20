@@ -1,3 +1,5 @@
+import type { DeliveryIgnoredReason } from "./db/github-deliveries";
+
 type ErrorLogLine = {
   level: "warn" | "error";
   requestId: string;
@@ -17,4 +19,20 @@ type ErrorLogLine = {
 export function logError(line: ErrorLogLine) {
   const output = line.level === "error" ? console.error : console.warn;
   output(JSON.stringify(line));
+}
+
+type GithubDeliveryLogLine = {
+  requestId: string;
+  /** The X-GitHub-Delivery id, so a line can be matched to GitHub's delivery log. */
+  deliveryId: string;
+  outcome: "applied" | "ignored" | "duplicate" | "no_project";
+  /** Set for ignored only: why the delivery wrote nothing. */
+  reason?: DeliveryIgnoredReason;
+  /** Set for no_project only: the repo with no project, so the owner can link it. */
+  repo?: string;
+};
+
+/** One JSON line per GitHub delivery that reached the board code. Never the payload: it holds commit and PR text. */
+export function logGithubDelivery(line: GithubDeliveryLogLine) {
+  console.info(JSON.stringify({ level: "info", event: "github_delivery", ...line }));
 }

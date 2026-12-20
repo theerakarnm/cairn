@@ -7,7 +7,7 @@ type ItemRow = ProjectPageRows["backlogItems"][number];
 type LaneRow = ProjectPageRows["lanes"][number];
 type TaskRow = ProjectPageRows["tasks"][number];
 
-const PROJECT = { id: "p1", name: "Alpha", slug: "alpha" };
+const PROJECT = { id: "p1", name: "Alpha", slug: "alpha", repo: null };
 
 const item = (id: string, over: Partial<ItemRow> = {}): ItemRow => ({
   id,
@@ -28,6 +28,7 @@ const lane = (id: string, backlogItemId: string, over: Partial<LaneRow> = {}): L
   repo: "example",
   state: "new",
   stateAt: 1000,
+  lastRunStartedAt: 1000,
   lastWipAt: null,
   unpushedCommits: null,
   createdAt: 1000,
@@ -126,6 +127,13 @@ describe("repos", () => {
 
   it("is an empty list for a project with no lanes", () => {
     expect(shape({}).repos).toEqual([]);
+  });
+
+  it("is only the project's own repo once the project has one", () => {
+    const page = shape({ project: { ...PROJECT, repo: "example-org/alpha" }, backlogItems: [item("f1")], lanes: [lane("a", "f1", { repo: "zeta" })] });
+
+    expect(page.repos).toEqual(["example-org/alpha"]);
+    expect(page.project).toEqual({ id: "p1", name: "Alpha", slug: "alpha" });
   });
 });
 
@@ -243,6 +251,8 @@ describe("lane page", () => {
     dirtyFiles: 1,
     unpushedCommits: 0,
     notes: "Next: wire the form",
+    stateAt: 40,
+    lastRunStartedAt: 40,
     ...over,
   });
 
@@ -351,7 +361,7 @@ describe("task page", () => {
   it("sends exactly the fields the page shows", () => {
     const page = shapeTask({
       task: taskFields({ ...flag(30, "Set the token") }),
-      events: [{ kind: "created", at: 10 }],
+      events: [{ kind: "created", at: 10, actorRole: "coordinator" }],
       checklist: [
         { id: "c1", text: "Write the test", doneAt: 20 },
         { id: "c2", text: "Make it pass", doneAt: null },
@@ -359,7 +369,7 @@ describe("task page", () => {
     });
 
     expect(page).toEqual({
-      project: PROJECT,
+      project: { id: "p1", name: "Alpha", slug: "alpha" },
       feature: { id: "f1", title: "Item f1" },
       lane: { id: "l1", slug: "lane-a", name: "Lane A" },
       repo: "example",
@@ -380,14 +390,31 @@ describe("task page", () => {
         { id: "c2", text: "Make it pass", doneAt: null },
       ],
       timeline: [
-        { kind: "created", at: 10 },
-        { kind: "flag_raised", at: 30 },
+        { kind: "created", at: 10, actorRole: "coordinator" },
+        { kind: "flag_raised", at: 30, actorRole: null },
       ],
     });
   });
 
+  it("says who wrote each event, GitHub included, and no one for the entries filled in from stored times", () => {
+    const page = shapeTask({
+      task: taskFields({ status: "done", createdAt: 5, movedAt: 40, finishedAt: 40 }),
+      events: [
+        { kind: "pr_opened", at: 20, actorRole: "github" },
+        { kind: "pr_updated", at: 30, actorRole: "engineer" },
+      ],
+    });
+
+    expect(page.timeline).toEqual([
+      { kind: "created", at: 5, actorRole: null },
+      { kind: "pr_opened", at: 20, actorRole: "github" },
+      { kind: "pr_updated", at: 30, actorRole: "engineer" },
+      { kind: "finished", at: 40, actorRole: null },
+    ]);
+  });
+
   it("shows when a task from before the events was created, beside the events it does have", () => {
-    const page = shapeTask({ task: taskFields({ status: "pr_open", createdAt: 5, movedAt: 20 }), events: [{ kind: "pr_opened", at: 20 }] });
+    const page = shapeTask({ task: taskFields({ status: "pr_open", createdAt: 5, movedAt: 20 }), events: [{ kind: "pr_opened", at: 20, actorRole: "coordinator" }] });
 
     expect(kindsAndTimes(page)).toEqual([
       ["created", 5],
@@ -414,11 +441,11 @@ describe("task page", () => {
     const page = shapeTask({
       task: taskFields({ status: "done", createdAt: 5, movedAt: 40, finishedAt: 40, ...flag(15) }),
       events: [
-        { kind: "created", at: 5 },
-        { kind: "updated", at: 20 },
-        { kind: "pr_opened", at: 20 },
-        { kind: "pr_updated", at: 30 },
-        { kind: "finished", at: 40 },
+        { kind: "created", at: 5, actorRole: "coordinator" },
+        { kind: "updated", at: 20, actorRole: "coordinator" },
+        { kind: "pr_opened", at: 20, actorRole: "github" },
+        { kind: "pr_updated", at: 30, actorRole: "github" },
+        { kind: "finished", at: 40, actorRole: "github" },
       ],
     });
 
