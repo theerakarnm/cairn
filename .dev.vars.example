@@ -18,3 +18,5 @@ OWNER_EMAIL=owner@example.com
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:contact@theerakarnm.dev
+# Secret of the GitHub webhooks that call /api/github/webhook. Without it every delivery answers 500.
+GITHUB_WEBHOOK_SECRET=

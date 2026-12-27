@@ -3,9 +3,10 @@ import type { TaskStatus } from "../db/task-moves";
 
 type ItemRow = BoardRows["backlogItems"][number];
 type TaskRow = BoardRows["tasks"][number];
+type LaneRow = BoardRows["lanes"][number];
 
 export type BacklogCard = { id: string; title: string; chatUrl: string; isFlagged: boolean };
-export type TaskCard = { id: string; title: string; backlogTitle: string; laneName: string; chatUrl: string; prUrl: string | null; isFlagged: boolean };
+export type TaskCard = { id: string; title: string; backlogTitle: string; laneName: string; chatUrl: string; prUrl: string | null; isFlagged: boolean; worktreePath: string | null; checkpointAt: number | null };
 
 export type ProjectRow = {
   id: string;
@@ -40,6 +41,11 @@ export type Board = { projects: ProjectRow[]; flagged: FlaggedCard[]; done: Done
 
 type Ranked = { id: string; at: number };
 
+/** A backlog item or task waits on the owner while its flag is up. Every page that shows "waiting" asks this. */
+export function isFlagged(row: { flagRaisedAt: number | null }) {
+  return row.flagRaisedAt !== null;
+}
+
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Newest first; equal times fall back to the id, so the order never depends on row order. */
@@ -70,17 +76,19 @@ function columnOf(status: TaskStatus): OpenColumn {
   }
 }
 
-function taskCards(placed: readonly { task: TaskRow; backlogItem: ItemRow; laneName: string }[]): TaskCard[] {
+function taskCards(placed: readonly { task: TaskRow; backlogItem: ItemRow; lane: LaneRow }[]): TaskCard[] {
   return [...placed]
     .sort((a, b) => newestFirst({ id: a.task.id, at: a.task.movedAt }, { id: b.task.id, at: b.task.movedAt }))
-    .map(({ task, backlogItem, laneName }) => ({
+    .map(({ task, backlogItem, lane }) => ({
       id: task.id,
       title: task.title,
       backlogTitle: backlogItem.title,
-      laneName,
+      laneName: lane.name,
       chatUrl: task.chatUrl,
       prUrl: task.prUrl,
-      isFlagged: task.flagRaisedAt !== null,
+      isFlagged: isFlagged(task),
+      worktreePath: lane.worktreePath,
+      checkpointAt: lane.lastWipAt,
     }));
 }
 
@@ -88,13 +96,13 @@ function backlogCards(items: readonly ItemRow[], column: ItemRow["column"], hasL
   return items
     .filter((entry) => entry.column === column && !hasLanes.has(entry.id))
     .sort((a, b) => newestFirst({ id: a.id, at: a.movedAt }, { id: b.id, at: b.movedAt }))
-    .map((entry) => ({ id: entry.id, title: entry.title, chatUrl: entry.chatUrl, isFlagged: entry.flagRaisedAt !== null }));
+    .map((entry) => ({ id: entry.id, title: entry.title, chatUrl: entry.chatUrl, isFlagged: isFlagged(entry) }));
 }
 
 type Ctx = {
   laneNamesByItem: Map<string, string[]>;
   projectNames: Map<string, string>;
-  lanes: Map<string, BoardRows["lanes"][number]>;
+  lanes: Map<string, LaneRow>;
   items: Map<string, ItemRow>;
 };
 
@@ -140,11 +148,11 @@ function doneEntries(rows: BoardRows, ctx: Ctx): DoneEntry[] {
 
 function projectRow(project: BoardRows["projects"][number], rows: BoardRows, ctx: Ctx, hasLanes: ReadonlySet<string>): ProjectRow {
   const items = rows.backlogItems.filter((entry) => entry.projectId === project.id);
-  const placed: Record<OpenColumn, { task: TaskRow; backlogItem: ItemRow; laneName: string }[]> = { inProgress: [], prOpen: [], ended: [] };
+  const placed: Record<OpenColumn, { task: TaskRow; backlogItem: ItemRow; lane: LaneRow }[]> = { inProgress: [], prOpen: [], ended: [] };
   for (const task of rows.tasks) {
     if (task.projectId !== project.id) continue;
     const lane = required(ctx.lanes.get(task.laneId), "a lane");
-    placed[columnOf(task.status)].push({ task, backlogItem: required(ctx.items.get(lane.backlogItemId), "a backlog item"), laneName: lane.name });
+    placed[columnOf(task.status)].push({ task, backlogItem: required(ctx.items.get(lane.backlogItemId), "a backlog item"), lane });
   }
   return {
     id: project.id,

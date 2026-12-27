@@ -1,11 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AppProviders } from "./AppProviders";
 import th from "./i18n/th.json";
 import { routes } from "./routes";
 import { answer, apiError, signedInAs, signedOut, testMe } from "./test/fake-api";
-import { THEME_STORAGE_KEY } from "./theme/resolve-theme";
 import { stubSystemPrefersDark } from "./theme/test-utils";
 
 function renderAt(path: string) {
@@ -52,7 +51,7 @@ describe("routes", () => {
   );
 });
 
-describe("the board at /", () => {
+describe("the overview at /", () => {
   it("sends a signed-out visitor to Login", async () => {
     signedOut();
     const router = renderAt("/");
@@ -61,29 +60,27 @@ describe("the board at /", () => {
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("shows a signed-in user the board", async () => {
+  it("shows a signed-in user the overview", async () => {
     renderAt("/");
 
-    expect(await screen.findByRole("heading", { level: 1, name: th.board.title })).toBeTruthy();
-    expect(await screen.findByText(th.board.empty)).toBeTruthy();
-    expect(screen.getByRole("button", { name: th.board.signOut })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: th.overview.title })).toBeTruthy();
+    expect(await screen.findByText(th.overview.noProjects)).toBeTruthy();
+    expect(screen.getByRole("button", { name: th.header.signOut })).toBeTruthy();
   });
 
-  it("sends a signed-in user from Login to the board", async () => {
+  it("sends a signed-in user from Login to the overview", async () => {
     const router = renderAt("/login");
 
-    await screen.findByRole("heading", { level: 1, name: th.board.title });
+    await screen.findByRole("heading", { level: 1, name: th.overview.title });
     expect(router.state.location.pathname).toBe("/");
   });
 
-  it("applies the theme choice and keeps it on this device", async () => {
+  it("has no theme control and follows the system setting", async () => {
     renderAt("/");
-    await screen.findByRole("heading", { level: 1, name: th.board.title });
+    await screen.findByRole("heading", { level: 1, name: th.overview.title });
 
-    act(() => screen.getByRole("radio", { name: th.theme.dark }).click());
-
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 
   it("signs out and returns to Login", async () => {
@@ -93,22 +90,22 @@ describe("the board at /", () => {
       return { success: true };
     });
     const router = renderAt("/");
-    await screen.findByRole("heading", { level: 1, name: th.board.title });
+    await screen.findByRole("heading", { level: 1, name: th.overview.title });
 
-    fireEvent.click(screen.getByRole("button", { name: th.board.signOut }));
+    fireEvent.click(screen.getByRole("button", { name: th.header.signOut }));
 
     await screen.findByRole("heading", { level: 1, name: th.pages.login.title });
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("shows the user why sign-out failed and stays on the board", async () => {
+  it("shows the user why sign-out failed and stays on the overview", async () => {
     answer("POST /api/auth/sign-out", apiError(500, "INTERNAL_ERROR"));
     renderAt("/");
-    await screen.findByRole("heading", { level: 1, name: th.board.title });
+    await screen.findByRole("heading", { level: 1, name: th.overview.title });
 
-    fireEvent.click(screen.getByRole("button", { name: th.board.signOut }));
+    fireEvent.click(screen.getByRole("button", { name: th.header.signOut }));
 
     expect((await screen.findByRole("alert")).textContent).toContain(th.errors.api.INTERNAL_ERROR);
-    expect(screen.getByRole("heading", { level: 1, name: th.board.title })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: th.overview.title })).toBeTruthy();
   });
 });

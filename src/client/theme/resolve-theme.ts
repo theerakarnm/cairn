@@ -1,9 +1,7 @@
-import { THEMES, type Theme } from "../../shared/constants";
-
 export type ResolvedTheme = "light" | "dark";
 
-/** localStorage key, also read by public/theme-init.js before the first paint. */
-export const THEME_STORAGE_KEY = "cairn-theme";
+/** The key an older version saved a chosen theme under; the app now only follows the system, so it is removed on start. */
+export const LEGACY_THEME_STORAGE_KEY = "cairn-theme";
 
 /** Browser UI / status bar colour per theme: --paper and --stock-night in tokens.css. */
 export const THEME_COLORS: Record<ResolvedTheme, string> = {
@@ -11,11 +9,6 @@ export const THEME_COLORS: Record<ResolvedTheme, string> = {
   dark: "#0b0b0e",
 };
 
-export function resolveTheme(preference: Theme, systemPrefersDark: boolean): ResolvedTheme {
-  if (preference === "system") return systemPrefersDark ? "dark" : "light";
-  return preference;
-}
-
-export function parseThemePreference(storedValue: string | null): Theme {
-  return THEMES.find((theme) => theme === storedValue) ?? "system";
+export function resolveTheme(systemPrefersDark: boolean): ResolvedTheme {
+  return systemPrefersDark ? "dark" : "light";
 }

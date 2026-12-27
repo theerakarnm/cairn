@@ -1,4 +1,5 @@
 import { toBase64Url } from "../push/base64url";
+import { sha256Hex } from "../sha256";
 
 const TOKEN_PREFIX = "cairn_";
 const TOKEN_BYTES = 32;
@@ -15,7 +16,6 @@ export function isWellFormedToken(token: string) {
 }
 
 /** Lowercase hex SHA-256: the only form of a token that is stored. */
-export async function hashToken(token: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+export function hashToken(token: string) {
+  return sha256Hex(token);
 }

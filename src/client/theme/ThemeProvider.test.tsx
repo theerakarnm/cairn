@@ -1,17 +1,8 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { THEME_STORAGE_KEY } from "./resolve-theme";
+import { LEGACY_THEME_STORAGE_KEY } from "./resolve-theme";
 import { stubSystemPrefersDark } from "./test-utils";
-import { ThemeProvider, useTheme } from "./ThemeProvider";
-
-function ThemeProbe() {
-  const { preference, setPreference } = useTheme();
-  return (
-    <button type="button" onClick={() => setPreference("dark")}>
-      {preference}
-    </button>
-  );
-}
+import { ThemeProvider } from "./ThemeProvider";
 
 describe("ThemeProvider", () => {
   afterEach(() => {
@@ -20,39 +11,28 @@ describe("ThemeProvider", () => {
     vi.unstubAllGlobals();
   });
 
-  it("starts from the stored preference and applies it to <html>", () => {
-    stubSystemPrefersDark(true);
-    localStorage.setItem(THEME_STORAGE_KEY, "light");
-
-    render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
-
-    expect(screen.getByRole("button").textContent).toBe("light");
-    expect(document.documentElement.dataset.theme).toBe("light");
-  });
-
-  it("saves a new preference on this device", () => {
+  it("ignores a theme saved by an older version and removes it", () => {
     stubSystemPrefersDark(false);
-    render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
+    localStorage.setItem(LEGACY_THEME_STORAGE_KEY, "dark");
 
-    act(() => screen.getByRole("button").click());
+    render(<ThemeProvider>x</ThemeProvider>);
 
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(localStorage.getItem(LEGACY_THEME_STORAGE_KEY)).toBeNull();
   });
 
   it("colours the browser and phone status bar to match the theme", () => {
-    stubSystemPrefersDark(false);
+    stubSystemPrefersDark(true);
     document.head.innerHTML = '<meta name="theme-color" content="#f2ede1">';
-    render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
 
-    act(() => screen.getByRole("button").click());
+    render(<ThemeProvider>x</ThemeProvider>);
 
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#0b0b0e");
   });
 
-  it("follows the system setting live when the preference is system", () => {
+  it("follows the system setting live", () => {
     const system = stubSystemPrefersDark(false);
-    render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
+    render(<ThemeProvider>x</ThemeProvider>);
     expect(document.documentElement.dataset.theme).toBe("light");
 
     act(() => system.setSystemPrefersDark(true));

@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { WriterRole } from "../../shared/writer-roles";
+import { isBoundRole, type WriterRole } from "../../shared/writer-roles";
 import type { Db } from "./client";
 import type { Scope } from "./scope";
 import { writerTokens } from "./schema";
@@ -15,7 +15,7 @@ export async function findActiveWriter(db: Db, tokenHash: string): Promise<Write
   return writer ?? null;
 }
 
-/** A coordinator is limited to its bound projects. The other roles see every project. */
+/** An engineer, like a coordinator, is limited to its bound projects. The other roles see every project. */
 export function scopeOf(writer: Writer): Scope {
-  return writer.role === "coordinator" ? { kind: "bound", tokenId: writer.id } : { kind: "all" };
+  return isBoundRole(writer.role) ? { kind: "bound", tokenId: writer.id } : { kind: "all" };
 }

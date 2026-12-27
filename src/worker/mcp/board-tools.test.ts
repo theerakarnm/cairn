@@ -9,7 +9,7 @@ function unique(prefix: string) {
   return `${prefix}-${counter}`;
 }
 
-async function bot(role: "front_desk" | "ba" | "coordinator", projectSlugs: string[] = []) {
+async function bot(role: "front_desk" | "ba" | "coordinator" | "engineer", projectSlugs: string[] = []) {
   return connectMcp(await issueToken(unique(`example-${role}`), role, projectSlugs));
 }
 
@@ -36,11 +36,11 @@ async function buildWorld() {
 
   const coordinatorA = await bot("coordinator", [slugA]);
   const coordinatorB = await bot("coordinator", [slugB]);
-  const laneA = await idOf(coordinatorA.call("create_lane", { backlog_item_id: itemA, name: "Lane A" }));
-  const laneB = await idOf(coordinatorB.call("create_lane", { backlog_item_id: itemB, name: "Lane B" }));
+  const laneA = await idOf(coordinatorA.call("create_lane", { backlog_item_id: itemA, name: "Lane A", slug: "lane-a", repo: "example" }));
+  const laneB = await idOf(coordinatorB.call("create_lane", { backlog_item_id: itemB, name: "Lane B", slug: "lane-b", repo: "example" }));
   const taskA = await idOf(coordinatorA.call("create_task", { lane_id: laneA, title: "Task A", chat_url: CHAT }));
   const taskB = await idOf(coordinatorB.call("create_task", { lane_id: laneB, title: "Task B", chat_url: CHAT }));
-  return { frontDesk, ba: await bot("ba"), coordinatorA, projectA, projectB, itemA, itemB, laneA, laneB, taskA, taskB };
+  return { frontDesk, ba: await bot("ba"), coordinatorA, engineer: await bot("engineer", [slugA]), projectA, projectB, itemA, itemB, laneA, laneB, taskA, taskB };
 }
 
 async function projectOf(bot: Bot, projectId: string) {
@@ -59,22 +59,54 @@ describe("tools per role", () => {
       "create_backlog_item",
       "create_project",
       "get_backlog_item",
+      "get_lane",
       "get_project",
+      "get_task",
+      "list_lanes",
       "list_projects",
       "raise_flag",
       "write_spec",
     ]);
-    expect(await (await bot("ba")).toolNames()).toEqual(["get_backlog_item", "get_project", "list_projects", "raise_flag", "write_spec"]);
+    expect(await (await bot("ba")).toolNames()).toEqual([
+      "get_backlog_item",
+      "get_lane",
+      "get_project",
+      "get_task",
+      "list_lanes",
+      "list_projects",
+      "raise_flag",
+      "write_spec",
+    ]);
     expect(await (await bot("coordinator")).toolNames()).toEqual([
       "cancel_task",
+      "close_lane",
       "create_lane",
       "create_task",
       "finish_task",
       "get_backlog_item",
+      "get_lane",
       "get_project",
+      "get_task",
+      "list_lanes",
       "list_projects",
       "open_pr",
       "raise_flag",
+      "set_checklist",
+      "update_task",
+    ]);
+    expect(await (await bot("engineer")).toolNames()).toEqual([
+      "checkpoint",
+      "claim_lane",
+      "close_lane",
+      "get_backlog_item",
+      "get_lane",
+      "get_project",
+      "get_task",
+      "list_lanes",
+      "list_projects",
+      "pause_for_limit",
+      "tick_item",
+      "worktree_deleted",
     ]);
   });
 
@@ -86,9 +118,11 @@ describe("tools per role", () => {
       [world.coordinatorA, "create_backlog_item", { project_id: world.projectA, title: "Nope", chat_url: CHAT }],
       [world.coordinatorA, "clear_flag", { target: { kind: "task", id: world.taskA } }],
       [world.ba, "clear_flag", { target: { kind: "task", id: world.taskA } }],
-      [world.ba, "create_lane", { backlog_item_id: world.itemA, name: "Nope" }],
+      [world.ba, "create_lane", { backlog_item_id: world.itemA, name: "Nope", slug: "nope", repo: "example" }],
       [world.frontDesk, "create_task", { lane_id: world.laneA, title: "Nope", chat_url: CHAT }],
       [world.frontDesk, "finish_task", { task_id: world.taskA }],
+      [world.engineer, "create_lane", { backlog_item_id: world.itemA, name: "Nope", slug: "nope", repo: "example" }],
+      [world.engineer, "finish_task", { task_id: world.taskA }],
     ] as const;
     for (const [caller, name, args] of forbidden) {
       await expect(caller.call(name, args)).rejects.toThrow(`Tool ${name} not found`);
@@ -112,6 +146,28 @@ describe("front desk and BA writes", () => {
 
     expect(again.isError).toBe(true);
     expect(again.data).toEqual({ error: { code: "conflict", message: "A project with this slug already exists" } });
+  });
+
+  it("creates a project with its GitHub repo in lowercase, rejecting a repo another project has", async () => {
+    const frontDesk = await bot("front_desk");
+    const repo = unique("Example-Owner/Example-Repo");
+    const id = await idOf(frontDesk.call("create_project", { name: "Linked", slug: unique("example-linked"), repo }));
+
+    const { projects } = (await frontDesk.call("list_projects")).data as { projects: { id: string; repo: string | null }[] };
+    expect(projects.find((project) => project.id === id)?.repo).toBe(repo.toLowerCase());
+
+    const again = await frontDesk.call("create_project", { name: "Second", slug: unique("example-second"), repo: repo.toUpperCase() });
+    expect(again.data).toEqual({ error: { code: "conflict", message: "repo_taken" } });
+    const after = (await frontDesk.call("list_projects")).data as { projects: unknown[] };
+    expect(after.projects).toHaveLength(projects.length);
+  });
+
+  it("creates a project with no repo when none is sent", async () => {
+    const frontDesk = await bot("front_desk");
+    const id = await idOf(frontDesk.call("create_project", { name: "Unlinked", slug: unique("example-unlinked") }));
+
+    const { projects } = (await frontDesk.call("list_projects")).data as { projects: { id: string; repo: string | null }[] };
+    expect(projects.find((project) => project.id === id)?.repo).toBeNull();
   });
 
   it("creates a backlog item in the queue, and answers not_found for an unknown project", async () => {
@@ -227,7 +283,9 @@ describe("coordinator writes", () => {
     const world = await buildWorld();
     const queued = await idOf(world.frontDesk.call("create_backlog_item", { project_id: world.projectA, title: "Queued", chat_url: CHAT }));
 
-    expect((await world.coordinatorA.call("create_lane", { backlog_item_id: queued, name: "Early lane" })).isError).toBe(false);
+    expect(
+      (await world.coordinatorA.call("create_lane", { backlog_item_id: queued, name: "Early lane", slug: "early-lane", repo: "example" })).isError,
+    ).toBe(false);
   });
 });
 
@@ -244,7 +302,7 @@ describe("project scope", () => {
     const attempts = [
       coordinator.call("get_project", { project_id: world.projectB }),
       coordinator.call("get_backlog_item", { backlog_item_id: world.itemB }),
-      coordinator.call("create_lane", { backlog_item_id: world.itemB, name: "Intruder" }),
+      coordinator.call("create_lane", { backlog_item_id: world.itemB, name: "Intruder", slug: "intruder", repo: "example" }),
       coordinator.call("create_task", { lane_id: world.laneB, title: "Intruder", chat_url: CHAT }),
       coordinator.call("open_pr", { task_id: world.taskB, pr_url: PR }),
       coordinator.call("finish_task", { task_id: world.taskB }),
@@ -278,7 +336,7 @@ describe("project scope", () => {
 
     expect((await empty.call("list_projects")).data).toEqual({ projects: [] });
     expect((await empty.call("get_project", { project_id: world.projectA })).isError).toBe(true);
-    expect((await empty.call("create_lane", { backlog_item_id: world.itemA, name: "x" })).isError).toBe(true);
+    expect((await empty.call("create_lane", { backlog_item_id: world.itemA, name: "x", slug: "x", repo: "example" })).isError).toBe(true);
     expect((await empty.call("finish_task", { task_id: world.taskA })).isError).toBe(true);
     expect(taskIn(await projectOf(world.frontDesk, world.projectA), world.taskA)).toMatchObject({ status: "in_progress" });
   });
@@ -361,6 +419,11 @@ describe("input limits", () => {
     ["a slug with a double dash", "create_project", { name: "x", slug: "ex--ample" }],
     ["a slug over 64 characters", "create_project", { name: "x", slug: long(65) }],
     ["an unknown argument", "create_project", { name: "x", slug: "example-slug", admin: true }],
+    ["a repo with no owner", "create_project", { name: "x", slug: "example-slug", repo: "example-repo" }],
+    ["a repo with two slashes", "create_project", { name: "x", slug: "example-slug", repo: "example-owner/example/repo" }],
+    ["a repo owner that starts with a dash", "create_project", { name: "x", slug: "example-slug", repo: "-owner/example-repo" }],
+    ["a repo named ..", "create_project", { name: "x", slug: "example-slug", repo: "example-owner/.." }],
+    ["a repo given as a URL", "create_project", { name: "x", slug: "example-slug", repo: "https://github.com/example-owner/example-repo" }],
   ])("refuses %s and creates no project", async (_label, tool, args) => {
     const frontDesk = await bot("front_desk");
     const before = (await frontDesk.call("list_projects")).data;
@@ -401,6 +464,74 @@ describe("input limits", () => {
 
     expect((await world.coordinatorA.call("finish_task", { task_id: long(65) })).isError).toBe(true);
     expect((await world.coordinatorA.call("open_pr", { task_id: world.taskA, pr_url: "ftp://git.example.com/1" })).isError).toBe(true);
+    expect(taskIn(await projectOf(world.frontDesk, world.projectA), world.taskA)).toMatchObject({ status: "in_progress", pr_url: null });
+  });
+});
+
+describe("chat and PR links", () => {
+  const THREAD_UUID = "11111111-2222-4333-8444-555555555555";
+  const BOT_UUID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  const THREAD = `openmausbot://thread/${THREAD_UUID}?bot=${BOT_UUID}`;
+
+  it("saves a thread chat link on a backlog item, a task and a flag, trimmed and otherwise unchanged", async () => {
+    const world = await buildWorld();
+    const padded = `  ${THREAD}  `;
+
+    const item = await idOf(world.frontDesk.call("create_backlog_item", { project_id: world.projectA, title: "Thread item", chat_url: padded }));
+    expect((await world.frontDesk.call("get_backlog_item", { backlog_item_id: item })).data).toMatchObject({ chat_url: THREAD });
+
+    const task = await idOf(world.coordinatorA.call("create_task", { lane_id: world.laneA, title: "Thread task", chat_url: padded }));
+    expect(taskIn(await projectOf(world.frontDesk, world.projectA), task)).toMatchObject({ chat_url: THREAD });
+
+    expect(
+      (await world.ba.call("raise_flag", { target: { kind: "task", id: task }, reason: "Look", chat_url: padded })).data,
+    ).toEqual({ outcome: "raised" });
+    expect(taskIn(await projectOf(world.frontDesk, world.projectA), task)).toMatchObject({ flag: { chat_url: THREAD } });
+  });
+
+  const BAD_LINKS: readonly (readonly [string, string])[] = [
+    ["a plain http link", "http://chat.example.com/1"],
+    ["a javascript link", "javascript:alert(1)"],
+    ["a link that is not a URL", "chat"],
+    ["a link over 2048 characters", `https://chat.example.com/${"x".repeat(2048)}`],
+    ["an https link with a user name", "https://user@chat.example.com/1"],
+    ["an https link with a password", "https://:secret@chat.example.com/1"],
+    ["the pair scheme", "openmausbot://pair"],
+    ["a thread link with no bot", `openmausbot://thread/${THREAD_UUID}`],
+    ["a thread link with an empty bot", `openmausbot://thread/${THREAD_UUID}?bot=`],
+    ["a thread link whose thread id is not a UUID", `openmausbot://thread/not-a-uuid?bot=${BOT_UUID}`],
+    ["a thread link whose bot id is not a UUID", `openmausbot://thread/${THREAD_UUID}?bot=not-a-uuid`],
+    ["a thread link with a port", `openmausbot://thread:443/${THREAD_UUID}?bot=${BOT_UUID}`],
+    ["a thread link with a hash", `${THREAD}#x`],
+    ["a thread link with a user name", `openmausbot://user@thread/${THREAD_UUID}?bot=${BOT_UUID}`],
+    ["a thread link with a password", `openmausbot://:secret@thread/${THREAD_UUID}?bot=${BOT_UUID}`],
+    ["a thread link with an extra query parameter", `${THREAD}&extra=1`],
+    ["a thread link with a trailing slash", `openmausbot://thread/${THREAD_UUID}/?bot=${BOT_UUID}`],
+    ["a thread link whose host is uppercase", `openmausbot://THREAD/${THREAD_UUID}?bot=${BOT_UUID}`],
+  ];
+
+  it.each(BAD_LINKS)("refuses %s everywhere a link is written, changing nothing", async (_label, link) => {
+    const world = await buildWorld();
+    const before = await projectOf(world.frontDesk, world.projectA);
+
+    const attempts = [
+      world.frontDesk.call("create_backlog_item", { project_id: world.projectA, title: "Bad", chat_url: link }),
+      world.coordinatorA.call("create_task", { lane_id: world.laneA, title: "Bad", chat_url: link }),
+      world.ba.call("raise_flag", { target: { kind: "task", id: world.taskA }, reason: "Bad", chat_url: link }),
+      world.coordinatorA.call("open_pr", { task_id: world.taskA, pr_url: link }),
+    ];
+    for (const attempt of await Promise.all(attempts)) {
+      expect(attempt.isError).toBe(true);
+    }
+
+    expect(await projectOf(world.frontDesk, world.projectA)).toEqual(before);
+  });
+
+  it("refuses the valid thread link as a PR link", async () => {
+    const world = await buildWorld();
+
+    expect((await world.coordinatorA.call("open_pr", { task_id: world.taskA, pr_url: THREAD })).isError).toBe(true);
+
     expect(taskIn(await projectOf(world.frontDesk, world.projectA), world.taskA)).toMatchObject({ status: "in_progress", pr_url: null });
   });
 });

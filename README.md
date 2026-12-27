@@ -5,10 +5,13 @@ Only the owner signs in.
 The UI is Thai only.
 
 > **Status: shell, the MCP write path and the board.**
-> Sign-in, password reset, theme and push work.
+> Sign-in, password reset and push work, and the app follows the system light or dark setting.
 > Bots can write the board data through the MCP server at `/api/mcp`, see [docs/MCP.md](docs/MCP.md).
-> The owner reads the board at `/`.
-> The owner gets a web push when a bot raises a flag, and turns push on or off per device on the board page.
+> The owner reads the overview at `/` and the system page at `/lanes`, and the page header links between them.
+> The owner issues, binds and revokes the bots' writer tokens, and links each project to its GitHub repo, on the settings page at `/settings`.
+> Each project has a page at `/p/<project slug>` and each lane at `/p/<project slug>/l/<lane slug>`.
+> Bots of every role can read lanes and tasks over MCP.
+> The owner gets a web push when a bot raises a flag, and turns push on or off per device in the page header.
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Rules for coding agents: [AGENTS.md](AGENTS.md).
@@ -58,5 +61,14 @@ A reset request for any other email does nothing visible.
 Cairn runs at https://cairn.eukron.com as the Worker `cairn` with its own D1 database `cairn`.
 There is no deploy workflow: deploy by hand with `bun run build`, `wrangler d1 migrations apply cairn --remote`, then `wrangler deploy`.
 The Worker needs these secrets, set with `wrangler secret put`:
-`BETTER_AUTH_SECRET`, `OWNER_EMAIL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+`BETTER_AUTH_SECRET`, `OWNER_EMAIL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `GITHUB_WEBHOOK_SECRET`.
 `scripts/generate-vapid-keys.ts` makes the VAPID key pair.
+
+### GitHub webhook
+The board follows each linked repo's branches and pull requests through `POST /api/github/webhook` (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#github-webhook)).
+
+1. Make a long random secret (e.g. `openssl rand -hex 32`) and set it with `wrangler secret put GITHUB_WEBHOOK_SECRET`. Without it every delivery answers 500.
+2. Link the repo to its project: set it as `owner/name` in the project's row under "รีโป GitHub ของโปรเจกต์" on the settings page, or pass `repo` to `create_project` (see [docs/MCP.md](docs/MCP.md)).
+3. On the repo, add a webhook: payload URL `https://<your host>/api/github/webhook`, content type `application/json`, the same secret, and the events "Pushes" and "Pull requests".
+   From the command line, `gh api repos/<owner>/<name>/hooks --input hook.json` with a `hook.json` you keep out of git, so the secret is never a command argument.
+4. GitHub sends a `ping` first; the hook shows it answered 200.

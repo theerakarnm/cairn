@@ -15,6 +15,48 @@
       "when": 1796373437002,
       "tag": "0001_hard_centennial",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796723371158,
+      "tag": "0002_rapid_lockjaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796723387770,
+      "tag": "0003_serious_mach_iv",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797065584234,
+      "tag": "0004_bouncy_gertrude_yorkes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797069127076,
+      "tag": "0005_absent_joseph",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797095353072,
+      "tag": "0006_adorable_phil_sheldon",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797622431913,
+      "tag": "0007_shallow_the_phantom",
+      "breakpoints": true
     }
   ]
 }

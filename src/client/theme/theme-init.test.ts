@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import themeInitScript from "../../../public/theme-init.js?raw";
-import { THEMES } from "../../shared/constants";
-import { resolveTheme, THEME_STORAGE_KEY } from "./resolve-theme";
+import { LEGACY_THEME_STORAGE_KEY, resolveTheme } from "./resolve-theme";
 import { stubSystemPrefersDark } from "./test-utils";
 
 // public/theme-init.js runs before React to avoid a flash of the wrong theme.
@@ -13,14 +12,12 @@ describe("theme-init.js", () => {
     vi.unstubAllGlobals();
   });
 
-  describe.each(THEMES)("with the %s preference", (preference) => {
-    it.each([true, false])("matches resolveTheme when the system prefers dark = %s", (systemPrefersDark) => {
-      localStorage.setItem(THEME_STORAGE_KEY, preference);
-      stubSystemPrefersDark(systemPrefersDark);
+  it.each([true, false])("matches resolveTheme when the system prefers dark = %s, whatever an old version saved", (systemPrefersDark) => {
+    localStorage.setItem(LEGACY_THEME_STORAGE_KEY, systemPrefersDark ? "light" : "dark");
+    stubSystemPrefersDark(systemPrefersDark);
 
-      new Function(themeInitScript)();
+    new Function(themeInitScript)();
 
-      expect(document.documentElement.dataset.theme).toBe(resolveTheme(preference, systemPrefersDark));
-    });
+    expect(document.documentElement.dataset.theme).toBe(resolveTheme(systemPrefersDark));
   });
 });
