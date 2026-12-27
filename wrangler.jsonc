@@ -18,8 +18,8 @@
     {
       "binding": "DB",
       "database_name": "cairn",
-      // Placeholder until the owner creates the database. Local dev and tests ignore this value.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Production D1 (created 2026-12-04). Local dev and tests ignore this value.
+      "database_id": "681b7790-9d48-48f7-bcce-59c98af226c7",
       "migrations_dir": "drizzle"
     }
   ],
@@ -34,6 +34,12 @@
       "name": "RATE_LIMIT_API",
       "namespace_id": "4302",
       "simple": { "limit": 120, "period": 60 }
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "cairn.eukron.com",
+      "custom_domain": true
     }
   ],
   "observability": {
